@@ -29,7 +29,15 @@ node bin/js2rho.js examples/hello_world.js
 ```
 
 js2rho.js parses with [acorn](https://github.com/acornjs/acorn) (ESTree) and prints Rholang
-for the [rholo](https://github.com/rhovision-org/rholo) node.
+for the [rholo](https://github.com/rhovision-org/rholo) node. [docs/subset.md](docs/subset.md)
+lists the JavaScript it accepts and what each construct becomes.
+
+```js
+import { compileModule, toRholang } from 'js2rho';
+
+compileModule(jsSource);              // Rholang source
+toRholang(source, { fileName });      // either language in, Rholang out (Rholang unchanged)
+```
 
 ### Tests
 
@@ -46,7 +54,10 @@ each one gets:
 A status that changes in either direction fails the test, so progress is recorded on purpose:
 run `npm run update-golden` and commit the new golden files and `status.json`.
 
-To check the output with rholo's own parser and normalizer, build
+`test/programs/*.js` are complete programs. With `RHOCHECK` set, each one is compiled and **run
+on a fresh in-memory rholo runtime**. What it prints and returns must equal `NAME.out`.
+
+To check and run the output with rholo's own parser, normalizer and runtime, build
 [tools/rhocheck](tools/rhocheck) (Rust; needs `protoc`) and point `RHOCHECK` at it:
 
 ```bash

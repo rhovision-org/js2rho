@@ -1,0 +1,102 @@
+new stderr(`rho:io:stderr`) in {
+  new Mint in {
+    contract Mint(@"make", ret_1) = {
+      new makePurse, mint in {
+        new mStore_2 in {
+          mStore_2!({})
+          |
+          contract makePurse(ret_3) = {
+            new r_4 in {
+              mint!(0, *r_4)
+              |
+              for (@v_5 <- r_4) {
+                ret_3!(v_5)
+              }
+            }
+          }
+          |
+          contract mint(@balance_8, ret_6) = {
+            new balanceCell_7 in {
+              balanceCell_7!(balance_8)
+              |
+              new purse, decr in {
+                contract purse(@"getBalance", ret_9) = {
+                  for (@v_10 <<- balanceCell_7) {
+                    ret_9!(v_10)
+                  }
+                }
+                |
+                contract purse(@"makePurse", ret_11) = {
+                  makePurse!(*ret_11)
+                }
+                |
+                contract purse(@"deposit", @amount, @srcP, ret_12) = {
+                  for (@v_13 <<- balanceCell_7) {
+                    match (v_13 + amount) {
+                      nat_14 => {
+                        if (nat_14 >= 0) {
+                          for (@m_15 <<- mStore_2) {
+                            match (amount) {
+                              nat_16 => {
+                                if (nat_16 >= 0) {
+                                  new r_17 in {
+                                    @{m_15.getOrElse(srcP, Nil)}!(nat_16, *r_17)
+                                    |
+                                    for (@v_18 <- r_17) {
+                                      for (@balance_19 <- balanceCell_7) {
+                                        balanceCell_7!((balance_19 + amount))
+                                        |
+                                        ret_12!(Nil)
+                                      }
+                                    }
+                                  }
+                                } else {
+                                  // Nat: not a natural number
+                                  stderr!(["not a natural number", nat_16])
+                                }
+                              }
+                            }
+                          }
+                        } else {
+                          // Nat: not a natural number
+                          stderr!(["not a natural number", nat_14])
+                        }
+                      }
+                    }
+                  }
+                }
+                |
+                contract decr(@amount, ret_20) = {
+                  for (@balance_21 <- balanceCell_7) {
+                    match (balance_21 - amount) {
+                      nat_22 => {
+                        if (nat_22 >= 0) {
+                          balanceCell_7!(nat_22)
+                          |
+                          ret_20!(Nil)
+                        } else {
+                          // Nat: not a natural number
+                          stderr!(["not a natural number", nat_22])
+                          |
+                          balanceCell_7!(balance_21)
+                        }
+                      }
+                    }
+                  }
+                }
+                |
+                for (@m_23 <- mStore_2) {
+                  mStore_2!(m_23.set(*purse, *decr))
+                  |
+                  ret_6!(*purse)
+                }
+              }
+            }
+          }
+          |
+          ret_1!(*mint)
+        }
+      }
+    }
+  }
+}

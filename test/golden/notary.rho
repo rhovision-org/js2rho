@@ -1,0 +1,125 @@
+new stderr(`rho:io:stderr`) in {
+  new Notary, makeOrderForm, WidgetInspectionService, getOrderFormFromBob in {
+    contract Notary(@"make", ret_1) = {
+      new nonObject, unvouchedException, inspector, notary in {
+        contract unvouchedException(@obj, ret_2) = {
+          // throw: report and stop
+          stderr!(("Object not vouchable: ${0}" %% {"0": obj}))
+        }
+        |
+        new vouchableObjectCell_3 in {
+          vouchableObjectCell_3!(*nonObject)
+          |
+          contract inspector(@"vouch", @obj, ret_4) = {
+            for (@vouchableObject_5 <- vouchableObjectCell_3) {
+              vouchableObjectCell_3!(*nonObject)
+              |
+              // try: catch clause dropped (Rholang has no exceptions)
+              new r_6 in {
+                @obj!("startVouch", *r_6)
+                |
+                for (@v_7 <- r_6) {
+                  for (@v_8 <<- vouchableObjectCell_3) {
+                    if ((v_8 == *nonObject)) {
+                      new r_9 in {
+                        unvouchedException!(obj, *r_9)
+                        |
+                        for (@v_10 <- r_9) {
+                          ret_4!(v_10)
+                        }
+                      }
+                    } else {
+                      for (@v_11 <<- vouchableObjectCell_3) {
+                        for (@vouchableObject_12 <- vouchableObjectCell_3) {
+                          vouchableObjectCell_3!(*nonObject)
+                          |
+                          ret_4!(v_11)
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          |
+          contract notary(@"startVouch", @obj, ret_13) = {
+            for (@vouchableObject_14 <- vouchableObjectCell_3) {
+              vouchableObjectCell_3!(obj)
+              |
+              ret_13!(Nil)
+            }
+          }
+          |
+          contract notary(@"getInspector", ret_15) = {
+            ret_15!(*inspector)
+          }
+          |
+          ret_1!(*notary)
+        }
+      }
+    }
+    |
+    new r_16 in {
+      Notary!("make", *r_16)
+      |
+      for (@v_17 <- r_16) {
+        contract makeOrderForm(@salesPerson, ret_18) = {
+          new orderForm in {
+            contract orderForm(@"startVouch", ret_19) = {
+              new r_20 in {
+                @v_17!("startVouch", *orderForm, *r_20)
+                |
+                for (@v_21 <- r_20) {
+                  ret_19!(Nil)
+                }
+              }
+            }
+            |
+            ret_18!(*orderForm)
+          }
+        }
+        |
+        contract WidgetInspectionService(@"getInspector", ret_22) = {
+          new r_23 in {
+            @v_17!("getInspector", *r_23)
+            |
+            for (@v_24 <- r_23) {
+              ret_22!(v_24)
+            }
+          }
+        }
+        |
+        contract getOrderFormFromBob(ret_25) = {
+          new r_26 in {
+            makeOrderForm!("scaffold", *r_26)
+            |
+            for (@v_27 <- r_26) {
+              ret_25!(v_27)
+            }
+          }
+        }
+        |
+        new r_28 in {
+          getOrderFormFromBob!(*r_28)
+          |
+          for (@v_29 <- r_28) {
+            new r_30 in {
+              WidgetInspectionService!("getInspector", *r_30)
+              |
+              for (@v_31 <- r_30) {
+                new r_32 in {
+                  @v_31!("vouch", v_29, *r_32)
+                  |
+                  for (@v_33 <- r_32) {
+                    Nil
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

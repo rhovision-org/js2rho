@@ -1,57 +1,46 @@
-
-new rl(`rho:registry:lookup`),
-console(`rho:io:stdout`)
-in {
-  
-  new AwaitExpression_9c36_0
-  in {
-    rl!("rho:rchain:revVault", *AwaitExpression_9c36_0)
+new rl(`rho:registry:lookup`), stdout(`rho:io:stdout`) in {
+  new r_1 in {
+    rl!("rho:rchain:revVault", *r_1)
     |
-    for(@{ (*_, *RevVault) } <- AwaitExpression_9c36_0) {
-      console!("2.check_balance.rho")
-      |
-      
-      match ("%REV_ADDR") {
-        *revAddress => {
-          console!(("Accessing vault at RevAddress", *revAddress))
+    for (@v_2 <- r_1) {
+      match (v_2) {
+        (e_3, e_4) => {
+          stdout!("2.check_balance.rho")
           |
-          
-          new AwaitExpression_17c34_1
-          in {
-            RevVault!("findOrCreate", *revAddress, *AwaitExpression_17c34_1)
-            |
-            for(@{ (*ok, *vault) } <- AwaitExpression_17c34_1) {
-              
-              match (*ok) {
-                true => {
-                  console!("Obtained vault, checking balance")
-                  |
-                  
-                  new AwaitExpression_21c28_2
-                  in {
-                    vault!("balance", *AwaitExpression_21c28_2)
-                    |
-                    for(balance <- AwaitExpression_21c28_2) {
-                      console!(("Balance is", *balance))
+          match ("%REV_ADDR") {
+            revAddress => {
+              stdout!(("Accessing vault at RevAddress", revAddress))
+              |
+              new r_5 in {
+                @e_4!("findOrCreate", revAddress, *r_5)
+                |
+                for (@v_6 <- r_5) {
+                  match (v_6) {
+                    (e_7, e_8) => {
+                      match (e_7) {
+                        true => {
+                          stdout!("Obtained vault, checking balance")
+                          |
+                          new r_9 in {
+                            @e_8!("balance", *r_9)
+                            |
+                            for (@v_10 <- r_9) {
+                              stdout!(("Balance is", v_10))
+                            }
+                          }
+                        }
+                        _ => {
+                          Nil
+                        }
+                      }
                     }
-                    
                   }
-                  
                 }
-                
               }
-              
             }
-            
           }
-          
         }
-        
       }
-      
     }
-    
   }
-  
 }
-
