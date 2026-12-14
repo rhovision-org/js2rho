@@ -61,15 +61,30 @@ function that made it updates that function's cell.
 
 ## Errors
 
-Rholang has no exceptions ([#10](https://github.com/rhovision-org/js2rho/issues/10)). `throw e`
-and a failed `Nat` check print `e` on `rho:io:stderr`, put back any cell that was being updated,
-and stop that thread. The caller then waits forever for an answer. `try {…} catch` runs the
-block; the handler is dropped, because nothing can reach it.
+Rholang has no exceptions ([#10](https://github.com/rhovision-org/js2rho/issues/10)), so js2rho
+carries them on the return channel.
+
+- `throw e` sends the marked value `{"js2rho:throw": e}` on the function's return channel,
+  instead of a result. A failed `Nat(x)` check throws `["not a natural number", x]`.
+- Every call site matches the answer it gets. A marked value skips the rest of the calling
+  function and is passed on to that function's own caller, and so on up the chain.
+- `try { … } catch (err) { … }` catches it: inside the block, a throw goes to the catch clause,
+  with `err` bound to the thrown value. `finally` is not supported yet.
+- One process at the top catches whatever no `try` did. It prints `["uncaught", e]` on
+  `rho:io:stderr`, and a `main` function answers the deploy with `{"js2rho:throw": e}`.
+- An assignment interrupted by a throw puts its cell back as it was.
+
+Results that aren't thrown stay plain values. So Rholang that calls compiled code, and compiled
+code that calls Rholang contracts such as `RevVault`, see ordinary answers. The price is one
+`match` per call.
+
+A runtime fault in Rholang itself, such as `1 + "a"`, still aborts the whole deploy. That is
+rholo's behaviour, and no translation can catch it.
 
 ## Not yet
 
 - `for`/`while` loops, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
-  getters, spread, and destructuring parameters;
+  getters, spread, destructuring parameters, and `finally`;
 - modules other than `rho:` names and the built-ins above, such as the `./lib/*.js` shims that
   `CrowdFund.js` and `iddb.js` import;
 - non-integer numbers.

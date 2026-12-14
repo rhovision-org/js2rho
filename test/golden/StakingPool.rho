@@ -1,122 +1,175 @@
-new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stdout(`rho:io:stdout`) in {
+new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`) in {
   new StakingPool in {
     new r_1, r_2 in {
       new r_5 in {
         registryLookup!("rho:rchain:authKey", *r_5)
         |
         for (@v_6 <- r_5) {
-          r_1!(v_6)
+          match v_6 {
+            {"js2rho:throw": err_7} => {
+              stderr!(["uncaught", err_7])
+              |
+              deployId!({"js2rho:throw": err_7})
+            }
+            _ => {
+              r_1!(v_6)
+            }
+          }
         }
       }
       |
-      new r_7 in {
-        registryLookup!("rho:rchain:revVault", *r_7)
+      new r_8 in {
+        registryLookup!("rho:rchain:revVault", *r_8)
         |
-        for (@v_8 <- r_7) {
-          r_2!(v_8)
+        for (@v_9 <- r_8) {
+          match v_9 {
+            {"js2rho:throw": err_10} => {
+              stderr!(["uncaught", err_10])
+              |
+              deployId!({"js2rho:throw": err_10})
+            }
+            _ => {
+              r_2!(v_9)
+            }
+          }
         }
       }
       |
       for (@v_3 <- r_1; @v_4 <- r_2) {
         match ([v_3, v_4]) {
-          [e_9, e_10] => {
-            match (e_9) {
-              (e_11, e_12) => {
-                match (e_10) {
-                  (e_13, e_14) => {
-                    contract StakingPool(@"create", @unsealer, ret_15) = {
+          [e_11, e_12] => {
+            match (e_11) {
+              (e_13, e_14) => {
+                match (e_12) {
+                  (e_15, e_16) => {
+                    contract StakingPool(@"create", @unsealer, ret_17) = {
                       new unf in {
-                        new r_16, r_17 in {
-                          new r_20 in {
-                            RevAddress!("fromUnforgeable", *unf, *r_20)
-                            |
-                            for (@v_21 <- r_20) {
-                              r_16!(v_21)
-                            }
-                          }
-                          |
+                        new r_18, r_19 in {
                           new r_22 in {
-                            @e_14!("unforgeableAuthKey", *unf, *r_22)
+                            RevAddress!("fromUnforgeable", *unf, *r_22)
                             |
                             for (@v_23 <- r_22) {
-                              r_17!(v_23)
+                              match v_23 {
+                                {"js2rho:throw": err_24} => {
+                                  ret_17!({"js2rho:throw": err_24})
+                                }
+                                _ => {
+                                  r_18!(v_23)
+                                }
+                              }
                             }
                           }
                           |
-                          for (@v_18 <- r_16; @v_19 <- r_17) {
-                            match ([v_18, v_19]) {
-                              [e_24, e_25] => {
-                                stdout!({"new staking pool rev addr": e_25, "authKey": e_24})
+                          new r_25 in {
+                            @e_16!("unforgeableAuthKey", *unf, *r_25)
+                            |
+                            for (@v_26 <- r_25) {
+                              match v_26 {
+                                {"js2rho:throw": err_27} => {
+                                  ret_17!({"js2rho:throw": err_27})
+                                }
+                                _ => {
+                                  r_19!(v_26)
+                                }
+                              }
+                            }
+                          }
+                          |
+                          for (@v_20 <- r_18; @v_21 <- r_19) {
+                            match ([v_20, v_21]) {
+                              [e_28, e_29] => {
+                                stdout!({"new staking pool rev addr": e_29, "authKey": e_28})
                                 |
-                                new r_26 in {
-                                  @e_14!("findOrCreate", e_25, *r_26)
+                                new r_30 in {
+                                  @e_16!("findOrCreate", e_29, *r_30)
                                   |
-                                  for (@v_27 <- r_26) {
-                                    match (v_27) {
-                                      (e_28, e_29) => {
-                                        match (e_28) {
-                                          true => {
-                                            new self in {
-                                              stdout!({"vault": e_29})
-                                              |
-                                              contract self(@"redeem", @targetAddr, @amount, @sealedOrder, __return) = {
-                                                stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
-                                                |
-                                                new r_30 in {
-                                                  @unsealer!(sealedOrder, *r_30)
+                                  for (@v_31 <- r_30) {
+                                    match v_31 {
+                                      {"js2rho:throw": err_32} => {
+                                        ret_17!({"js2rho:throw": err_32})
+                                      }
+                                      _ => {
+                                        match (v_31) {
+                                          (e_33, e_34) => {
+                                            match (e_33) {
+                                              true => {
+                                                new self in {
+                                                  stdout!({"vault": e_34})
                                                   |
-                                                  for (@v_31 <- r_30) {
-                                                    match (v_31) {
-                                                      (e_32, e_33) => {
-                                                        stdout!({"ok": e_32, "order": e_33})
-                                                        |
-                                                        match ((e_32 and (e_33 == (bundle+{*self}, targetAddr, amount, *__return)))) {
-                                                          true => {
-                                                            new r_34 in {
-                                                              @e_29!("transfer", targetAddr, amount, e_24, *r_34)
-                                                              |
-                                                              for (@v_35 <- r_34) {
-                                                                match (v_35) {
-                                                                  (e_36, e_37) => {
-                                                                    stdout!({"transfer success": e_36, "msg": e_37})
-                                                                    |
-                                                                    match (e_36) {
-                                                                      true => {
-                                                                        __return!((true, Nil))
-                                                                      }
-                                                                      false => {
-                                                                        __return!((false, e_37))
-                                                                      }
-                                                                      _ => {
-                                                                        __return!(Nil)
+                                                  contract self(@"redeem", @targetAddr, @amount, @sealedOrder, __return) = {
+                                                    stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
+                                                    |
+                                                    new r_35 in {
+                                                      @unsealer!(sealedOrder, *r_35)
+                                                      |
+                                                      for (@v_36 <- r_35) {
+                                                        match v_36 {
+                                                          {"js2rho:throw": err_37} => {
+                                                            __return!({"js2rho:throw": err_37})
+                                                          }
+                                                          _ => {
+                                                            match (v_36) {
+                                                              (e_38, e_39) => {
+                                                                stdout!({"ok": e_38, "order": e_39})
+                                                                |
+                                                                match ((e_38 and (e_39 == (bundle+{*self}, targetAddr, amount, *__return)))) {
+                                                                  true => {
+                                                                    new r_40 in {
+                                                                      @e_34!("transfer", targetAddr, amount, e_28, *r_40)
+                                                                      |
+                                                                      for (@v_41 <- r_40) {
+                                                                        match v_41 {
+                                                                          {"js2rho:throw": err_42} => {
+                                                                            __return!({"js2rho:throw": err_42})
+                                                                          }
+                                                                          _ => {
+                                                                            match (v_41) {
+                                                                              (e_43, e_44) => {
+                                                                                stdout!({"transfer success": e_43, "msg": e_44})
+                                                                                |
+                                                                                match (e_43) {
+                                                                                  true => {
+                                                                                    __return!((true, Nil))
+                                                                                  }
+                                                                                  false => {
+                                                                                    __return!((false, e_44))
+                                                                                  }
+                                                                                  _ => {
+                                                                                    __return!(Nil)
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
                                                                       }
                                                                     }
+                                                                  }
+                                                                  false => {
+                                                                    __return!((false, "sealed order does not match"))
+                                                                  }
+                                                                  _ => {
+                                                                    __return!(Nil)
                                                                   }
                                                                 }
                                                               }
                                                             }
                                                           }
-                                                          false => {
-                                                            __return!((false, "sealed order does not match"))
-                                                          }
-                                                          _ => {
-                                                            __return!(Nil)
-                                                          }
                                                         }
                                                       }
                                                     }
                                                   }
+                                                  |
+                                                  ret_17!(bundle+{*self})
                                                 }
                                               }
-                                              |
-                                              ret_15!(bundle+{*self})
+                                              false => {
+                                                ret_17!(Nil)
+                                              }
+                                              _ => {
+                                                ret_17!(Nil)
+                                              }
                                             }
-                                          }
-                                          false => {
-                                            ret_15!(Nil)
-                                          }
-                                          _ => {
-                                            ret_15!(Nil)
                                           }
                                         }
                                       }
@@ -130,13 +183,22 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                       }
                     }
                     |
-                    new r_38 in {
-                      regInsert!(bundle+{*StakingPool}, *r_38)
+                    new r_45 in {
+                      regInsert!(bundle+{*StakingPool}, *r_45)
                       |
-                      for (@v_39 <- r_38) {
-                        stdout!({"StakingPool uri": v_39})
-                        |
-                        deployResult!(v_39)
+                      for (@v_46 <- r_45) {
+                        match v_46 {
+                          {"js2rho:throw": err_47} => {
+                            stderr!(["uncaught", err_47])
+                            |
+                            deployId!({"js2rho:throw": err_47})
+                          }
+                          _ => {
+                            stdout!({"StakingPool uri": v_46})
+                            |
+                            deployResult!(v_46)
+                          }
+                        }
                       }
                     }
                   }
