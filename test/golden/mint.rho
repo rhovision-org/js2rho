@@ -1,0 +1,114 @@
+new Mint in {
+  contract Mint(@"make", ret_1) = {
+    new makePurse, mint in {
+      new mStore_2 in {
+        mStore_2!({})
+        |
+        contract makePurse(ret_3) = {
+          new r_4 in {
+            mint!(0, *r_4)
+            |
+            for (@v_5 <- r_4) {
+              match v_5 {
+                {"js2rho:throw": err_6} => {
+                  ret_3!({"js2rho:throw": err_6})
+                }
+                _ => {
+                  ret_3!(v_5)
+                }
+              }
+            }
+          }
+        }
+        |
+        contract mint(@balance_9, ret_7) = {
+          new balanceCell_8 in {
+            balanceCell_8!(balance_9)
+            |
+            new purse, decr in {
+              contract purse(@"getBalance", ret_10) = {
+                for (@v_11 <<- balanceCell_8) {
+                  ret_10!(v_11)
+                }
+              }
+              |
+              contract purse(@"makePurse", ret_12) = {
+                makePurse!(*ret_12)
+              }
+              |
+              contract purse(@"deposit", @amount, @srcP, ret_13) = {
+                for (@v_14 <<- balanceCell_8) {
+                  match (v_14 + amount) {
+                    nat_15 => {
+                      if (nat_15 >= 0) {
+                        for (@m_16 <<- mStore_2) {
+                          match (amount) {
+                            nat_17 => {
+                              if (nat_17 >= 0) {
+                                new r_18 in {
+                                  @{m_16.getOrElse(srcP, Nil)}!(nat_17, *r_18)
+                                  |
+                                  for (@v_19 <- r_18) {
+                                    match v_19 {
+                                      {"js2rho:throw": err_20} => {
+                                        ret_13!({"js2rho:throw": err_20})
+                                      }
+                                      _ => {
+                                        for (@balance_21 <- balanceCell_8) {
+                                          balanceCell_8!((balance_21 + amount))
+                                          |
+                                          ret_13!(Nil)
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              } else {
+                                // Nat: not a natural number
+                                ret_13!({"js2rho:throw": ["not a natural number", nat_17]})
+                              }
+                            }
+                          }
+                        }
+                      } else {
+                        // Nat: not a natural number
+                        ret_13!({"js2rho:throw": ["not a natural number", nat_15]})
+                      }
+                    }
+                  }
+                }
+              }
+              |
+              contract decr(@amount, ret_22) = {
+                for (@balance_23 <- balanceCell_8) {
+                  match (balance_23 - amount) {
+                    nat_24 => {
+                      if (nat_24 >= 0) {
+                        balanceCell_8!(nat_24)
+                        |
+                        ret_22!(Nil)
+                      } else {
+                        // Nat: not a natural number
+                        balanceCell_8!(balance_23)
+                        |
+                        ret_22!({"js2rho:throw": ["not a natural number", nat_24]})
+                      }
+                    }
+                  }
+                }
+              }
+              |
+              for (@m_25 <- mStore_2) {
+                mStore_2!(m_25.set(*purse, *decr))
+                |
+                ret_7!(*purse)
+              }
+            }
+          }
+        }
+        |
+        ret_1!(*mint)
+      }
+    }
+  }
+}

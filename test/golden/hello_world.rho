@@ -1,6 +1,3 @@
-
-new console(`rho:io:stdout`)
-in {
-  console!("Hello, world!")
+new stdout(`rho:io:stdout`) in {
+  stdout!("Hello, world!")
 }
-

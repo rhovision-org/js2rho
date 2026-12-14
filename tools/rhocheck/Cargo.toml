@@ -2,12 +2,16 @@
 name = "rhocheck"
 version = "0.1.0"
 edition = "2021"
-description = "Parse and normalize Rholang files with rholo's own front end"
+description = "Parse, normalize and run Rholang files with rholo's own front end and runtime"
 publish = false
 
+# Pinned so a check names the exact rholo it used. Bump all five revs together.
 [dependencies]
-# Pinned so a check result names the exact Rholang front end it used.
-# Bump the rev to track rholo's dev branch.
 rchain-rholang = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+rchain-models = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+rchain-rspace = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+rchain-shared = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+rchain-crypto = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
 
 [workspace]
