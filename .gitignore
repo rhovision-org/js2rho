@@ -11,3 +11,5 @@ dist/*
 # metals
 .metals/
 .bloop/
+test-results/
+tools/rhocheck/target/

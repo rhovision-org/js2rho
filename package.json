@@ -2,21 +2,26 @@
   "name": "js2rho",
   "version": "0.1.0",
   "description": "JavaScript to Rholang translator",
-  "main": "index.js",
+  "main": "lib/js2rho.js",
   "type": "module",
   "dependencies": {
-    "@agoric/harden": "0.0.8",
-    "esprima": "^4.0.0"
+    "acorn": "^8.19.2"
   },
   "devDependencies": {
-    "@types/esprima": "^4.0.1",
     "@types/estree": "0.0.38",
     "@types/node": "^13.11.1",
     "typescript": "^3.8.3"
   },
   "scripts": {
-    "test": "node test/testSuite.js"
+    "test": "node --test test/*.test.js",
+    "update-golden": "UPDATE_GOLDEN=1 node --test test/*.test.js"
   },
   "author": "Dan Connolly",
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "js2rho": "bin/js2rho.js"
+  }
 }
