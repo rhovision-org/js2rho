@@ -1,4 +1,4 @@
-import { tuple } from '@rchain-community/js2rho';
+import { tuple } from '@rhovision-org/js2rho';
 
 import rl from 'rho:registry:lookup';
 

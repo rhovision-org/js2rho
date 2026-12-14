@@ -1,6 +1,6 @@
 // IdDB - DB with id primary key column in all tables
 const { freeze: harden } = Object; // TODO: @agoric/harden
-// TODO: @rchain-community/js2rho
+// TODO: @rhovision-org/js2rho
 import { tuple, Channel, RhoMap, RhoSet, quote, deref } from "./lib/rspace.js";
 
 // TODO: import deployId from 'rho:rchain:deployId';

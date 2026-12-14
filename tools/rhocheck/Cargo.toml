@@ -1,0 +1,13 @@
+[package]
+name = "rhocheck"
+version = "0.1.0"
+edition = "2021"
+description = "Parse and normalize Rholang files with rholo's own front end"
+publish = false
+
+[dependencies]
+# Pinned so a check result names the exact Rholang front end it used.
+# Bump the rev to track rholo's dev branch.
+rchain-rholang = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+
+[workspace]
