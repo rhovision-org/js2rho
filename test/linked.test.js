@@ -70,3 +70,10 @@ test('an import cycle is an error, since each module waits on its imports before
   };
   assert.throws(() => compileProgram('main.js', (f) => files[f]), /import cycle: main\.js → even\.js → odd\.js → even\.js/);
 });
+
+test('the entry module is the program, even with a .rho beside it', () => {
+  /** @type {Record<string, string>} */
+  const files = { 'main.js': 'export default async function main() { return 1; }\n' };
+  const rho = compileProgram('main.js', (f) => files[f], () => 'Nil');
+  assert.match(rho, /deployId!\(1\)/);
+});

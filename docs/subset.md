@@ -20,7 +20,7 @@ Anything outside this subset is a compile error that names the line and the cons
 | `const x = e` | `x` is a process variable bound to the value |
 | `let x = e`, later assigned | a **cell**: a channel holding one value |
 | `const [a, b, ...r] = e`, `const { _0: a, _1: b } = e` | `match e { [a, b ...r] => … }` (a shorter list throws; extra elements are ignored), tuple `(a, b)` |
-| `([k, n]) => …` | the same pattern, matched against the argument |
+| `([k, n]) => …`, `({ a, b }) => …` | the same patterns, matched against the argument |
 | `const { k } = e` | `k` bound to `e.get("k")` |
 
 A cell is read with a peek (`for (@v <<- cell)`). An assignment whose right-hand side needs no
@@ -107,7 +107,7 @@ rholo's behaviour, and no translation can catch it.
 ## Not yet
 
 - `for`/`while` loops, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
-  getters, spread, object-destructuring parameters, and `finally`;
+  getters, spread, and `finally`;
 - namespace imports (`import * as m from './m.js'`), default imports of local modules, and
   `export … from`;
 - non-integer numbers.
