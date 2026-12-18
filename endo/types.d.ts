@@ -31,6 +31,7 @@ export interface CopyBagTools {
   keyEq: KeyEq;
   /** Throws unless `value` is a CopyBag: tagged, positive counts, keys distinct and descending. */
   assertCopyBag(value: unknown): asserts value is CopyBag;
+  /** Whether a passable `value` is a CopyBag; like `passStyleOf`, throws for a non-passable. */
   isCopyBag(value: unknown): value is CopyBag;
   /** A CopyBag of `entries`, sorted; throws if they don't make one. */
   makeCopyBag(entries: Iterable<readonly [Key, bigint]>): CopyBag;

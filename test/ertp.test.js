@@ -80,7 +80,8 @@ test('copyBag math counts keys; coerce takes only a canonical CopyBag', () => {
   assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 0n]])), /positive/);
   assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 1]])), /positive bigint/);
   assert.throws(() => makeCopyBag([['a', 1n], ['a', 1n]]), /repeated/);
-  assert.throws(() => copyBagMath.coerce([['a', 1n]]), /tagged value/);
+  assert.throws(() => copyBagMath.coerce(freeze([freeze(['a', 1n])])), /tagged value/);
+  assert.throws(() => copyBagMath.coerce({ tag: 'copyBag', payload: [] }), /use harden\(\)/);
   assert.throws(() => copyBagMath.coerce(makeTagged('copySet', [])), /tagged copySet, not copyBag/);
   assert.ok(isCopyBag(makeTagged('copyBag', [['b', 1n], ['a', 1n]])));
   assert.ok(!isCopyBag(makeTagged('copyBag', [['a', 1n], ['b', 1n]])));
@@ -204,11 +205,15 @@ test('makeIssuerKit refuses display info and a shutdown hook rather than droppin
 
 test('passStyleOf classifies JS values as Endo does', () => {
   const far = freeze({ hello: () => 'hi' });
+  const samples = [5n, 5, 's', true, null, undefined, new Uint8Array(1), freeze([1]), freeze({ k: 1 }), far, freeze(() => 1)];
   assert.deepEqual(
-    [5n, 5, 's', true, null, undefined, new Uint8Array(1), [1], { k: 1 }, far, () => 1].map(passStyleOf),
+    samples.map(passStyleOf),
     ['bigint', 'number', 'string', 'boolean', 'null', 'undefined', 'byteArray', 'copyArray', 'copyRecord', 'remotable', 'remotable'],
   );
   assert.throws(() => passStyleOf(Symbol('s')), /not passable/);
+  for (const unfrozen of [[1], { k: 1 }, { hello: () => 'hi' }, () => 1]) {
+    assert.throws(() => passStyleOf(unfrozen), /use harden\(\)/);
+  }
 });
 
 test('makeIssuerKit refuses an unknown asset kind', () => {
