@@ -16,7 +16,7 @@ console.log(purse.getCurrentAmount().value); // 100n
 
 ## One file per piece
 
-- `natMath.js`, `setMath.js`, `copyBagMath.js`: pure math over one kind's values, each an `AmountMath` (`types.d.ts`). Sets add by disjoint union. `makeSetMath(keyEq)` and `makeCopyBagMath(compareKeys)` take how to tell keys apart, and for a bag how to order them; a copyBag is a tagged value (`tagged.js`), its entries in descending order of key, as in Agoric; `copyBag.js` has Endo's `makeCopyBag`, `assertCopyBag`, `isCopyBag` and `getCopyBagEntries` over such a comparison.
+- `natMath.js`, `setMath.js`, `copyBagMath.js`: pure math over one kind's values, each an `AmountMath` (`types.d.ts`). Sets add by disjoint union. `makeSetMath(keyEq)` and `makeCopyBagMath(compareKeys)` take how to tell keys apart, and for a bag how to order them; a copyBag is a tagged value, its entries in descending order of key, as in Agoric. `../endo/` has workalikes of the Endo pieces these use: `Nat`, `makeTagged`, and `makeCopyBag`, `assertCopyBag`, `isCopyBag` and `getCopyBagEntries` over such a comparison.
 - `withBrand.js`: lifts any of them to `{ brand, value }` amounts, refusing other brands.
 - `issuerKitOf.js`: `makeIssuerKitOf(name, amountMath)`, which knows only the `AmountMath` interface.
 - `issuerKit.js`: `makeIssuerKit(name, assetKind, displayInfo, optShutdownWithFailure, options)` for the three known kinds, its parameters where Agoric has them. It refuses display info and a shutdown hook, which it has no use for; `options` may carry `keyEq` and `compareKeys`.

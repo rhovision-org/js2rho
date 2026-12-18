@@ -2,7 +2,7 @@
 
 /** @import {AmountMath, NatValue} from './types.js' */
 
-import { Nat } from '../jessie-lib/nat.js';
+import { Nat } from '../endo/nat.js';
 
 const { freeze } = Object;
 

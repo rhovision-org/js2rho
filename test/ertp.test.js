@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { comparePrimitiveKeys, makeCopyBagTools } from '../ertp/copyBag.js';
+import { comparePrimitiveKeys, makeCopyBagTools } from '../endo/copyBag.js';
 import { copyBagMath, makeCopyBagMath } from '../ertp/copyBagMath.js';
 import { makeIssuerKit } from '../ertp/issuerKit.js';
 import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
 import { natMath } from '../ertp/natMath.js';
 import { makeSetMath, setMath } from '../ertp/setMath.js';
-import { makeTagged } from '../ertp/tagged.js';
+import { makeTagged } from '../endo/tagged.js';
 import { withBrand } from '../ertp/withBrand.js';
 
 /** @import {AmountMath} from '../ertp/types.js' */
@@ -232,5 +232,5 @@ test('a sealer’s boxes open only with its own unsealer', async () => {
 });
 
 test.todo(
-  'js2rho compiles ertp/: spread, typeof, array methods that take callbacks; jessie-lib Nat as its builtin Nat; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
+  'js2rho compiles ertp/: spread, typeof, array methods that take callbacks; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
 );

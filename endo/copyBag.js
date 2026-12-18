@@ -1,8 +1,8 @@
 /** @file CopyBags, after Endo's: tagged key/count pairs, keys distinct and in descending order. */
 
-/** @import {CopyBagTools, CopyBagValue, Key, KeyCompare} from './types.js' */
+/** @import {CopyBag, CopyBagTools, Key, KeyCompare} from './types.js' */
 
-import { isNat } from '../jessie-lib/nat.js';
+import { isNat } from './nat.js';
 import { makeTagged } from './tagged.js';
 
 const { freeze } = Object;
@@ -69,7 +69,7 @@ export const makeCopyBagTools = (compareKeys) => {
 
   /**
    * @param {unknown} value
-   * @returns {value is CopyBagValue}
+   * @returns {value is CopyBag}
    */
   const isCopyBag = (value) => problem(value) === undefined;
 

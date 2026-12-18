@@ -1,8 +1,9 @@
 /** @file The math of `copyBag` values: finite multisets of keys. */
 
-/** @import {AmountMath, CopyBagTools, CopyBagValue, Key, KeyCompare} from './types.js' */
+/** @import {CopyBagTools} from '../endo/types.js' */
+/** @import {AmountMath, CopyBagValue, Key, KeyCompare} from './types.js' */
 
-import { comparePrimitiveKeys, makeCopyBagTools } from './copyBag.js';
+import { comparePrimitiveKeys, makeCopyBagTools } from '../endo/copyBag.js';
 
 const { freeze } = Object;
 

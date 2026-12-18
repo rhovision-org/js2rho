@@ -7,40 +7,14 @@
 /** The asset kinds `makeIssuerKit` knows by name. */
 export type AssetKind = 'nat' | 'set' | 'copyBag';
 
-/** An element of a set or a label in a bag: a primitive, or an object compared by identity. */
-export type Key = string | number | bigint | boolean | object;
+import type { CopyBag, Key, KeyCompare, KeyEq } from '../endo/types.js';
 
-/** Whether two keys are the same key. */
-export type KeyEq = (a: Key, b: Key) => boolean;
-/** A total order on keys: negative, zero or positive as `a` sorts before, with or after `b`. */
-export type KeyCompare = (a: Key, b: Key) => number;
-
-/** A value marked with what kind of value it is, as a Passable tagged value is. */
-export interface Tagged<T extends string, P> {
-  readonly tag: T;
-  readonly payload: P;
-}
+export type { Key, KeyCompare, KeyEq };
 
 export type NatValue = bigint;
 /** Distinct keys, by a {@link KeyEq}, in no particular order. */
 export type SetValue = readonly Key[];
-/**
- * Keys, distinct by a {@link KeyCompare}, each with a positive count, in descending order of
- * key, as Agoric orders a CopyBag's entries.
- */
-export type CopyBagValue = Tagged<'copyBag', readonly (readonly [Key, bigint])[]>;
-
-/** Endo's CopyBag functions, over keys a {@link KeyCompare} orders. */
-export interface CopyBagTools {
-  /** Whether two keys are the same key: they compare equal. */
-  keyEq: KeyEq;
-  /** Throws unless `value` is a CopyBag: tagged, positive counts, keys distinct and descending. */
-  assertCopyBag(value: unknown): asserts value is CopyBagValue;
-  isCopyBag(value: unknown): value is CopyBagValue;
-  /** A CopyBag of `entries`, sorted; throws if they don't make one. */
-  makeCopyBag(entries: Iterable<readonly [Key, bigint]>): CopyBagValue;
-  getCopyBagEntries(bag: CopyBagValue): readonly (readonly [Key, bigint])[];
-}
+export type CopyBagValue = CopyBag;
 
 /** The value type of each known asset kind. */
 export interface AssetValue {
