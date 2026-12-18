@@ -29,34 +29,23 @@ export const makeCopyBagTools = (compareKeys) => {
     if (!isCopyRecord(value) || value.tag !== 'copyBag') return 'a copyBag is a value tagged copyBag';
     const items = value.payload;
     if (!isCopyArray(items)) return 'a copyBag payload is an array of [key, count] pairs';
-    return entryProblem(items, 0);
-  };
-
-  /**
-   * Why `items[i]` or a later entry is out of place, or `undefined` if none is.
-   *
-   * @param {readonly unknown[]} items
-   * @param {number} i
-   * @returns {string | undefined}
-   */
-  const entryProblem = (items, i) => {
-    if (i === items.length) return undefined;
-    const pair = items[i];
-    if (!isCopyArray(pair) || pair.length !== 2) return 'a copyBag entry is a [key, count] pair';
-    const key = /** @type {Key} */ (pair[0]);
-    const count = pair[1];
-    // positive, not just natural: a bag lists no key it holds none of
-    if (!isNat(count) || count === 0n) return 'a copyBag count is a positive bigint';
-    // compares each key at least once, so the comparison can refuse a key it can't order
-    if (compareKeys(key, key) !== 0) return 'a copyBag key compares equal to itself';
-    if (i > 0) {
-      // the previous item passed the pair check
-      const previous = /** @type {[Key, bigint]} */ (items[i - 1]);
-      const order = compareKeys(previous[0], key);
-      if (order === 0) return 'a copyBag has no repeated keys';
-      if (order < 0) return 'a copyBag lists its keys in descending order';
+    /** @type {Key | undefined} */
+    let previous;
+    for (const pair of items) {
+      if (!isCopyArray(pair) || pair.length !== 2) return 'a copyBag entry is a [key, count] pair';
+      const [key, count] = /** @type {[Key, unknown]} */ (pair);
+      // positive, not just natural: a bag lists no key it holds none of
+      if (!isNat(count) || count === 0n) return 'a copyBag count is a positive bigint';
+      // compares each key at least once, so the comparison can refuse a key it can't order
+      if (compareKeys(key, key) !== 0) return 'a copyBag key compares equal to itself';
+      if (previous !== undefined) {
+        const order = compareKeys(previous, key);
+        if (order === 0) return 'a copyBag has no repeated keys';
+        if (order < 0) return 'a copyBag lists its keys in descending order';
+      }
+      previous = key;
     }
-    return entryProblem(items, i + 1);
+    return undefined;
   };
 
   /**
@@ -74,7 +63,7 @@ export const makeCopyBagTools = (compareKeys) => {
     },
     isCopyBag,
     makeCopyBag: (entries) => {
-      const sorted = [...entries].map((e) => freeze([e[0], e[1]])).sort((a, b) => compareKeys(b[0], a[0]));
+      const sorted = [...entries].map(([k, n]) => freeze([k, n])).sort(([a], [b]) => compareKeys(b, a));
       const bag = makeTagged('copyBag', freeze(sorted));
       tools.assertCopyBag(bag);
       return bag;
