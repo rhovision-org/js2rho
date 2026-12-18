@@ -14,3 +14,12 @@ export const Nat = (n) => {
   return n;
 };
 Object.freeze(Nat);
+
+/**
+ * Whether `n` is a natural number, as a bigint.
+ *
+ * @param {unknown} n
+ * @returns {n is bigint}
+ */
+export const isNat = (n) => typeof n === 'bigint' && n >= 0n;
+Object.freeze(isNat);

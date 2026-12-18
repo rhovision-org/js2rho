@@ -30,6 +30,18 @@ export type SetValue = readonly Key[];
  */
 export type CopyBagValue = Tagged<'copyBag', readonly (readonly [Key, bigint])[]>;
 
+/** Endo's CopyBag functions, over keys a {@link KeyCompare} orders. */
+export interface CopyBagTools {
+  /** Whether two keys are the same key: they compare equal. */
+  keyEq: KeyEq;
+  /** Throws unless `value` is a CopyBag: tagged, positive counts, keys distinct and descending. */
+  assertCopyBag(value: unknown): asserts value is CopyBagValue;
+  isCopyBag(value: unknown): value is CopyBagValue;
+  /** A CopyBag of `entries`, sorted; throws if they don't make one. */
+  makeCopyBag(entries: Iterable<readonly [Key, bigint]>): CopyBagValue;
+  getCopyBagEntries(bag: CopyBagValue): readonly (readonly [Key, bigint])[];
+}
+
 /** The value type of each known asset kind. */
 export interface AssetValue {
   nat: NatValue;

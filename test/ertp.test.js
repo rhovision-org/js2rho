@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { comparePrimitiveKeys, makeCopyBagTools } from '../ertp/copyBag.js';
 import { copyBagMath, makeCopyBagMath } from '../ertp/copyBagMath.js';
 import { makeIssuerKit } from '../ertp/issuerKit.js';
 import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
@@ -63,26 +64,31 @@ test('set math adds by disjoint union and refuses an overlap', () => {
   assert.throws(() => setMath.coerce(['a', 'a']), /repeated/);
 });
 
-test('copyBag math counts keys, in a canonical order', () => {
-  /** @param {[string, bigint][]} entries */
-  const bag = (entries) => makeTagged('copyBag', entries);
-  checkLaws(copyBagMath, [bag([]), bag([['a', 1n]]), bag([['a', 2n], ['b', 1n]])].map(copyBagMath.coerce));
+test('copyBag math counts keys; coerce takes only a canonical CopyBag', () => {
+  const { makeCopyBag, isCopyBag } = makeCopyBagTools(comparePrimitiveKeys);
+  checkLaws(copyBagMath, [makeCopyBag([]), makeCopyBag([['a', 1n]]), makeCopyBag([['a', 2n], ['b', 1n]])]);
   assert.deepEqual(
-    copyBagMath.add(copyBagMath.coerce(bag([['a', 1n]])), copyBagMath.coerce(bag([['b', 2n], ['a', 2n]]))),
-    bag([['b', 2n], ['a', 3n]]),
+    copyBagMath.add(makeCopyBag([['a', 1n]]), makeCopyBag([['b', 2n], ['a', 2n]])),
+    makeTagged('copyBag', [['b', 2n], ['a', 3n]]),
     'entries in descending order of key',
   );
-  assert.throws(() => copyBagMath.subtract(bag([['a', 1n]]), bag([['a', 2n]])), RangeError);
-  assert.throws(() => copyBagMath.coerce(bag([['a', 0n]])), /positive/);
-  assert.throws(() => copyBagMath.coerce(bag([['a', 1n], ['a', 1n]])), /repeated/);
-  assert.throws(() => copyBagMath.coerce([['a', 1n]]), /not a tagged value/);
+  assert.throws(() => copyBagMath.subtract(makeCopyBag([['a', 1n]]), makeCopyBag([['a', 2n]])), RangeError);
+
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 1n], ['b', 1n]])), /descending/);
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 0n]])), /positive/);
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 1]])), /positive bigint/);
+  assert.throws(() => makeCopyBag([['a', 1n], ['a', 1n]]), /repeated/);
+  assert.throws(() => copyBagMath.coerce([['a', 1n]]), /tagged value/);
   assert.throws(() => copyBagMath.coerce(makeTagged('copySet', [])), /tagged copySet, not copyBag/);
+  assert.ok(isCopyBag(makeTagged('copyBag', [['b', 1n], ['a', 1n]])));
+  assert.ok(!isCopyBag(makeTagged('copyBag', [['a', 1n], ['b', 1n]])));
+  assert.ok(!isCopyBag('nope'));
 });
 
 test('object keys in a copyBag need a comparison, which also decides what repeats', () => {
   const alice = freeze({ name: 'alice' });
   const bob = freeze({ name: 'bob' });
-  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [[alice, 1n]])), /compareKeys/);
+  assert.throws(() => makeCopyBagTools(comparePrimitiveKeys).makeCopyBag([[alice, 1n]]), /compareKeys/);
 
   /** @type {import('../ertp/types.js').KeyCompare} */
   const byName = (a, b) => {
@@ -90,11 +96,9 @@ test('object keys in a copyBag need a comparison, which also decides what repeat
     const nb = /** @type {{ name: string }} */ (b).name;
     return na < nb ? -1 : na > nb ? 1 : 0;
   };
+  const { makeCopyBag } = makeCopyBagTools(byName);
   const math = makeCopyBagMath(byName);
-  const twoAlices = math.add(
-    math.coerce(makeTagged('copyBag', [[alice, 1n]])),
-    math.coerce(makeTagged('copyBag', [[freeze({ name: 'alice' }), 1n], [bob, 1n]])),
-  );
+  const twoAlices = math.add(makeCopyBag([[alice, 1n]]), makeCopyBag([[freeze({ name: 'alice' }), 1n], [bob, 1n]]));
   assert.deepEqual(twoAlices.payload.map(([k, n]) => [/** @type {{ name: string }} */ (k).name, n]), [
     ['bob', 1n],
     ['alice', 2n],

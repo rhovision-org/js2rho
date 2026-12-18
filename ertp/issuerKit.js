@@ -2,7 +2,8 @@
 
 /** @import {AmountMath, AssetKind, AssetValue, IssuerKit, IssuerOptions} from './types.js' */
 
-import { comparePrimitiveKeys, makeCopyBagMath } from './copyBagMath.js';
+import { comparePrimitiveKeys } from './copyBag.js';
+import { makeCopyBagMath } from './copyBagMath.js';
 import { makeIssuerKitOf } from './issuerKitOf.js';
 import { natMath } from './natMath.js';
 import { makeSetMath } from './setMath.js';
