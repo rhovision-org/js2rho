@@ -48,7 +48,7 @@ const checkLaws = (math, samples, defined = () => true) => {
 test('nat math is a cancellative, conical commutative monoid', () => {
   checkLaws(natMath, [0n, 1n, 7n, 2n ** 70n]);
   assert.throws(() => natMath.subtract(1n, 2n), RangeError);
-  assert.throws(() => natMath.coerce(-1n), TypeError);
+  assert.throws(() => natMath.coerce(-1n), RangeError);
   assert.throws(() => natMath.coerce(3), TypeError);
 });
 
@@ -228,5 +228,5 @@ test('a sealer’s boxes open only with its own unsealer', async () => {
 });
 
 test.todo(
-  'js2rho compiles ertp/: spread, typeof, array methods that take callbacks; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
+  'js2rho compiles ertp/: spread, typeof, array methods that take callbacks; jessie-lib Nat as its builtin Nat; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
 );

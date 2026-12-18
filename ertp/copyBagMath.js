@@ -2,6 +2,7 @@
 
 /** @import {AmountMath, CopyBagValue, Key, KeyCompare} from './types.js' */
 
+import { Nat } from '../jessie-lib/nat.js';
 import { makeTagged, payloadOf } from './tagged.js';
 
 const { freeze } = Object;
@@ -76,7 +77,8 @@ export const makeCopyBagMath = (compareKeys) => {
       const entries = items.map((pair) => {
         if (!isArray(pair) || pair.length !== 2) throw TypeError('a copyBag entry is a [key, count] pair');
         const [k, n] = pair;
-        if (typeof n !== 'bigint' || n <= 0n) throw TypeError('a copyBag count is a positive bigint');
+        // positive, not just natural: a bag lists no key it holds none of
+        if (Nat(n) === 0n) throw RangeError('a copyBag count is positive');
         return entry(k, n);
       });
       if (entries.some(([k], i) => entries.findIndex(([j]) => keyEq(j, k)) !== i)) {

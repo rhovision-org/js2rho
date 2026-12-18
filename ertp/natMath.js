@@ -2,17 +2,14 @@
 
 /** @import {AmountMath, NatValue} from './types.js' */
 
+import { Nat } from '../jessie-lib/nat.js';
+
 const { freeze } = Object;
 
 /** @type {AmountMath<NatValue>} */
 export const natMath = {
   kind: 'nat',
-  coerce: (value) => {
-    if (typeof value !== 'bigint' || value < 0n) {
-      throw TypeError(`not a natural number: ${String(value)}`);
-    }
-    return value;
-  },
+  coerce: Nat,
   empty: () => 0n,
   isEmpty: (x) => x === 0n,
   isGTE: (x, y) => x >= y,

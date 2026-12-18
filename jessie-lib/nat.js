@@ -1,0 +1,16 @@
+/** @file Natural numbers, as bigints. */
+
+/**
+ * `n` if it is a natural number. Unlike Endo's `Nat`, a `number` is refused rather than
+ * converted, as Agoric refuses a `number` as a nat amount's value.
+ *
+ * @param {unknown} n
+ * @returns {bigint}
+ * @see https://github.com/endojs/endo/tree/master/packages/nat
+ */
+export const Nat = (n) => {
+  if (typeof n !== 'bigint') throw TypeError(`not a bigint: ${String(n)}`);
+  if (n < 0n) throw RangeError(`${n} is negative`);
+  return n;
+};
+Object.freeze(Nat);
