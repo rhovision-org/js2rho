@@ -179,3 +179,7 @@ test('a sealer’s boxes open only with its own unsealer', async () => {
   assert.throws(() => b.unsealer.unseal(box), TypeError);
   assert.throws(() => a.unsealer.unseal({ hello: () => 'hi' }), TypeError);
 });
+
+test.todo(
+  'js2rho compiles ertp/: local imports, spread, typeof, array methods that take callbacks, and makeSealerUnsealer as a Rholang primitive',
+);
