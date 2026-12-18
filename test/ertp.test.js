@@ -17,6 +17,21 @@ import { withBrand } from '../ertp/withBrand.js';
 const { freeze } = Object;
 
 /**
+ * Freeze `x` and everything reachable from it, as `harden` does.
+ *
+ * @template T
+ * @param {T} x
+ * @returns {T}
+ */
+const harden = (x) => {
+  if (typeof x === 'object' && x !== null && !Object.isFrozen(x)) {
+    freeze(x);
+    Object.values(x).forEach(harden);
+  }
+  return x;
+};
+
+/**
  * Check the monoid laws over every pair and triple drawn from `samples`, skipping those whose
  * sum is outside the domain where `add` is defined.
  *
@@ -63,7 +78,7 @@ test('set math adds by disjoint union and refuses an overlap', () => {
   assert.throws(() => setMath.add(['a', 'b'], ['b']), /overlap/);
   assert.ok(setMath.isEqual(['a', 'b'], ['b', 'a']));
   assert.ok(!setMath.isGTE(['a'], ['b']) && !setMath.isGTE(['b'], ['a']), 'a partial order');
-  assert.throws(() => setMath.coerce(['a', 'a']), /repeated/);
+  assert.throws(() => setMath.coerce(harden(['a', 'a'])), /repeated/);
 });
 
 test('copyBag math counts keys; coerce takes only a canonical CopyBag', () => {
@@ -71,20 +86,20 @@ test('copyBag math counts keys; coerce takes only a canonical CopyBag', () => {
   checkLaws(copyBagMath, [makeCopyBag([]), makeCopyBag([['a', 1n]]), makeCopyBag([['a', 2n], ['b', 1n]])]);
   assert.deepEqual(
     copyBagMath.add(makeCopyBag([['a', 1n]]), makeCopyBag([['b', 2n], ['a', 2n]])),
-    makeTagged('copyBag', [['b', 2n], ['a', 3n]]),
+    makeTagged('copyBag', harden([['b', 2n], ['a', 3n]])),
     'entries in descending order of key',
   );
   assert.throws(() => copyBagMath.subtract(makeCopyBag([['a', 1n]]), makeCopyBag([['a', 2n]])), RangeError);
 
-  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 1n], ['b', 1n]])), /descending/);
-  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 0n]])), /positive/);
-  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [['a', 1]])), /positive bigint/);
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', harden([['a', 1n], ['b', 1n]]))), /descending/);
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', harden([['a', 0n]]))), /positive/);
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', harden([['a', 1]]))), /positive bigint/);
   assert.throws(() => makeCopyBag([['a', 1n], ['a', 1n]]), /repeated/);
-  assert.throws(() => copyBagMath.coerce(freeze([freeze(['a', 1n])])), /tagged value/);
+  assert.throws(() => copyBagMath.coerce(freeze([freeze(['a', 1n])])), /value tagged copyBag/);
   assert.throws(() => copyBagMath.coerce({ tag: 'copyBag', payload: [] }), /use harden\(\)/);
-  assert.throws(() => copyBagMath.coerce(makeTagged('copySet', [])), /tagged copySet, not copyBag/);
-  assert.ok(isCopyBag(makeTagged('copyBag', [['b', 1n], ['a', 1n]])));
-  assert.ok(!isCopyBag(makeTagged('copyBag', [['a', 1n], ['b', 1n]])));
+  assert.throws(() => copyBagMath.coerce(makeTagged('copySet', harden([]))), /value tagged copyBag/);
+  assert.ok(isCopyBag(makeTagged('copyBag', harden([['b', 1n], ['a', 1n]]))));
+  assert.ok(!isCopyBag(makeTagged('copyBag', harden([['a', 1n], ['b', 1n]]))));
   assert.ok(!isCopyBag('nope'));
 });
 
@@ -115,8 +130,8 @@ test('makeIssuerKit takes key comparisons in Agoric’s options position', () =>
   });
   const m = withBrand(brand, makeSetMath((a, b) => lower(a) === lower(b)));
   const purse = issuer.makeEmptyPurse();
-  purse.deposit(mint.mintPayment(m.make(['1A'])));
-  assert.throws(() => purse.deposit(mint.mintPayment(m.make(['1a']))), /overlap/);
+  purse.deposit(mint.mintPayment(m.make(harden(['1A']))));
+  assert.throws(() => purse.deposit(mint.mintPayment(m.make(harden(['1a'])))), /overlap/);
 });
 
 test('withBrand refuses another brand', () => {
@@ -168,12 +183,12 @@ test('a refused set deposit leaves the payment live and the purse unchanged', ()
   const { brand, issuer, mint } = makeIssuerKit('Seats', 'set');
   const m = withBrand(brand, setMath);
   const purse = issuer.makeEmptyPurse();
-  purse.deposit(mint.mintPayment(m.make(['1A', '1B'])));
+  purse.deposit(mint.mintPayment(m.make(harden(['1A', '1B']))));
 
-  const overlapping = mint.mintPayment(m.make(['1B', '1C']));
+  const overlapping = mint.mintPayment(m.make(harden(['1B', '1C'])));
   assert.throws(() => purse.deposit(overlapping), /overlap/);
   assert.ok(issuer.isLive(overlapping));
-  assert.ok(m.isEqual(purse.getCurrentAmount(), m.make(['1A', '1B'])));
+  assert.ok(m.isEqual(purse.getCurrentAmount(), m.make(harden(['1A', '1B']))));
 });
 
 test('burn checks the expected amount; deposit checks it too', () => {
@@ -223,7 +238,7 @@ test('makeIssuerKit refuses an unknown asset kind', () => {
 
 test('makeIssuerKitOf takes any amountMath, such as a kind not built in', () => {
   /** A toy kind: lengths of rope in whole metres, as bigints. */
-  const ropeMath = freeze({ ...natMath, kind: 'rope' });
+  const ropeMath = freeze({ ...natMath, getAssetKind: () => 'rope' });
   const { brand, issuer, mint } = makeIssuerKitOf('Rope', ropeMath);
   const m = withBrand(brand, ropeMath);
   const purse = issuer.makeEmptyPurse();

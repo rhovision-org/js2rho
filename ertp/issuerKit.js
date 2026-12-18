@@ -8,20 +8,25 @@ import { makeIssuerKitOf } from './issuerKitOf.js';
 import { natMath } from './natMath.js';
 import { makeSetMath } from './setMath.js';
 
-const { freeze, hasOwn, is } = Object;
-
 /**
- * The amountMath of each known kind, given how to compare keys.
+ * The amountMath of a known kind, given how to compare keys.
  *
+ * @param {AssetKind} assetKind
  * @param {IssuerOptions} options
- * @returns {{ readonly [K in AssetKind]: () => AmountMath<AssetValue[K]> }}
+ * @returns {AmountMath<AssetValue[AssetKind]>}
  */
-const amountMaths = ({ keyEq = is, compareKeys = comparePrimitiveKeys }) =>
-  freeze({
-    nat: () => natMath,
-    set: () => makeSetMath(keyEq),
-    copyBag: () => makeCopyBagMath(compareKeys),
-  });
+const amountMathOf = (assetKind, options) => {
+  switch (assetKind) {
+    case 'nat':
+      return natMath;
+    case 'set':
+      return makeSetMath(options.keyEq === undefined ? (a, b) => a === b : options.keyEq);
+    case 'copyBag':
+      return makeCopyBagMath(options.compareKeys === undefined ? comparePrimitiveKeys : options.compareKeys);
+    default:
+      throw TypeError(`unsupported asset kind: ${assetKind}`);
+  }
+};
 
 /**
  * Make an issuer kit for one of the known asset kinds. For any other amountMath, use
@@ -50,9 +55,6 @@ export const makeIssuerKit = (
 ) => {
   if (Object.keys(displayInfo).length > 0) throw TypeError('displayInfo is not supported');
   if (optShutdownWithFailure !== undefined) throw TypeError('optShutdownWithFailure is not supported');
-  const maths = amountMaths(options);
-  if (!hasOwn(maths, assetKind)) {
-    throw TypeError(`unsupported asset kind: ${String(assetKind)}`);
-  }
-  return makeIssuerKitOf(name, maths[assetKind]());
+  // the switch in amountMathOf picks the math for assetKind, which the type checker can't follow
+  return /** @type {IssuerKit<AssetValue[K]>} */ (makeIssuerKitOf(name, amountMathOf(assetKind, options)));
 };

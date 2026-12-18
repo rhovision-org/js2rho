@@ -8,8 +8,8 @@ const { freeze } = Object;
 
 /** @type {AmountMath<NatValue>} */
 export const natMath = {
-  kind: 'nat',
-  coerce: Nat,
+  getAssetKind: () => 'nat',
+  coerce: (value) => Nat(value),
   empty: () => 0n,
   isEmpty: (x) => x === 0n,
   isGTE: (x, y) => x >= y,

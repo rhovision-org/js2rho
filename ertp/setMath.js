@@ -2,8 +2,9 @@
 
 /** @import {AmountMath, Key, KeyEq, SetValue} from './types.js' */
 
-const { freeze, is } = Object;
-const { isArray } = Array;
+import { isCopyArray } from '../endo/passStyle.js';
+
+const { freeze } = Object;
 
 /**
  * Math over sets whose keys `keyEq` tells apart. Sets add by disjoint union: plain union would
@@ -29,11 +30,11 @@ export const makeSetMath = (keyEq) => {
 
   /** @type {AmountMath<SetValue>} */
   const math = {
-    kind: 'set',
+    getAssetKind: () => 'set',
     coerce: (value) => {
-      if (!isArray(value)) throw TypeError('a set value is an array');
-      /** @type {readonly Key[]} */
-      const keys = value;
+      if (!isCopyArray(value)) throw TypeError('a set value is an array');
+      // a set's elements are keys; keyEq refuses one it can't compare
+      const keys = /** @type {readonly Key[]} */ (value);
       if (keys.some((k, i) => keys.findIndex((j) => keyEq(j, k)) !== i)) {
         throw TypeError('a set value has no repeated elements');
       }
@@ -57,5 +58,5 @@ export const makeSetMath = (keyEq) => {
   return freeze(math);
 };
 
-/** A set math whose keys are the same when `Object.is` says so. */
-export const setMath = makeSetMath(is);
+/** A set math whose keys are the same when `===` says so. */
+export const setMath = makeSetMath((a, b) => a === b);

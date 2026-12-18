@@ -120,7 +120,7 @@ export const makeIssuerKitOf = (name, math) => {
   const issuer = {
     getBrand: () => brand,
     getAllegedName: () => name,
-    getAssetKind: () => math.kind,
+    getAssetKind: () => math.getAssetKind(),
     makeEmptyPurse,
     isLive: (payment) => unsealer.isSealed(payment) && unsealer.unseal(payment).isLive(),
     getAmountOf: (payment) => amountMath.make(stateOf(payment).getValue()),

@@ -13,3 +13,9 @@ export const isBigint = (x) => passStyleOf(x) === 'bigint';
  * @returns {x is Readonly<Record<string, unknown>>}
  */
 export const isCopyRecord = (x) => passStyleOf(x) === 'copyRecord';
+
+/**
+ * @param {unknown} x
+ * @returns {x is readonly unknown[]}
+ */
+export const isCopyArray = (x) => passStyleOf(x) === 'copyArray';

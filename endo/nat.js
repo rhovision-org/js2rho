@@ -11,7 +11,7 @@ import { isBigint } from './passStyle.js';
  * @see https://github.com/endojs/endo/tree/master/packages/nat
  */
 export const Nat = (n) => {
-  if (!isBigint(n)) throw TypeError(`not a bigint: ${String(n)}`);
+  if (!isBigint(n)) throw TypeError(`not a bigint: ${n}`);
   if (n < 0n) throw RangeError(`${n} is negative`);
   return n;
 };

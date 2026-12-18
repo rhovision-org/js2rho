@@ -24,17 +24,15 @@ export const withBrand = (brand, math) => {
    * @returns {V}
    */
   const valueOf = (amount) => {
-    if (!isCopyRecord(amount) || !('brand' in amount) || !('value' in amount)) {
-      throw TypeError('an amount is a { brand, value } record');
-    }
+    if (!isCopyRecord(amount)) throw TypeError('an amount is a { brand, value } record');
     if (amount.brand !== brand) throw TypeError(`not an amount of ${brand.getAllegedName()}`);
     return math.coerce(amount.value);
   };
 
   /** @type {BrandedAmountMath<V>} */
   const branded = {
-    brand,
-    kind: math.kind,
+    getBrand: () => brand,
+    getAssetKind: () => math.getAssetKind(),
     make,
     coerce: (amount) => make(valueOf(amount)),
     getValue: valueOf,

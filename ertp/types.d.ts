@@ -35,7 +35,7 @@ export interface AssetValue {
  */
 export interface AmountMath<V> {
   /** The asset kind, as `issuer.getAssetKind()` reports it. */
-  readonly kind: string;
+  getAssetKind(): string;
   /** `value` as a `V`, frozen; throws if it isn't one. */
   coerce(value: unknown): V;
   empty(): V;
@@ -54,7 +54,7 @@ export interface Amount<V> {
 
 /** An {@link AmountMath} over one brand's amounts, which refuses any other brand's. */
 export interface BrandedAmountMath<V> extends AmountMath<Amount<V>> {
-  readonly brand: Brand;
+  getBrand(): Brand;
   /** An amount of this brand; throws if `value` isn't a value of this kind. */
   make(value: unknown): Amount<V>;
   getValue(amount: Amount<V>): V;
