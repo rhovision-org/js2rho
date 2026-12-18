@@ -9,5 +9,5 @@
     "lib": ["es2022"],
     "types": ["node"]
   },
-  "include": ["ertp/**/*", "jessie-lib/**/*", "test/ertp.test.js"]
+  "include": ["ertp/**/*", "jessie-lib/**/*", "test/ertp.test.js", "test/sealer-rho.test.js"]
 }

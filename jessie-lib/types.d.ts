@@ -2,8 +2,9 @@
  * Rights amplification: a sealer makes boxes, and only the matching unsealer opens them.
  *
  * A box is write-once: its contents are fixed when it is sealed. So unsealing is a pure read,
- * and unseals of different boxes, or of one box, commute. That is what lets a box translate to
- * one channel of its own, `@(*key, *box)`, rather than to a table every caller contends for.
+ * and unseals of different boxes, or of one box, commute. That is what lets each box translate to
+ * a channel of its own rather than to a table every caller contends for; `sealer.rho` is the
+ * Rholang.
  */
 export interface Sealer<C> {
   /**

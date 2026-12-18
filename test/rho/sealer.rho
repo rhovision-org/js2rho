@@ -1,0 +1,33 @@
+// Exercises jessie-lib/sealer.rho; test/sealer-rho.test.js puts the two in parallel under
+// `new stdout(…), makeSealerUnsealer in { … }`.
+new kit, otherKit in {
+  makeSealerUnsealer!(*kit) | makeSealerUnsealer!(*otherKit) |
+  for (@(sealer, unsealer) <- kit & @(otherSealer, _) <- otherKit) {
+    new face, boxCh, foreignCh in {
+      contract face(@"hello", ret) = { ret!("hi") } |
+      @sealer!("seal", "secret", *face, *boxCh) |
+      @otherSealer!("seal", "other", *face, *foreignCh) |
+      for (@box <- boxCh & @foreign <- foreignCh) {
+        match (box, foreign) {
+          ((nonce, f, stamp), (foreignNonce, _, foreignStamp)) => {
+            new fake, r1, r2, r3, r4, r5, r6, r7, r8 in {
+              @unsealer!("isSealed", box, *r1) |
+              @unsealer!("isSealed", foreign, *r2) |
+              // a genuine stamp paired with another face, or with another box's nonce
+              @unsealer!("isSealed", (nonce, *fake, stamp), *r3) |
+              @unsealer!("isSealed", (foreignNonce, f, stamp), *r4) |
+              @unsealer!("isSealed", "not a tuple", *r5) |
+              @unsealer!("unseal", box, *r6) |
+              @unsealer!("unseal", (nonce, *fake, stamp), *r7) |
+              @f!("hello", *r8) |
+              for (@a <- r1 & @b <- r2 & @c <- r3 & @d <- r4 & @e <- r5 & @g <- r6 & @h <- r7 & @i <- r8) {
+                stdout!(["genuine", a, "foreign", b, "otherFace", c, "otherNonce", d, "notTuple", e]) |
+                stdout!(["unseal", g, "unsealForged", h, "face", i])
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
