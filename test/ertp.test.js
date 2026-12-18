@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { copyBagMath } from '../ertp/copyBagMath.js';
+import { copyBagMath, makeCopyBagMath } from '../ertp/copyBagMath.js';
 import { makeIssuerKit } from '../ertp/issuerKit.js';
 import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
 import { natMath } from '../ertp/natMath.js';
-import { setMath } from '../ertp/setMath.js';
+import { makeSetMath, setMath } from '../ertp/setMath.js';
+import { makeTagged } from '../ertp/tagged.js';
 import { withBrand } from '../ertp/withBrand.js';
 
 /** @import {AmountMath} from '../ertp/types.js' */
@@ -62,14 +63,53 @@ test('set math adds by disjoint union and refuses an overlap', () => {
   assert.throws(() => setMath.coerce(['a', 'a']), /repeated/);
 });
 
-test('copyBag math counts keys', () => {
-  checkLaws(copyBagMath, [[], [['a', 1n]], [['a', 2n], ['b', 1n]]]);
-  assert.ok(
-    copyBagMath.isEqual(copyBagMath.add([['a', 1n]], [['a', 2n]]), [['a', 3n]]),
+test('copyBag math counts keys, in a canonical order', () => {
+  /** @param {[string, bigint][]} entries */
+  const bag = (entries) => makeTagged('copyBag', entries);
+  checkLaws(copyBagMath, [bag([]), bag([['a', 1n]]), bag([['a', 2n], ['b', 1n]])].map(copyBagMath.coerce));
+  assert.deepEqual(
+    copyBagMath.add(copyBagMath.coerce(bag([['a', 1n]])), copyBagMath.coerce(bag([['b', 2n], ['a', 2n]]))),
+    bag([['b', 2n], ['a', 3n]]),
+    'entries in descending order of key',
   );
-  assert.throws(() => copyBagMath.subtract([['a', 1n]], [['a', 2n]]), RangeError);
-  assert.throws(() => copyBagMath.coerce([['a', 0n]]), /positive/);
-  assert.throws(() => copyBagMath.coerce([['a', 1n], ['a', 1n]]), /repeated/);
+  assert.throws(() => copyBagMath.subtract(bag([['a', 1n]]), bag([['a', 2n]])), RangeError);
+  assert.throws(() => copyBagMath.coerce(bag([['a', 0n]])), /positive/);
+  assert.throws(() => copyBagMath.coerce(bag([['a', 1n], ['a', 1n]])), /repeated/);
+  assert.throws(() => copyBagMath.coerce([['a', 1n]]), /not a tagged value/);
+  assert.throws(() => copyBagMath.coerce(makeTagged('copySet', [])), /tagged copySet, not copyBag/);
+});
+
+test('object keys in a copyBag need a comparison, which also decides what repeats', () => {
+  const alice = freeze({ name: 'alice' });
+  const bob = freeze({ name: 'bob' });
+  assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', [[alice, 1n]])), /compareKeys/);
+
+  /** @type {import('../ertp/types.js').KeyCompare} */
+  const byName = (a, b) => {
+    const na = /** @type {{ name: string }} */ (a).name;
+    const nb = /** @type {{ name: string }} */ (b).name;
+    return na < nb ? -1 : na > nb ? 1 : 0;
+  };
+  const math = makeCopyBagMath(byName);
+  const twoAlices = math.add(
+    math.coerce(makeTagged('copyBag', [[alice, 1n]])),
+    math.coerce(makeTagged('copyBag', [[freeze({ name: 'alice' }), 1n], [bob, 1n]])),
+  );
+  assert.deepEqual(twoAlices.payload.map(([k, n]) => [/** @type {{ name: string }} */ (k).name, n]), [
+    ['bob', 1n],
+    ['alice', 2n],
+  ]);
+});
+
+test('makeIssuerKit takes key comparisons in Agoric’s options position', () => {
+  const lower = (/** @type {unknown} */ k) => String(k).toLowerCase();
+  const { brand, issuer, mint } = makeIssuerKit('Seats', 'set', {}, undefined, {
+    keyEq: (a, b) => lower(a) === lower(b),
+  });
+  const m = withBrand(brand, makeSetMath((a, b) => lower(a) === lower(b)));
+  const purse = issuer.makeEmptyPurse();
+  purse.deposit(mint.mintPayment(m.make(['1A'])));
+  assert.throws(() => purse.deposit(mint.mintPayment(m.make(['1a']))), /overlap/);
 });
 
 test('withBrand refuses another brand', () => {

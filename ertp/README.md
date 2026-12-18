@@ -16,10 +16,10 @@ console.log(purse.getCurrentAmount().value); // 100n
 
 ## One file per piece
 
-- `natMath.js`, `setMath.js`, `copyBagMath.js`: pure math over one kind's values, each an `AmountMath` (`types.d.ts`). Sets add by disjoint union.
+- `natMath.js`, `setMath.js`, `copyBagMath.js`: pure math over one kind's values, each an `AmountMath` (`types.d.ts`). Sets add by disjoint union. `makeSetMath(keyEq)` and `makeCopyBagMath(compareKeys)` take how to tell keys apart, and for a bag how to order them; a copyBag is a tagged value (`tagged.js`), its entries in descending order of key, as in Agoric.
 - `withBrand.js`: lifts any of them to `{ brand, value }` amounts, refusing other brands.
 - `issuerKitOf.js`: `makeIssuerKitOf(name, amountMath)`, which knows only the `AmountMath` interface.
-- `issuerKit.js`: `makeIssuerKit(name, assetKind)` for the three known kinds.
+- `issuerKit.js`: `makeIssuerKit(name, assetKind, displayInfo, optShutdownWithFailure, options)` for the three known kinds, its parameters where Agoric has them; `options` may carry `keyEq` and `compareKeys`.
 
 ## Forgeries fail to unseal
 

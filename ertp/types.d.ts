@@ -10,11 +10,25 @@ export type AssetKind = 'nat' | 'set' | 'copyBag';
 /** An element of a set or a label in a bag: a primitive, or an object compared by identity. */
 export type Key = string | number | bigint | boolean | object;
 
+/** Whether two keys are the same key. */
+export type KeyEq = (a: Key, b: Key) => boolean;
+/** A total order on keys: negative, zero or positive as `a` sorts before, with or after `b`. */
+export type KeyCompare = (a: Key, b: Key) => number;
+
+/** A value marked with what kind of value it is, as a Passable tagged value is. */
+export interface Tagged<T extends string, P> {
+  readonly tag: T;
+  readonly payload: P;
+}
+
 export type NatValue = bigint;
-/** Distinct keys, in no particular order. */
+/** Distinct keys, by a {@link KeyEq}, in no particular order. */
 export type SetValue = readonly Key[];
-/** Distinct keys, each with a positive count, in no particular order. */
-export type CopyBagValue = readonly (readonly [Key, bigint])[];
+/**
+ * Keys, distinct by a {@link KeyCompare}, each with a positive count, in descending order of
+ * key, as Agoric orders a CopyBag's entries.
+ */
+export type CopyBagValue = Tagged<'copyBag', readonly (readonly [Key, bigint])[]>;
 
 /** The value type of each known asset kind. */
 export interface AssetValue {
@@ -104,6 +118,14 @@ export interface Purse<V> {
   deposit(payment: Payment<V>, optAmount?: Amount<V>): Amount<V>;
   withdraw(amount: Amount<V>): Payment<V>;
   getDepositFacet(): DepositFacet<V>;
+}
+
+/** Options to `makeIssuerKit`, as in Agoric's, with how to compare keys added. */
+export interface IssuerOptions {
+  /** How a `set` kind tells keys apart; by default, `Object.is`. */
+  keyEq?: KeyEq;
+  /** How a `copyBag` kind orders and tells keys apart; by default, primitives only. */
+  compareKeys?: KeyCompare;
 }
 
 export interface IssuerKit<V> {
