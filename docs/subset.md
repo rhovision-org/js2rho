@@ -77,7 +77,8 @@ these.
 | `if (c) {…} else {…}` | `if (c) {…} else {…}`; what follows runs once, through a join channel |
 | `switch (x) { case 1: … }` | `match x { 1 => {…} _ => {…} }`; cases don't fall through |
 | `c ? a : b` | an `if` that sends the chosen value on a join channel |
-| recursion | recursion (there are no loops yet) |
+| recursion | recursion |
+| `for (const x of xs) {…}` | a recursive contract over the list: `[]` ends it, `[x ...rest]` runs the body and goes round with `rest`; `continue`, `break` and `return` work; `x` may be a pattern |
 | `console.log(x)` | `stdout!(x)`; it runs in parallel with what follows |
 
 ## Errors
@@ -106,7 +107,7 @@ rholo's behaviour, and no translation can catch it.
 
 ## Not yet
 
-- `for`/`while` loops, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
+- `for`/`while` loops other than `for…of` over a list, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
   getters, spread, and `finally`;
 - namespace imports (`import * as m from './m.js'`), default imports of local modules, and
   `export … from`;
