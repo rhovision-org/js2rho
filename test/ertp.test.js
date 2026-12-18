@@ -189,6 +189,13 @@ test('brand and issuer agree on each other; the kit reports its kind', () => {
   assert.equal(issuer.getAllegedName(), 'Tickets');
 });
 
+test('makeIssuerKit refuses display info and a shutdown hook rather than dropping them', () => {
+  assert.throws(() => makeIssuerKit('X', 'nat', { decimalPlaces: 6 }), /displayInfo is not supported/);
+  // @ts-expect-error optShutdownWithFailure must be absent
+  assert.throws(() => makeIssuerKit('X', 'nat', {}, () => {}), /optShutdownWithFailure is not supported/);
+  assert.ok(makeIssuerKit('X', 'nat', {}, undefined).issuer);
+});
+
 test('makeIssuerKit refuses an unknown asset kind', () => {
   // @ts-expect-error copySet is not a known asset kind
   assert.throws(() => makeIssuerKit('X', 'copySet'), /unsupported asset kind/);
