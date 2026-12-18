@@ -14,7 +14,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "update-golden": "UPDATE_GOLDEN=1 node --test test/*.test.js"
+    "update-golden": "UPDATE_GOLDEN=1 node --test test/*.test.js",
+    "typecheck": "tsc -p tsconfig.ertp.json"
   },
   "author": "Dan Connolly",
   "license": "MIT",

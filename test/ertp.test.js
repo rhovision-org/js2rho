@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { copyBagMath } from '../ertp/copyBagMath.js';
+import { makeIssuerKit } from '../ertp/issuerKit.js';
+import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
+import { natMath } from '../ertp/natMath.js';
+import { setMath } from '../ertp/setMath.js';
+import { withBrand } from '../ertp/withBrand.js';
+
+/** @import {AmountMath} from '../ertp/types.js' */
+
+const { freeze } = Object;
+
+/**
+ * Check the monoid laws over every pair and triple drawn from `samples`, skipping those whose
+ * sum is outside the domain where `add` is defined.
+ *
+ * @template V
+ * @param {AmountMath<V>} math
+ * @param {V[]} samples
+ * @param {(x: V, y: V) => boolean} [defined] whether `add(x, y)` is defined
+ */
+const checkLaws = (math, samples, defined = () => true) => {
+  const e = math.empty();
+  for (const x of samples) {
+    assert.ok(math.isEqual(math.add(x, e), x), 'identity');
+    assert.ok(math.isGTE(x, e), 'empty is least');
+    for (const y of samples) {
+      if (!defined(x, y)) continue;
+      const xy = math.add(x, y);
+      assert.ok(math.isEqual(xy, math.add(y, x)), 'commutative');
+      assert.ok(math.isEqual(math.subtract(xy, y), x), 'cancellative: (x + y) - y = x');
+      assert.ok(math.isGTE(xy, x), 'x + y ≥ x');
+      if (math.isEmpty(xy)) assert.ok(math.isEmpty(x) && math.isEmpty(y), 'conical');
+      for (const z of samples) {
+        if (!defined(y, z) || !defined(x, math.add(y, z))) continue;
+        assert.ok(
+          math.isEqual(math.add(math.add(x, y), z), math.add(x, math.add(y, z))),
+          'associative',
+        );
+      }
+    }
+  }
+};
+
+test('nat math is a cancellative, conical commutative monoid', () => {
+  checkLaws(natMath, [0n, 1n, 7n, 2n ** 70n]);
+  assert.throws(() => natMath.subtract(1n, 2n), RangeError);
+  assert.throws(() => natMath.coerce(-1n), TypeError);
+  assert.throws(() => natMath.coerce(3), TypeError);
+});
+
+test('set math adds by disjoint union and refuses an overlap', () => {
+  const token = freeze({});
+  const disjoint = (/** @type {readonly unknown[]} */ x, /** @type {readonly unknown[]} */ y) =>
+    !x.some((k) => y.includes(k));
+  checkLaws(setMath, [[], ['a'], [1n, token], ['a', 'b']], disjoint);
+  assert.throws(() => setMath.add(['a', 'b'], ['b']), /overlap/);
+  assert.ok(setMath.isEqual(['a', 'b'], ['b', 'a']));
+  assert.ok(!setMath.isGTE(['a'], ['b']) && !setMath.isGTE(['b'], ['a']), 'a partial order');
+  assert.throws(() => setMath.coerce(['a', 'a']), /repeated/);
+});
+
+test('copyBag math counts keys', () => {
+  checkLaws(copyBagMath, [[], [['a', 1n]], [['a', 2n], ['b', 1n]]]);
+  assert.ok(
+    copyBagMath.isEqual(copyBagMath.add([['a', 1n]], [['a', 2n]]), [['a', 3n]]),
+  );
+  assert.throws(() => copyBagMath.subtract([['a', 1n]], [['a', 2n]]), RangeError);
+  assert.throws(() => copyBagMath.coerce([['a', 0n]]), /positive/);
+  assert.throws(() => copyBagMath.coerce([['a', 1n], ['a', 1n]]), /repeated/);
+});
+
+test('withBrand refuses another brand', () => {
+  const b1 = freeze({ getAllegedName: () => 'B1', isMyIssuer: () => false });
+  const b2 = freeze({ getAllegedName: () => 'B2', isMyIssuer: () => false });
+  const m1 = withBrand(b1, natMath);
+  const m2 = withBrand(b2, natMath);
+  assert.deepEqual(m1.add(m1.make(2n), m1.make(3n)), { brand: b1, value: 5n });
+  assert.throws(() => m1.add(m1.make(2n), m2.make(3n)), /not an amount of B1/);
+});
+
+test('mint, withdraw and deposit move value between purses', () => {
+  const { brand, issuer, mint } = makeIssuerKit('Bucks');
+  const m = withBrand(brand, natMath);
+  const alice = issuer.makeEmptyPurse();
+  const bob = issuer.makeEmptyPurse();
+
+  alice.deposit(mint.mintPayment(m.make(100n)));
+  const pmt = alice.withdraw(m.make(30n));
+  assert.ok(issuer.isLive(pmt));
+  assert.deepEqual(issuer.getAmountOf(pmt), m.make(30n));
+
+  bob.getDepositFacet().receive(pmt);
+  assert.deepEqual(alice.getCurrentAmount(), m.make(70n));
+  assert.deepEqual(bob.getCurrentAmount(), m.make(30n));
+  assert.ok(!issuer.isLive(pmt));
+  assert.throws(() => alice.deposit(pmt), /used up/);
+  assert.throws(() => alice.withdraw(m.make(71n)), RangeError);
+});
+
+test('a forged payment or another issuer’s is refused before any purse changes', () => {
+  const kit = makeIssuerKit('Bucks');
+  const other = makeIssuerKit('Other');
+  const m = withBrand(kit.brand, natMath);
+  const purse = kit.issuer.makeEmptyPurse();
+
+  const forged = freeze({ getAllegedBrand: () => kit.brand });
+  assert.throws(() => purse.deposit(forged), /not a payment of Bucks/);
+  assert.ok(!kit.issuer.isLive(forged));
+  assert.throws(() => kit.issuer.getAmountOf(forged), /not a payment of Bucks/);
+
+  const foreign = other.mint.mintPayment(withBrand(other.brand, natMath).make(5n));
+  assert.throws(() => purse.deposit(foreign), /not a payment of Bucks/);
+  assert.ok(other.issuer.isLive(foreign), 'the foreign payment is untouched');
+  assert.deepEqual(purse.getCurrentAmount(), m.make(0n));
+});
+
+test('a refused set deposit leaves the payment live and the purse unchanged', () => {
+  const { brand, issuer, mint } = makeIssuerKit('Seats', 'set');
+  const m = withBrand(brand, setMath);
+  const purse = issuer.makeEmptyPurse();
+  purse.deposit(mint.mintPayment(m.make(['1A', '1B'])));
+
+  const overlapping = mint.mintPayment(m.make(['1B', '1C']));
+  assert.throws(() => purse.deposit(overlapping), /overlap/);
+  assert.ok(issuer.isLive(overlapping));
+  assert.ok(m.isEqual(purse.getCurrentAmount(), m.make(['1A', '1B'])));
+});
+
+test('burn checks the expected amount; deposit checks it too', () => {
+  const { brand, issuer, mint } = makeIssuerKit('Bucks');
+  const m = withBrand(brand, natMath);
+  const pmt = mint.mintPayment(m.make(5n));
+  assert.throws(() => issuer.burn(pmt, m.make(4n)), /expected amount/);
+  assert.throws(() => issuer.makeEmptyPurse().deposit(pmt, m.make(4n)), /expected amount/);
+  assert.deepEqual(issuer.burn(pmt, m.make(5n)), m.make(5n));
+  assert.ok(!issuer.isLive(pmt));
+});
+
+test('brand and issuer agree on each other; the kit reports its kind', () => {
+  const { brand, issuer } = makeIssuerKit('Tickets', 'copyBag');
+  const other = makeIssuerKit('Other');
+  assert.ok(brand.isMyIssuer(issuer));
+  assert.ok(!brand.isMyIssuer(other.issuer));
+  assert.equal(issuer.getBrand(), brand);
+  assert.equal(issuer.getAssetKind(), 'copyBag');
+  assert.equal(issuer.getAllegedName(), 'Tickets');
+});
+
+test('makeIssuerKit refuses an unknown asset kind', () => {
+  // @ts-expect-error copySet is not a known asset kind
+  assert.throws(() => makeIssuerKit('X', 'copySet'), /unsupported asset kind/);
+});
+
+test('makeIssuerKitOf takes any amountMath, such as a kind not built in', () => {
+  /** A toy kind: lengths of rope in whole metres, as bigints. */
+  const ropeMath = freeze({ ...natMath, kind: 'rope' });
+  const { brand, issuer, mint } = makeIssuerKitOf('Rope', ropeMath);
+  const m = withBrand(brand, ropeMath);
+  const purse = issuer.makeEmptyPurse();
+  purse.deposit(mint.mintPayment(m.make(12n)));
+  assert.equal(issuer.getAssetKind(), 'rope');
+  assert.deepEqual(purse.getCurrentAmount(), m.make(12n));
+});
+
+test('a sealer’s boxes open only with its own unsealer', async () => {
+  const { makeSealerUnsealer } = await import('../jessie-lib/sealer.js');
+  /** @type {ReturnType<typeof makeSealerUnsealer<string>>} */
+  const a = makeSealerUnsealer();
+  /** @type {ReturnType<typeof makeSealerUnsealer<string>>} */
+  const b = makeSealerUnsealer();
+  const box = a.sealer.seal('secret', { hello: () => 'hi' });
+  assert.equal(box.hello(), 'hi');
+  assert.ok(Object.isFrozen(box));
+  assert.equal(a.unsealer.unseal(box), 'secret');
+  assert.ok(!b.unsealer.isSealed(box));
+  assert.throws(() => b.unsealer.unseal(box), TypeError);
+  assert.throws(() => a.unsealer.unseal({ hello: () => 'hi' }), TypeError);
+});
