@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Usage: js2rho FILE.js > FILE.rho
+// FILE.js and the modules it imports by relative path are linked into one Rholang program.
 import fs from 'node:fs';
-import { js2rho } from '../lib/js2rho.js';
+import { compileProgram } from '../lib/js2rho.js';
 
 const [fileName] = process.argv.slice(2);
 if (!fileName) {
@@ -9,8 +10,7 @@ if (!fileName) {
   process.exit(2);
 }
 try {
-  js2rho(fs.readFileSync(fileName, 'utf-8'), process.stdout);
-  process.stdout.write('\n');
+  process.stdout.write(compileProgram(fileName, (file) => fs.readFileSync(file, 'utf-8')));
 } catch (err) {
   console.error(`${fileName}: ${err.message}`);
   process.exitCode = 1;

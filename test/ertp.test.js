@@ -181,5 +181,5 @@ test('a sealer’s boxes open only with its own unsealer', async () => {
 });
 
 test.todo(
-  'js2rho compiles ertp/: local imports, spread, typeof, array methods that take callbacks; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
+  'js2rho compiles ertp/: spread, typeof, array methods that take callbacks; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
 );

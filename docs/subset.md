@@ -39,6 +39,7 @@ no other writer can interleave. Otherwise the value is computed first and then s
 | `xs.contains(x)`, `m.union(n)` … (not awaited) | Rholang's own method on the data value |
 | `new Map()`, `new WeakMap()` | a cell holding a Rholang map; `get`, `set`, `has`, `delete` |
 | `import x from 'rho:registry:lookup'` | `new x(`rho:registry:lookup`)` |
+| `import { f } from './m.js'`, `export const f = …`, `export { g as f }` | one program: each module once, each export a channel at the top whose contract answers with the value (see below) |
 | `export default async function main() {…}` | the program; what it returns is sent to `rho:rchain:deployId` |
 
 Functions and objects declared in a block are created up front, so they can call each other in
@@ -48,6 +49,20 @@ function that made it updates that function's cell.
 `async` makes no difference: every call waits for its answer unless it is a not-awaited `E()` send.
 `harden`, `Far`, `E`, `Nat` and `tuple` come from `@endo/*`, `@agoric/*` or `@rhovision-org/js2rho`.
 `Nat(x)` checks that `x` is a natural number.
+
+## Modules
+
+`compileProgram(entry, readModule)`, which the `js2rho` command uses, links the entry module
+and every module it reaches by relative imports into one Rholang program:
+
+- each module is compiled once, however many modules import it, as ES modules are singletons;
+- each export is a channel declared by the `new` at the top. Once its declaration has run, the
+  exporting module answers every request on that channel with the value;
+- an importing module asks each of its imports once, then runs its body;
+- only named imports and exports; an import cycle is an error, since each module of one would
+  wait on the next. Only the entry module may `export default` a main function.
+
+`compileModule` compiles one module, and refuses relative imports and named exports.
 
 ## Control flow
 
@@ -85,8 +100,8 @@ rholo's behaviour, and no translation can catch it.
 
 - `for`/`while` loops, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
   getters, spread, destructuring parameters, and `finally`;
-- modules other than `rho:` names and the built-ins above, such as the `./lib/*.js` shims that
-  `CrowdFund.js` and `iddb.js` import;
+- namespace imports (`import * as m from './m.js'`), default imports of local modules, and
+  `export … from`;
 - non-integer numbers.
 
 ## Which language is a source in?
