@@ -2,7 +2,7 @@
 
 /** @import {AmountMath, AssetKind, AssetValue, IssuerKit, IssuerOptions} from './types.js' */
 
-import { comparePrimitiveKeys } from '../endo/copyBag.js';
+import { comparePrimitiveKeys } from '../jessie-lib/keyOrder.js';
 import { makeCopyBagMath } from './copyBagMath.js';
 import { makeIssuerKitOf } from './issuerKitOf.js';
 import { natMath } from './natMath.js';

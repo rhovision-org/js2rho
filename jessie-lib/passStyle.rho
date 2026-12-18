@@ -1,0 +1,19 @@
+// passStyleOf in Rholang: what js2rho is to emit for jessie-lib/passStyle.js.
+//
+// A process with one free name, `passStyleOf`, like sealer.rho. Integers are all 'bigint': js2rho
+// compiles JS numbers to Rholang integers, and an Int that overflows becomes a BigInt, which the
+// Int pattern doesn't match. Rholang has no pattern for unforgeable names, so a name or a bundle
+// is whatever matches nothing else.
+contract passStyleOf(@x, ret) = {
+  match x {
+    Int => { ret!("bigint") }
+    BigInt => { ret!("bigint") }
+    String => { ret!("string") }
+    Bool => { ret!("boolean") }
+    ByteArray => { ret!("byteArray") }
+    Nil => { ret!("null") }
+    [..._] => { ret!("copyArray") }
+    {..._} => { ret!("copyRecord") }
+    _ => { ret!("remotable") }
+  }
+}

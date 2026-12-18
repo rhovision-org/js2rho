@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { comparePrimitiveKeys, makeCopyBagTools } from '../endo/copyBag.js';
+import { makeCopyBagTools } from '../endo/copyBag.js';
+import { comparePrimitiveKeys } from '../jessie-lib/keyOrder.js';
+import { passStyleOf } from '../jessie-lib/passStyle.js';
 import { copyBagMath, makeCopyBagMath } from '../ertp/copyBagMath.js';
 import { makeIssuerKit } from '../ertp/issuerKit.js';
 import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
@@ -200,6 +202,15 @@ test('makeIssuerKit refuses display info and a shutdown hook rather than droppin
   assert.ok(makeIssuerKit('X', 'nat', {}, undefined).issuer);
 });
 
+test('passStyleOf classifies JS values as Endo does', () => {
+  const far = freeze({ hello: () => 'hi' });
+  assert.deepEqual(
+    [5n, 5, 's', true, null, undefined, new Uint8Array(1), [1], { k: 1 }, far, () => 1].map(passStyleOf),
+    ['bigint', 'number', 'string', 'boolean', 'null', 'undefined', 'byteArray', 'copyArray', 'copyRecord', 'remotable', 'remotable'],
+  );
+  assert.throws(() => passStyleOf(Symbol('s')), /not passable/);
+});
+
 test('makeIssuerKit refuses an unknown asset kind', () => {
   // @ts-expect-error copySet is not a known asset kind
   assert.throws(() => makeIssuerKit('X', 'copySet'), /unsupported asset kind/);
@@ -232,5 +243,5 @@ test('a sealer’s boxes open only with its own unsealer', async () => {
 });
 
 test.todo(
-  'js2rho compiles ertp/: spread, typeof, array methods that take callbacks; and makeSealerUnsealer compiled to jessie-lib/sealer.rho, with sealed references as (nonce, face, stamp) tuples',
+  'js2rho compiles ertp/ and endo/: spread and array methods that take callbacks; jessie-lib primitives compiled to their .rho (sealer.rho, with sealed references as (nonce, face, stamp) tuples; passStyle.rho)',
 );

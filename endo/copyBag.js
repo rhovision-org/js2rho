@@ -3,27 +3,11 @@
 /** @import {CopyBag, CopyBagTools, Key, KeyCompare} from './types.js' */
 
 import { isNat } from './nat.js';
+import { isCopyRecord } from './passStyle.js';
 import { makeTagged } from './tagged.js';
 
 const { freeze } = Object;
 const { isArray } = Array;
-
-/** @type {readonly string[]} */
-const primitiveRanks = freeze(['boolean', 'number', 'bigint', 'string']);
-
-/**
- * Order primitive keys by type, then by value. Object keys have no order here; bags whose keys
- * include objects need a comparison that orders them.
- *
- * @type {KeyCompare}
- */
-export const comparePrimitiveKeys = (a, b) => {
-  const ra = primitiveRanks.indexOf(typeof a);
-  const rb = primitiveRanks.indexOf(typeof b);
-  if (ra < 0 || rb < 0) throw TypeError('object keys in a copyBag need a compareKeys option');
-  if (ra !== rb) return ra - rb;
-  return a < b ? -1 : a > b ? 1 : 0;
-};
 
 /**
  * Endo's CopyBag functions, with `compareKeys` in place of Endo's rank order. Keys it ranks
@@ -43,7 +27,7 @@ export const makeCopyBagTools = (compareKeys) => {
    * @param {unknown} value
    */
   const problem = (value) => {
-    if (typeof value !== 'object' || value === null || !('tag' in value) || !('payload' in value)) {
+    if (!isCopyRecord(value) || !('tag' in value) || !('payload' in value)) {
       return 'a copyBag is a tagged value';
     }
     if (value.tag !== 'copyBag') return `tagged ${String(value.tag)}, not copyBag`;

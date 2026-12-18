@@ -2,6 +2,8 @@
 
 /** @import {AmountMath, Amount, Brand, BrandedAmountMath} from './types.js' */
 
+import { isCopyRecord } from '../endo/passStyle.js';
+
 const { freeze } = Object;
 
 /**
@@ -22,7 +24,7 @@ export const withBrand = (brand, math) => {
    * @returns {V}
    */
   const valueOf = (amount) => {
-    if (typeof amount !== 'object' || amount === null || !('brand' in amount) || !('value' in amount)) {
+    if (!isCopyRecord(amount) || !('brand' in amount) || !('value' in amount)) {
       throw TypeError('an amount is a { brand, value } record');
     }
     if (amount.brand !== brand) throw TypeError(`not an amount of ${brand.getAllegedName()}`);

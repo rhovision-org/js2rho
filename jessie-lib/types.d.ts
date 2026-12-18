@@ -25,3 +25,22 @@ export interface SealerUnsealer<C> {
   sealer: Sealer<C>;
   unsealer: Unsealer<C>;
 }
+
+/**
+ * What kind of passable a value is, in Endo's terms. js2rho compiles JS numbers to Rholang
+ * integers, so in Rholang every integer is `'bigint'`, and `undefined` and `null` are both
+ * `'null'`.
+ *
+ * @see https://github.com/endojs/endo/tree/master/packages/pass-style
+ */
+export type PassStyle =
+  | 'bigint'
+  | 'number'
+  | 'string'
+  | 'boolean'
+  | 'null'
+  | 'undefined'
+  | 'byteArray'
+  | 'copyArray'
+  | 'copyRecord'
+  | 'remotable';

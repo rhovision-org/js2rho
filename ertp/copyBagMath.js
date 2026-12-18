@@ -3,7 +3,8 @@
 /** @import {CopyBagTools} from '../endo/types.js' */
 /** @import {AmountMath, CopyBagValue, Key, KeyCompare} from './types.js' */
 
-import { comparePrimitiveKeys, makeCopyBagTools } from '../endo/copyBag.js';
+import { makeCopyBagTools } from '../endo/copyBag.js';
+import { comparePrimitiveKeys } from '../jessie-lib/keyOrder.js';
 
 const { freeze } = Object;
 
