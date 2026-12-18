@@ -20,10 +20,15 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'js2rho-linked-'));
 
 /** @param {string} file */
 const readModule = (file) => fs.readFileSync(file, 'utf-8');
+/** @param {string} file */
+const findPrimitive = (file) => {
+  const rho = file.replace(/\.js$/, '.rho');
+  return fs.existsSync(rho) ? readModule(rho) : undefined;
+};
 
 for (const name of fs.readdirSync(dir).sort()) {
   test(`linked program ${name}`, () => {
-    const rho = compileProgram(path.join(dir, name, 'main.js'), readModule);
+    const rho = compileProgram(path.join(dir, name, 'main.js'), readModule, findPrimitive);
     if (!RHOCHECK) return;
     const rhoFile = path.join(tmp, `${name}.rho`);
     fs.writeFileSync(rhoFile, rho);

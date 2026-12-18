@@ -62,6 +62,11 @@ and every module it reaches by relative imports into one Rholang program:
 - only named imports and exports; an import cycle is an error, since each module of one would
   wait on the next. Only the entry module may `export default` a main function.
 
+A module with Rholang of its own is a **primitive**: `compileProgram`'s `findPrimitive` (in the
+`js2rho` command, a `.rho` file beside the `.js`) supplies that Rholang, which is linked instead
+of compiling the JS. It defines a contract on each name the JS exports. `jessie-lib/` holds
+these.
+
 `compileModule` compiles one module, and refuses relative imports and named exports.
 
 ## Control flow

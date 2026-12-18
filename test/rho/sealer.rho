@@ -1,8 +1,8 @@
-// Exercises jessie-lib/sealer.rho; test/sealer-rho.test.js puts the two in parallel under
+// Exercises jessie-lib/sealer.rho; test/jessie-lib-rho.test.js puts the two in parallel under
 // `new stdout(…), makeSealerUnsealer in { … }`.
 new kit, otherKit in {
   makeSealerUnsealer!(*kit) | makeSealerUnsealer!(*otherKit) |
-  for (@(sealer, unsealer) <- kit & @(otherSealer, _) <- otherKit) {
+  for (@{"sealer": sealer, "unsealer": unsealer} <- kit & @{"sealer": otherSealer, "unsealer": _} <- otherKit) {
     new face, boxCh, foreignCh in {
       contract face(@"hello", ret) = { ret!("hi") } |
       @sealer!("seal", "secret", *face, *boxCh) |

@@ -41,6 +41,6 @@ contract makeSealerUnsealer(ret) = {
         }
       }
     } |
-    ret!((bundle+{*sealer}, bundle+{*unsealer}))
+    ret!({"sealer": bundle+{*sealer}, "unsealer": bundle+{*unsealer}})
   }
 }
