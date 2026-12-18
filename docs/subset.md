@@ -79,6 +79,8 @@ and every module it reaches by relative imports into one Rholang program:
 Rholang has no exceptions ([#10](https://github.com/rhovision-org/js2rho/issues/10)), so js2rho
 carries them on the return channel.
 
+- `Error(msg)`, `TypeError(msg)` and `RangeError(msg)`, called without `new` as Jessie writes them,
+  are data: `{"name": "TypeError", "message": msg}`.
 - `throw e` sends the marked value `{"js2rho:throw": e}` on the function's return channel,
   instead of a result. A failed `Nat(x)` check throws `["not a natural number", x]`.
 - Every call site matches the answer it gets. A marked value skips the rest of the calling
