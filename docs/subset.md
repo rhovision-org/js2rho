@@ -75,7 +75,7 @@ these.
 
 | JavaScript | Rholang |
 |---|---|
-| `if (c) {…} else {…}` | `if (c) {…} else {…}`; what follows runs once, through a join channel |
+| `if (c) {…} else {…}` | `if (c) {…} else {…}`; what follows runs once, through a join channel, or in the one branch that doesn't always leave. A test that isn't surely boolean is a `match` on JS's falsy values (`false \/ Nil \/ 0 \/ ""`), since Rholang's `if` stops on anything but a Bool |
 | `switch (x) { case 1: … }` | `match x { 1 => {…} _ => {…} }`; cases don't fall through |
 | `c ? a : b` | an `if` that sends the chosen value on a join channel |
 | recursion | recursion |
