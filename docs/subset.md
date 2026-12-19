@@ -10,7 +10,7 @@ Anything outside this subset is a compile error that names the line and the cons
 | JavaScript | Rholang |
 |---|---|
 | `42`, `"s"`, `true`, `null` / `undefined` | `42`, `"s"`, `true`, `Nil` |
-| `[a, b]` | list `[a, b]` |
+| `[a, b]`, `[a, ...xs]` | list `[a, b]`, concatenation `[a] ++ xs` |
 | `{ k: v }` (no methods) | map `{"k": v}` |
 | `{}` | a fresh unforgeable name (`new u`) |
 | `` `x is ${x}` `` | `"x is ${0}" %% {"0": x}` |
@@ -109,7 +109,7 @@ rholo's behaviour, and no translation can catch it.
 ## Not yet
 
 - `for`/`while` loops other than `for…of` over a list, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
-  getters, spread, and `finally`;
+  getters, object spread, and `finally`;
 - namespace imports (`import * as m from './m.js'`), default imports of local modules, and
   `export … from`;
 - non-integer numbers.
