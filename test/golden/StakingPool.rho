@@ -1,4 +1,4 @@
-new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rhoThrow, r_1, r_2, r_5, r_8, r_47 in {
+new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rhoThrow, r_1, r_2, r_5, r_8, r_49 in {
   new StakingPool in {
     registryLookup!("rho:rchain:authKey", *r_5)
     |
@@ -87,7 +87,7 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                               stdout!({"vault": e_36})
                                               |
                                               contract self(@"redeem", @targetAddr, @amount, @sealedOrder, __return) = {
-                                                new r_37, r_42 in {
+                                                new r_37, j_42, r_44 in {
                                                   stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
                                                   |
                                                   @unsealer!(sealedOrder, *r_37)
@@ -102,29 +102,40 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                                           (e_40, e_41) => {
                                                             stdout!({"ok": e_40, "order": e_41})
                                                             |
-                                                            match ((e_40 and (e_41 == (bundle+{*self}, targetAddr, amount, *__return)))) {
-                                                              true => {
-                                                                @e_36!("transfer", targetAddr, amount, e_29, *r_42)
-                                                                |
-                                                                for (@v_43 <- r_42) {
-                                                                  match v_43 {
-                                                                    (=*js2rhoThrow, err_44) => {
-                                                                      __return!((*js2rhoThrow, err_44))
-                                                                    }
-                                                                    _ => {
-                                                                      match (v_43) {
-                                                                        (e_45, e_46) => {
-                                                                          stdout!({"transfer success": e_45, "msg": e_46})
-                                                                          |
-                                                                          match (e_45) {
-                                                                            true => {
-                                                                              __return!((true, Nil))
-                                                                            }
-                                                                            false => {
-                                                                              __return!((false, e_46))
-                                                                            }
-                                                                            _ => {
-                                                                              __return!(Nil)
+                                                            match (e_40) {
+                                                              false \/ Nil \/ 0 \/ "" => {
+                                                                j_42!(e_40)
+                                                              }
+                                                              _ => {
+                                                                j_42!((e_41 == (bundle+{*self}, targetAddr, amount, *__return)))
+                                                              }
+                                                            }
+                                                            |
+                                                            for (@v_43 <- j_42) {
+                                                              match (v_43) {
+                                                                true => {
+                                                                  @e_36!("transfer", targetAddr, amount, e_29, *r_44)
+                                                                  |
+                                                                  for (@v_45 <- r_44) {
+                                                                    match v_45 {
+                                                                      (=*js2rhoThrow, err_46) => {
+                                                                        __return!((*js2rhoThrow, err_46))
+                                                                      }
+                                                                      _ => {
+                                                                        match (v_45) {
+                                                                          (e_47, e_48) => {
+                                                                            stdout!({"transfer success": e_47, "msg": e_48})
+                                                                            |
+                                                                            match (e_47) {
+                                                                              true => {
+                                                                                __return!((true, Nil))
+                                                                              }
+                                                                              false => {
+                                                                                __return!((false, e_48))
+                                                                              }
+                                                                              _ => {
+                                                                                __return!(Nil)
+                                                                              }
                                                                             }
                                                                           }
                                                                         }
@@ -132,12 +143,12 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                                                     }
                                                                   }
                                                                 }
-                                                              }
-                                                              false => {
-                                                                __return!((false, "sealed order does not match"))
-                                                              }
-                                                              _ => {
-                                                                __return!(Nil)
+                                                                false => {
+                                                                  __return!((false, "sealed order does not match"))
+                                                                }
+                                                                _ => {
+                                                                  __return!(Nil)
+                                                                }
                                                               }
                                                             }
                                                           }
@@ -174,19 +185,19 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                     }
                   }
                   |
-                  regInsert!(bundle+{*StakingPool}, *r_47)
+                  regInsert!(bundle+{*StakingPool}, *r_49)
                   |
-                  for (@v_48 <- r_47) {
-                    match v_48 {
-                      (=*js2rhoThrow, err_49) => {
-                        stderr!(["uncaught", err_49])
+                  for (@v_50 <- r_49) {
+                    match v_50 {
+                      (=*js2rhoThrow, err_51) => {
+                        stderr!(["uncaught", err_51])
                         |
-                        deployId!({"js2rho:throw": err_49})
+                        deployId!({"js2rho:throw": err_51})
                       }
                       _ => {
-                        stdout!({"StakingPool uri": v_48})
+                        stdout!({"StakingPool uri": v_50})
                         |
-                        deployResult!(v_48)
+                        deployResult!(v_50)
                       }
                     }
                   }
