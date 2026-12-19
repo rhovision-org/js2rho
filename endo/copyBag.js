@@ -32,19 +32,30 @@ export const makeCopyBagTools = (compareKeys) => {
     /** @type {Key | undefined} */
     let previous;
     for (const pair of items) {
-      if (!isCopyArray(pair) || pair.length !== 2) return 'a copyBag entry is a [key, count] pair';
-      const [key, count] = /** @type {[Key, unknown]} */ (pair);
-      // positive, not just natural: a bag lists no key it holds none of
-      if (!isNat(count) || count === 0n) return 'a copyBag count is a positive bigint';
-      // compares each key at least once, so the comparison can refuse a key it can't order
-      if (compareKeys(key, key) !== 0) return 'a copyBag key compares equal to itself';
-      if (previous !== undefined) {
-        const order = compareKeys(previous, key);
-        if (order === 0) return 'a copyBag has no repeated keys';
-        if (order < 0) return 'a copyBag lists its keys in descending order';
-      }
-      previous = key;
+      const why = entryProblem(pair, previous);
+      if (why !== undefined) return why;
+      previous = /** @type {[Key, bigint]} */ (pair)[0];
     }
+    return undefined;
+  };
+
+  /**
+   * Why `pair` can't follow an entry whose key is `previous`, or `undefined` if it can.
+   *
+   * @param {unknown} pair
+   * @param {Key | undefined} previous
+   */
+  const entryProblem = (pair, previous) => {
+    if (!isCopyArray(pair) || pair.length !== 2) return 'a copyBag entry is a [key, count] pair';
+    const [key, count] = /** @type {[Key, unknown]} */ (pair);
+    // positive, not just natural: a bag lists no key it holds none of
+    if (!isNat(count) || count === 0n) return 'a copyBag count is a positive bigint';
+    // compares each key at least once, so the comparison can refuse a key it can't order
+    if (compareKeys(key, key) !== 0) return 'a copyBag key compares equal to itself';
+    if (previous === undefined) return undefined;
+    const order = compareKeys(previous, key);
+    if (order === 0) return 'a copyBag has no repeated keys';
+    if (order < 0) return 'a copyBag lists its keys in descending order';
     return undefined;
   };
 

@@ -18,14 +18,13 @@ const { freeze } = Object;
 export const makeCopyBagMath = (compareKeys) => {
   /** @type {CopyBagTools} */
   const bags = makeCopyBagTools(compareKeys);
-  const { keyEq, makeCopyBag } = bags;
 
   /**
    * @param {readonly (readonly [Key, bigint])[]} entries
    * @param {Key} k
    */
   const count = (entries, k) => {
-    const found = entries.find(([key]) => keyEq(key, k));
+    const found = entries.find(([key]) => bags.keyEq(key, k));
     return found ? found[1] : 0n;
   };
 
@@ -44,18 +43,18 @@ export const makeCopyBagMath = (compareKeys) => {
       bags.assertCopyBag(value);
       return value;
     },
-    empty: () => makeCopyBag([]),
+    empty: () => bags.makeCopyBag([]),
     isEmpty: (x) => x.payload.length === 0,
     isGTE: covers,
     isEqual: (x, y) => covers(x, y) && covers(y, x),
     add: (x, y) =>
-      makeCopyBag([
+      bags.makeCopyBag([
         ...x.payload.map(([k, n]) => /** @type {const} */ ([k, n + count(y.payload, k)])),
         ...y.payload.filter(([k]) => count(x.payload, k) === 0n),
       ]),
     subtract: (x, y) => {
       if (!covers(x, y)) throw RangeError('cannot subtract more of a key than the bag holds');
-      return makeCopyBag(
+      return bags.makeCopyBag(
         x.payload
           .map(([k, n]) => /** @type {const} */ ([k, n - count(y.payload, k)]))
           .filter(([, n]) => n > 0n),
