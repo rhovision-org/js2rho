@@ -1,8 +1,8 @@
 new js2rhoThrow in {
   new Mint in {
     contract Mint(@"make", ret_1) = {
-      new makePurse, mint in {
-        new mStore_2 in {
+      new mStore_2 in {
+        new makePurse, mint in {
           mStore_2!({})
           |
           contract makePurse(ret_3) = {
@@ -38,15 +38,15 @@ new js2rhoThrow in {
                 }
                 |
                 contract purse(@"deposit", @amount, @srcP, ret_13) = {
-                  for (@v_14 <<- balanceCell_8) {
-                    match (v_14 + amount) {
-                      nat_15 => {
-                        if (nat_15 >= 0) {
-                          for (@m_16 <<- mStore_2) {
-                            match (amount) {
-                              nat_17 => {
-                                if (nat_17 >= 0) {
-                                  new r_18 in {
+                  new r_18 in {
+                    for (@v_14 <<- balanceCell_8) {
+                      match (v_14 + amount) {
+                        nat_15 => {
+                          if (nat_15 >= 0) {
+                            for (@m_16 <<- mStore_2) {
+                              match (amount) {
+                                nat_17 => {
+                                  if (nat_17 >= 0) {
                                     @{m_16.getOrElse(srcP, Nil)}!(nat_17, *r_18)
                                     |
                                     for (@v_19 <- r_18) {
@@ -63,17 +63,17 @@ new js2rhoThrow in {
                                         }
                                       }
                                     }
+                                  } else {
+                                    // Nat: not a natural number
+                                    ret_13!((*js2rhoThrow, ["not a natural number", nat_17]))
                                   }
-                                } else {
-                                  // Nat: not a natural number
-                                  ret_13!((*js2rhoThrow, ["not a natural number", nat_17]))
                                 }
                               }
                             }
+                          } else {
+                            // Nat: not a natural number
+                            ret_13!((*js2rhoThrow, ["not a natural number", nat_15]))
                           }
-                        } else {
-                          // Nat: not a natural number
-                          ret_13!((*js2rhoThrow, ["not a natural number", nat_15]))
                         }
                       }
                     }

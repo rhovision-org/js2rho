@@ -1,61 +1,55 @@
-new rl(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rhoThrow in {
-  new r_1 in {
-    rl!("rho:rchain:revVault", *r_1)
-    |
-    for (@v_2 <- r_1) {
-      match v_2 {
-        (=*js2rhoThrow, err_3) => {
-          stderr!(["uncaught", err_3])
-          |
-          deployId!({"js2rho:throw": err_3})
-        }
-        _ => {
-          match (v_2) {
-            (e_4, e_5) => {
-              stdout!("2.check_balance.rho")
-              |
-              match ("%REV_ADDR") {
-                revAddress => {
-                  stdout!(("Accessing vault at RevAddress", revAddress))
-                  |
-                  new r_6 in {
-                    @e_5!("findOrCreate", revAddress, *r_6)
-                    |
-                    for (@v_7 <- r_6) {
-                      match v_7 {
-                        (=*js2rhoThrow, err_8) => {
-                          stderr!(["uncaught", err_8])
-                          |
-                          deployId!({"js2rho:throw": err_8})
-                        }
-                        _ => {
-                          match (v_7) {
-                            (e_9, e_10) => {
-                              match (e_9) {
-                                true => {
-                                  stdout!("Obtained vault, checking balance")
-                                  |
-                                  new r_11 in {
-                                    @e_10!("balance", *r_11)
+new rl(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rhoThrow, r_1, r_6, r_11 in {
+  rl!("rho:rchain:revVault", *r_1)
+  |
+  for (@v_2 <- r_1) {
+    match v_2 {
+      (=*js2rhoThrow, err_3) => {
+        stderr!(["uncaught", err_3])
+        |
+        deployId!({"js2rho:throw": err_3})
+      }
+      _ => {
+        match (v_2) {
+          (e_4, e_5) => {
+            stdout!("2.check_balance.rho")
+            |
+            match ("%REV_ADDR") {
+              revAddress => {
+                stdout!(("Accessing vault at RevAddress", revAddress))
+                |
+                @e_5!("findOrCreate", revAddress, *r_6)
+                |
+                for (@v_7 <- r_6) {
+                  match v_7 {
+                    (=*js2rhoThrow, err_8) => {
+                      stderr!(["uncaught", err_8])
+                      |
+                      deployId!({"js2rho:throw": err_8})
+                    }
+                    _ => {
+                      match (v_7) {
+                        (e_9, e_10) => {
+                          match (e_9) {
+                            true => {
+                              stdout!("Obtained vault, checking balance")
+                              |
+                              @e_10!("balance", *r_11)
+                              |
+                              for (@v_12 <- r_11) {
+                                match v_12 {
+                                  (=*js2rhoThrow, err_13) => {
+                                    stderr!(["uncaught", err_13])
                                     |
-                                    for (@v_12 <- r_11) {
-                                      match v_12 {
-                                        (=*js2rhoThrow, err_13) => {
-                                          stderr!(["uncaught", err_13])
-                                          |
-                                          deployId!({"js2rho:throw": err_13})
-                                        }
-                                        _ => {
-                                          stdout!(("Balance is", v_12))
-                                        }
-                                      }
-                                    }
+                                    deployId!({"js2rho:throw": err_13})
+                                  }
+                                  _ => {
+                                    stdout!(("Balance is", v_12))
                                   }
                                 }
-                                _ => {
-                                  Nil
-                                }
                               }
+                            }
+                            _ => {
+                              Nil
                             }
                           }
                         }
