@@ -21,6 +21,7 @@ Anything outside this subset is a compile error that names the line and the cons
 | `let x = e`, later assigned | a **cell**: a channel holding one value |
 | `const [a, b, ...r] = e`, `const { _0: a, _1: b } = e` | `match e { [a, b ...r] => … }` (a shorter list throws; extra elements are ignored), tuple `(a, b)` |
 | `([k, n]) => …`, `({ a, b }) => …` | the same patterns, matched against the argument |
+| `(a, b = d) => …` | one contract per number of arguments; the shorter ones fill in defaults, each seeing the parameters before it, and forward |
 | `const { k } = e` | `k` bound to `e.get("k")` |
 
 A cell is read with a peek (`for (@v <<- cell)`). An assignment whose right-hand side needs no
@@ -109,7 +110,8 @@ rholo's behaviour, and no translation can catch it.
 
 ## Not yet
 
-- `for`/`while` loops other than `for…of` over a list, `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
+- `for`/`while` loops other than `for…of` over a list, `undefined` passed for a defaulted
+  parameter (only a missing argument takes the default), `class`, `this` (and so exos' `this.state`, Oros-AI/value-games#74),
   getters, object spread, and `finally`;
 - namespace imports (`import * as m from './m.js'`), default imports of local modules, and
   `export … from`;
