@@ -3,6 +3,7 @@
 /** @import {AmountMath, AssetKind, AssetValue, IssuerKit, IssuerOptions} from './types.js' */
 
 import { comparePrimitiveKeys } from '../jessie-lib/keyOrder.js';
+import { recordKeys } from '../jessie-lib/recordKeys.js';
 import { makeCopyBagMath } from './copyBagMath.js';
 import { makeIssuerKitOf } from './issuerKitOf.js';
 import { natMath } from './natMath.js';
@@ -40,7 +41,7 @@ const amountMathOf = (assetKind, options) => {
  * @template {AssetKind} [K='nat']
  * @param {string} name the alleged name of the brand
  * @param {K} [assetKind]
- * @param {object} [displayInfo] must be empty
+ * @param {Readonly<Record<string, unknown>>} [displayInfo] must be empty
  * @param {undefined} [optShutdownWithFailure] must be absent
  * @param {IssuerOptions} [options]
  * @returns {IssuerKit<AssetValue[K]>}
@@ -53,7 +54,7 @@ export const makeIssuerKit = (
   optShutdownWithFailure = undefined,
   options = {},
 ) => {
-  if (Object.keys(displayInfo).length > 0) throw TypeError('displayInfo is not supported');
+  if (recordKeys(displayInfo).length > 0) throw TypeError('displayInfo is not supported');
   if (optShutdownWithFailure !== undefined) throw TypeError('optShutdownWithFailure is not supported');
   // the switch in amountMathOf picks the math for assetKind, which the type checker can't follow
   return /** @type {IssuerKit<AssetValue[K]>} */ (makeIssuerKitOf(name, amountMathOf(assetKind, options)));

@@ -50,3 +50,7 @@ test('passStyle.rho: Rholang values by pass style; names and bundles are remotab
     'stdout: ["bigint", "bigint", "string", "boolean", "null", "byteArray", "copyArray", "copyRecord", "remotable", "remotable"]',
   ]);
 });
+
+test('recordKeys.rho: a record\'s keys, in the map\'s canonical order', needsRhocheck, () => {
+  assert.deepEqual(run('recordKeys', 'recordKeys'), ['stdout: [["a", "b"], []]']);
+});
