@@ -13,9 +13,9 @@ export type KeyEq = (a: Key, b: Key) => boolean;
 /** A total order on keys: negative, zero or positive as `a` sorts before, with or after `b`. */
 export type KeyCompare = (a: Key, b: Key) => number;
 
-/** A value marked with what kind of value it is, as a Passable tagged value is. */
+/** A value marked with what kind of value it is: Endo's tagged pass style. */
 export interface Tagged<T extends string, P> {
-  readonly tag: T;
+  readonly [Symbol.toStringTag]: T;
   readonly payload: P;
 }
 

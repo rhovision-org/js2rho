@@ -43,4 +43,5 @@ export type PassStyle =
   | 'byteArray'
   | 'copyArray'
   | 'copyRecord'
+  | 'tagged'
   | 'remotable';

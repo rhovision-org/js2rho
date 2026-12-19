@@ -34,7 +34,7 @@ export const makeCopyBagMath = (compareKeys) => {
    * @param {CopyBagValue} x
    * @param {CopyBagValue} y
    */
-  const covers = (x, y) => y.payload.every(([k, n]) => count(x.payload, k) >= n);
+  const covers = (x, y) => bags.getCopyBagEntries(y).every(([k, n]) => count(bags.getCopyBagEntries(x), k) >= n);
 
   /** @type {AmountMath<CopyBagValue>} */
   const math = {
@@ -44,19 +44,19 @@ export const makeCopyBagMath = (compareKeys) => {
       return value;
     },
     empty: () => bags.makeCopyBag([]),
-    isEmpty: (x) => x.payload.length === 0,
+    isEmpty: (x) => bags.getCopyBagEntries(x).length === 0,
     isGTE: covers,
     isEqual: (x, y) => covers(x, y) && covers(y, x),
     add: (x, y) =>
       bags.makeCopyBag([
-        ...x.payload.map(([k, n]) => /** @type {const} */ ([k, n + count(y.payload, k)])),
-        ...y.payload.filter(([k]) => count(x.payload, k) === 0n),
+        ...bags.getCopyBagEntries(x).map(([k, n]) => /** @type {const} */ ([k, n + count(bags.getCopyBagEntries(y), k)])),
+        ...bags.getCopyBagEntries(y).filter(([k]) => count(bags.getCopyBagEntries(x), k) === 0n),
       ]),
     subtract: (x, y) => {
       if (!covers(x, y)) throw RangeError('cannot subtract more of a key than the bag holds');
       return bags.makeCopyBag(
-        x.payload
-          .map(([k, n]) => /** @type {const} */ ([k, n - count(y.payload, k)]))
+        bags.getCopyBagEntries(x)
+          .map(([k, n]) => /** @type {const} */ ([k, n - count(bags.getCopyBagEntries(y), k)]))
           .filter(([, n]) => n > 0n),
       );
     },

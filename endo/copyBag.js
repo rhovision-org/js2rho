@@ -3,8 +3,8 @@
 /** @import {CopyBag, CopyBagTools, Key, KeyCompare} from './types.js' */
 
 import { isNat } from './nat.js';
-import { isCopyArray, isCopyRecord } from './passStyle.js';
-import { makeTagged } from './tagged.js';
+import { getPayload, getTag, isTagged, makeTagged } from '../jessie-lib/tagged.js';
+import { isCopyArray } from './passStyle.js';
 
 const { freeze } = Object;
 
@@ -26,8 +26,8 @@ export const makeCopyBagTools = (compareKeys) => {
    * @param {unknown} value
    */
   const problem = (value) => {
-    if (!isCopyRecord(value) || value.tag !== 'copyBag') return 'a copyBag is a value tagged copyBag';
-    const items = value.payload;
+    if (!isTagged(value) || getTag(value) !== 'copyBag') return 'a copyBag is a value tagged copyBag';
+    const items = getPayload(value);
     if (!isCopyArray(items)) return 'a copyBag payload is an array of [key, count] pairs';
     /** @type {Key | undefined} */
     let previous;
@@ -79,7 +79,7 @@ export const makeCopyBagTools = (compareKeys) => {
       tools.assertCopyBag(bag);
       return bag;
     },
-    getCopyBagEntries: (bag) => bag.payload,
+    getCopyBagEntries: (bag) => /** @type {CopyBag['payload']} */ (getPayload(bag)),
   };
   return freeze(tools);
 };

@@ -16,14 +16,17 @@ const { RHOCHECK } = process.env;
 const read = (rel) => fs.readFileSync(path.join(here, rel), 'utf-8');
 
 /**
- * What `test/rho/NAME.rho` prints, run beside `jessie-lib/NAME.rho`, which defines `name`.
+ * What `test/rho/NAME.rho` prints, run beside `jessie-lib/NAME.rho` and any `also` libraries,
+ * which between them define the names in `defines`.
  *
  * @param {string} name
  * @param {string} defines
+ * @param {string[]} [also]
  */
-const run = (name, defines) => {
+const run = (name, defines, also = []) => {
   const program = [
-    `new stdout(\`rho:io:stdout\`), js2rhoThrow, ${defines} in {`,
+    `new stdout(\`rho:io:stdout\`), js2rhoThrow, js2rhoTagged, ${defines} in {`,
+    ...also.flatMap((lib) => [read(`../jessie-lib/${lib}.rho`), '|']),
     read(`../jessie-lib/${name}.rho`),
     '|',
     read(`rho/${name}.rho`),
@@ -53,4 +56,10 @@ test('passStyle.rho: Rholang values by pass style; names and bundles are remotab
 
 test('recordKeys.rho: a record\'s keys, in the map\'s canonical order', needsRhocheck, () => {
   assert.deepEqual(run('recordKeys', 'recordKeys'), ['stdout: [["a", "b"], []]']);
+});
+
+test('tagged.rho: a marked tuple, which passStyle.rho calls tagged and a record never is', needsRhocheck, () => {
+  assert.deepEqual(run('tagged', 'makeTagged, isTagged, getTag, getPayload, passStyleOf', ['passStyle']), [
+    'stdout: ["copyBag", [["a", 1]], "tagged", "copyRecord", true, {"message" : "not a tagged value", "name" : "TypeError"}]',
+  ]);
 });

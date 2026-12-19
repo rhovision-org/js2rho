@@ -2,6 +2,8 @@
 
 /** @import {PassStyle} from './types.js' */
 
+import { isTagged } from './tagged.js';
+
 const { values, isFrozen } = Object;
 const { isArray } = Array;
 
@@ -38,6 +40,7 @@ export const passStyleOf = (x) => {
       if (x instanceof Uint8Array) return 'byteArray';
       if (!isFrozen(x)) throw TypeError('cannot pass a non-frozen object; use harden()');
       if (isArray(x)) return 'copyArray';
+      if (isTagged(x)) return 'tagged';
       return values(x).some((v) => typeof v === 'function') ? 'remotable' : 'copyRecord';
     default:
       throw TypeError(`not passable: ${typeof x}`);

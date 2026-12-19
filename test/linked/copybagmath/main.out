@@ -1,1 +1,1 @@
-deployId: [{"payload" : [["b", 2], ["a", 3]], "tag" : "copyBag"}, true]
+deployId: [[["b", 2], ["a", 3]], true]

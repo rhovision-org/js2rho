@@ -9,7 +9,7 @@ import { makeIssuerKit } from '../ertp/issuerKit.js';
 import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
 import { natMath } from '../ertp/natMath.js';
 import { makeSetMath, setMath } from '../ertp/setMath.js';
-import { makeTagged } from '../endo/tagged.js';
+import { makeTagged } from '../jessie-lib/tagged.js';
 import { withBrand } from '../ertp/withBrand.js';
 
 /** @import {AmountMath} from '../ertp/types.js' */
@@ -96,7 +96,7 @@ test('copyBag math counts keys; coerce takes only a canonical CopyBag', () => {
   assert.throws(() => copyBagMath.coerce(makeTagged('copyBag', harden([['a', 1]]))), /positive bigint/);
   assert.throws(() => makeCopyBag([['a', 1n], ['a', 1n]]), /repeated/);
   assert.throws(() => copyBagMath.coerce(freeze([freeze(['a', 1n])])), /value tagged copyBag/);
-  assert.throws(() => copyBagMath.coerce({ tag: 'copyBag', payload: [] }), /use harden\(\)/);
+  assert.throws(() => copyBagMath.coerce(harden({ tag: 'copyBag', payload: [] })), /value tagged copyBag/);
   assert.throws(() => copyBagMath.coerce(makeTagged('copySet', harden([]))), /value tagged copyBag/);
   assert.ok(isCopyBag(makeTagged('copyBag', harden([['b', 1n], ['a', 1n]]))));
   assert.ok(!isCopyBag(makeTagged('copyBag', harden([['a', 1n], ['b', 1n]]))));
@@ -220,11 +220,12 @@ test('makeIssuerKit refuses display info and a shutdown hook rather than droppin
 
 test('passStyleOf classifies JS values as Endo does', () => {
   const far = freeze({ hello: () => 'hi' });
-  const samples = [5n, 5, 's', true, null, undefined, new Uint8Array(1), freeze([1]), freeze({ k: 1 }), far, freeze(() => 1)];
+  const samples = [5n, 5, 's', true, null, undefined, new Uint8Array(1), freeze([1]), freeze({ k: 1 }), makeTagged('t', 1), far, freeze(() => 1)];
   assert.deepEqual(
     samples.map(passStyleOf),
-    ['bigint', 'number', 'string', 'boolean', 'null', 'undefined', 'byteArray', 'copyArray', 'copyRecord', 'remotable', 'remotable'],
+    ['bigint', 'number', 'string', 'boolean', 'null', 'undefined', 'byteArray', 'copyArray', 'copyRecord', 'tagged', 'remotable', 'remotable'],
   );
+  assert.equal(passStyleOf(freeze({ tag: 't', payload: 1 })), 'copyRecord', 'a record does not pass for a tagged value');
   assert.throws(() => passStyleOf(Symbol('s')), /not passable/);
   for (const unfrozen of [[1], { k: 1 }, { hello: () => 'hi' }, () => 1]) {
     assert.throws(() => passStyleOf(unfrozen), /use harden\(\)/);
