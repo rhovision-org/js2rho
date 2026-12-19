@@ -9,6 +9,8 @@ import { makeIssuerKitOf } from './issuerKitOf.js';
 import { natMath } from './natMath.js';
 import { makeSetMath } from './setMath.js';
 
+const { freeze } = Object;
+
 /**
  * The amountMath of a known kind, given how to compare keys.
  *
@@ -50,9 +52,9 @@ const amountMathOf = (assetKind, options) => {
 export const makeIssuerKit = (
   name,
   assetKind = /** @type {K} */ ('nat'),
-  displayInfo = {},
+  displayInfo = freeze({}),
   optShutdownWithFailure = undefined,
-  options = {},
+  options = freeze({}),
 ) => {
   if (recordKeys(displayInfo).length > 0) throw TypeError('displayInfo is not supported');
   if (optShutdownWithFailure !== undefined) throw TypeError('optShutdownWithFailure is not supported');

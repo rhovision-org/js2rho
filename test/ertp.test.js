@@ -264,5 +264,5 @@ test('a sealer’s boxes open only with its own unsealer', async () => {
 });
 
 test.todo(
-  'js2rho compiles ertp/ and endo/: spread and array methods that take callbacks; jessie-lib primitives compiled to their .rho (sealer.rho, with sealed references as (nonce, face, stamp) tuples; passStyle.rho)',
+  'compiled to Rholang, a payment answers its methods: a sealed reference is a (nonce, face, stamp) tuple, so payment.getAllegedBrand() must reach the face',
 );

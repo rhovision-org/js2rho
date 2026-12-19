@@ -88,7 +88,7 @@ export const makeIssuerKitOf = (name, math) => {
      * @param {Payment<V>} payment
      * @param {Amount<V>} [optAmount]
      */
-    const deposit = (payment, optAmount) => {
+    const deposit = (payment, optAmount = undefined) => {
       const state = stateOf(payment);
       const value = state.getValue();
       const amount = amountMath.make(value);
@@ -124,7 +124,7 @@ export const makeIssuerKitOf = (name, math) => {
     makeEmptyPurse,
     isLive: (payment) => unsealer.isSealed(payment) && unsealer.unseal(payment).isLive(),
     getAmountOf: (payment) => amountMath.make(stateOf(payment).getValue()),
-    burn: (payment, optAmount) => {
+    burn: (payment, optAmount = undefined) => {
       const state = stateOf(payment);
       const amount = amountMath.make(state.getValue());
       checkExpected(amount, optAmount);
