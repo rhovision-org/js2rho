@@ -1,10 +1,10 @@
-new rl(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`) in {
+new rl(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rhoThrow in {
   new r_1 in {
     rl!("rho:rchain:revVault", *r_1)
     |
     for (@v_2 <- r_1) {
       match v_2 {
-        {"js2rho:throw": err_3} => {
+        (=*js2rhoThrow, err_3) => {
           stderr!(["uncaught", err_3])
           |
           deployId!({"js2rho:throw": err_3})
@@ -23,7 +23,7 @@ new rl(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`),
                     |
                     for (@v_7 <- r_6) {
                       match v_7 {
-                        {"js2rho:throw": err_8} => {
+                        (=*js2rhoThrow, err_8) => {
                           stderr!(["uncaught", err_8])
                           |
                           deployId!({"js2rho:throw": err_8})
@@ -40,7 +40,7 @@ new rl(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`),
                                     |
                                     for (@v_12 <- r_11) {
                                       match v_12 {
-                                        {"js2rho:throw": err_13} => {
+                                        (=*js2rhoThrow, err_13) => {
                                           stderr!(["uncaught", err_13])
                                           |
                                           deployId!({"js2rho:throw": err_13})

@@ -88,8 +88,9 @@ carries them on the return channel.
 
 - `Error(msg)`, `TypeError(msg)` and `RangeError(msg)`, called without `new` as Jessie writes them,
   are data: `{"name": "TypeError", "message": msg}`.
-- `throw e` sends the marked value `{"js2rho:throw": e}` on the function's return channel,
-  instead of a result. A failed `Nat(x)` check throws `["not a natural number", x]`.
+- `throw e` sends the marked value `(*js2rhoThrow, e)` on the function's return channel instead
+  of a result. `js2rhoThrow` is an unforgeable name the program declares at its top, so no value
+  JS code makes can pass for a throw. A failed `Nat(x)` check throws `["not a natural number", x]`.
 - Every call site matches the answer it gets. A marked value skips the rest of the calling
   function and is passed on to that function's own caller, and so on up the chain.
 - `try { … } catch (err) { … }` catches it: inside the block, a throw goes to the catch clause,

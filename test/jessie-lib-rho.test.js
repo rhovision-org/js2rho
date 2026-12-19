@@ -23,7 +23,7 @@ const read = (rel) => fs.readFileSync(path.join(here, rel), 'utf-8');
  */
 const run = (name, defines) => {
   const program = [
-    `new stdout(\`rho:io:stdout\`), ${defines} in {`,
+    `new stdout(\`rho:io:stdout\`), js2rhoThrow, ${defines} in {`,
     read(`../jessie-lib/${name}.rho`),
     '|',
     read(`rho/${name}.rho`),
@@ -41,7 +41,7 @@ test('sealer.rho: a total, synchronous isSealed; boxes open only with their own 
   const lines = run('sealer', 'makeSealerUnsealer');
   assert.deepEqual(lines, [
     'stdout: ["genuine", true, "foreign", false, "otherFace", false, "otherNonce", false, "notTuple", false]',
-    'stdout: ["unseal", "secret", "unsealForged", {"js2rho:throw" : "not a box from this sealer"}, "face", "hi"]',
+    'stdout: ["unseal", "secret", "unsealForged throws", "not a box from this sealer", "face", "hi"]',
   ]);
 });
 

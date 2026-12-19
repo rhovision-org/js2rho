@@ -22,7 +22,10 @@ new kit, otherKit in {
               @f!("hello", *r8) |
               for (@a <- r1 & @b <- r2 & @c <- r3 & @d <- r4 & @e <- r5 & @g <- r6 & @h <- r7 & @i <- r8) {
                 stdout!(["genuine", a, "foreign", b, "otherFace", c, "otherNonce", d, "notTuple", e]) |
-                stdout!(["unseal", g, "unsealForged", h, "face", i])
+                match h {
+                  (=*js2rhoThrow, why) => { stdout!(["unseal", g, "unsealForged throws", why, "face", i]) }
+                  _ => { stdout!(["unseal", g, "unsealForged answered", h, "face", i]) }
+                }
               }
             }
           }

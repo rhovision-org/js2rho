@@ -1,4 +1,4 @@
-new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`) in {
+new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rhoThrow in {
   new StakingPool in {
     new r_1, r_2 in {
       new r_5 in {
@@ -6,7 +6,7 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
         |
         for (@v_6 <- r_5) {
           match v_6 {
-            {"js2rho:throw": err_7} => {
+            (=*js2rhoThrow, err_7) => {
               stderr!(["uncaught", err_7])
               |
               deployId!({"js2rho:throw": err_7})
@@ -23,7 +23,7 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
         |
         for (@v_9 <- r_8) {
           match v_9 {
-            {"js2rho:throw": err_10} => {
+            (=*js2rhoThrow, err_10) => {
               stderr!(["uncaught", err_10])
               |
               deployId!({"js2rho:throw": err_10})
@@ -50,8 +50,8 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                             |
                             for (@v_24 <- r_23) {
                               match v_24 {
-                                {"js2rho:throw": err_25} => {
-                                  ret_18!({"js2rho:throw": err_25})
+                                (=*js2rhoThrow, err_25) => {
+                                  ret_18!((*js2rhoThrow, err_25))
                                 }
                                 _ => {
                                   r_19!(v_24)
@@ -65,8 +65,8 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                             |
                             for (@v_27 <- r_26) {
                               match v_27 {
-                                {"js2rho:throw": err_28} => {
-                                  ret_18!({"js2rho:throw": err_28})
+                                (=*js2rhoThrow, err_28) => {
+                                  ret_18!((*js2rhoThrow, err_28))
                                 }
                                 _ => {
                                   r_20!(v_27)
@@ -85,8 +85,8 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                   |
                                   for (@v_33 <- r_32) {
                                     match v_33 {
-                                      {"js2rho:throw": err_34} => {
-                                        ret_18!({"js2rho:throw": err_34})
+                                      (=*js2rhoThrow, err_34) => {
+                                        ret_18!((*js2rhoThrow, err_34))
                                       }
                                       _ => {
                                         match (v_33) {
@@ -104,8 +104,8 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                                       |
                                                       for (@v_38 <- r_37) {
                                                         match v_38 {
-                                                          {"js2rho:throw": err_39} => {
-                                                            __return!({"js2rho:throw": err_39})
+                                                          (=*js2rhoThrow, err_39) => {
+                                                            __return!((*js2rhoThrow, err_39))
                                                           }
                                                           _ => {
                                                             match (v_38) {
@@ -119,8 +119,8 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                                                       |
                                                                       for (@v_43 <- r_42) {
                                                                         match v_43 {
-                                                                          {"js2rho:throw": err_44} => {
-                                                                            __return!({"js2rho:throw": err_44})
+                                                                          (=*js2rhoThrow, err_44) => {
+                                                                            __return!((*js2rhoThrow, err_44))
                                                                           }
                                                                           _ => {
                                                                             match (v_43) {
@@ -179,7 +179,7 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                               }
                               _ => {
                                 // destructuring
-                                ret_18!({"js2rho:throw": {"name": "TypeError", "message": "not a list of at least 2 elements"}})
+                                ret_18!((*js2rhoThrow, {"name": "TypeError", "message": "not a list of at least 2 elements"}))
                               }
                             }
                           }
@@ -192,7 +192,7 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                       |
                       for (@v_48 <- r_47) {
                         match v_48 {
-                          {"js2rho:throw": err_49} => {
+                          (=*js2rhoThrow, err_49) => {
                             stderr!(["uncaught", err_49])
                             |
                             deployId!({"js2rho:throw": err_49})

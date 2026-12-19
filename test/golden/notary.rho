@@ -1,10 +1,10 @@
-new stderr(`rho:io:stderr`) in {
+new stderr(`rho:io:stderr`), js2rhoThrow in {
   new Notary, makeOrderForm, WidgetInspectionService, getOrderFormFromBob in {
     contract Notary(@"make", ret_1) = {
       new nonObject, unvouchedException, inspector, notary in {
         contract unvouchedException(@obj, ret_2) = {
           // throw
-          ret_2!({"js2rho:throw": ("Object not vouchable: ${0}" %% {"0": obj})})
+          ret_2!((*js2rhoThrow, ("Object not vouchable: ${0}" %% {"0": obj})))
         }
         |
         new vouchableObjectCell_3 in {
@@ -20,7 +20,7 @@ new stderr(`rho:io:stderr`) in {
                   |
                   for (@v_9 <- r_8) {
                     match v_9 {
-                      {"js2rho:throw": err_10} => {
+                      (=*js2rhoThrow, err_10) => {
                         caught_6!(err_10)
                       }
                       _ => {
@@ -31,7 +31,7 @@ new stderr(`rho:io:stderr`) in {
                               |
                               for (@v_13 <- r_12) {
                                 match v_13 {
-                                  {"js2rho:throw": err_14} => {
+                                  (=*js2rhoThrow, err_14) => {
                                     caught_6!(err_14)
                                   }
                                   _ => {
@@ -61,8 +61,8 @@ new stderr(`rho:io:stderr`) in {
                     |
                     for (@v_18 <- r_17) {
                       match v_18 {
-                        {"js2rho:throw": err_19} => {
-                          ret_4!({"js2rho:throw": err_19})
+                        (=*js2rhoThrow, err_19) => {
+                          ret_4!((*js2rhoThrow, err_19))
                         }
                         _ => {
                           ret_4!(v_18)
@@ -97,7 +97,7 @@ new stderr(`rho:io:stderr`) in {
       |
       for (@v_24 <- r_23) {
         match v_24 {
-          {"js2rho:throw": err_25} => {
+          (=*js2rhoThrow, err_25) => {
             stderr!(["uncaught", err_25])
           }
           _ => {
@@ -109,8 +109,8 @@ new stderr(`rho:io:stderr`) in {
                     |
                     for (@v_29 <- r_28) {
                       match v_29 {
-                        {"js2rho:throw": err_30} => {
-                          ret_27!({"js2rho:throw": err_30})
+                        (=*js2rhoThrow, err_30) => {
+                          ret_27!((*js2rhoThrow, err_30))
                         }
                         _ => {
                           ret_27!(Nil)
@@ -130,8 +130,8 @@ new stderr(`rho:io:stderr`) in {
                 |
                 for (@v_33 <- r_32) {
                   match v_33 {
-                    {"js2rho:throw": err_34} => {
-                      ret_31!({"js2rho:throw": err_34})
+                    (=*js2rhoThrow, err_34) => {
+                      ret_31!((*js2rhoThrow, err_34))
                     }
                     _ => {
                       ret_31!(v_33)
@@ -147,8 +147,8 @@ new stderr(`rho:io:stderr`) in {
                 |
                 for (@v_37 <- r_36) {
                   match v_37 {
-                    {"js2rho:throw": err_38} => {
-                      ret_35!({"js2rho:throw": err_38})
+                    (=*js2rhoThrow, err_38) => {
+                      ret_35!((*js2rhoThrow, err_38))
                     }
                     _ => {
                       ret_35!(v_37)
@@ -163,7 +163,7 @@ new stderr(`rho:io:stderr`) in {
               |
               for (@v_40 <- r_39) {
                 match v_40 {
-                  {"js2rho:throw": err_41} => {
+                  (=*js2rhoThrow, err_41) => {
                     stderr!(["uncaught", err_41])
                   }
                   _ => {
@@ -172,7 +172,7 @@ new stderr(`rho:io:stderr`) in {
                       |
                       for (@v_43 <- r_42) {
                         match v_43 {
-                          {"js2rho:throw": err_44} => {
+                          (=*js2rhoThrow, err_44) => {
                             stderr!(["uncaught", err_44])
                           }
                           _ => {
@@ -181,7 +181,7 @@ new stderr(`rho:io:stderr`) in {
                               |
                               for (@v_46 <- r_45) {
                                 match v_46 {
-                                  {"js2rho:throw": err_47} => {
+                                  (=*js2rhoThrow, err_47) => {
                                     stderr!(["uncaught", err_47])
                                   }
                                   _ => {

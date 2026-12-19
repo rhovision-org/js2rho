@@ -1,7 +1,8 @@
 // makeSealerUnsealer in Rholang: what js2rho is to emit for jessie-lib/sealer.js.
 //
-// This is a process with one free name, `makeSealerUnsealer`; a program binds it with `new` and
-// puts this text in parallel with the code that calls it.
+// This is a process with two free names: `makeSealerUnsealer`, which it defines, and
+// `js2rhoThrow`, the mark js2rho's program puts on a thrown value. A program binds both with `new`
+// and puts this text in parallel with the code that calls it.
 //
 // A box is the tuple (nonce, face, stamp), where stamp is bundle+{(*key, nonce, face)} and only
 // this pair's code holds `key`. Method calls go to `face`, the box's public object. isSealed
@@ -36,7 +37,7 @@ contract makeSealerUnsealer(ret) = {
           if (sealed) {
             match box { (nonce, _, _) => { for (@contents <<- @(*key, nonce)) { ret!(contents) } } }
           } else {
-            ret!({"js2rho:throw": "not a box from this sealer"})
+            ret!((*js2rhoThrow, "not a box from this sealer"))
           }
         }
       }
