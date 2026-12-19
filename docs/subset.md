@@ -38,6 +38,7 @@ no other writer can interleave. Otherwise the value is computed first and then s
 | `E(o).m(a);` as a statement, not awaited | `o!("m", a)`: send, don't wait (Rholang style) |
 | `await Promise.all([f(), g()])` | start both, then `for (@a <- r1; @b <- r2)` |
 | `xs.contains(x)`, `m.union(n)` … (not awaited) | Rholang's own method on the data value |
+| `xs.map(f)`, `forEach`, `filter`, `every`, `some`, `find`, `findIndex`, `reduce(f, init)`, `sort(f)`, `includes(x)`, `indexOf(x)` | a call on the array prelude (`lib/arrays.js`), linked in when used: callbacks run one at a time, a throw ends the call, a callback's answer counts as true only if it is `true`, and `sort` answers a new list |
 | `new Map()`, `new WeakMap()` | a cell holding a Rholang map; `get`, `set`, `has`, `delete` |
 | `import x from 'rho:registry:lookup'` | `new x(`rho:registry:lookup`)` |
 | `import { f } from './m.js'`, `export const f = …`, `export { g as f }` | one program: each module once, each export a channel at the top whose contract answers with the value (see below) |
