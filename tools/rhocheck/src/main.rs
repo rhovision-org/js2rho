@@ -97,7 +97,7 @@ async fn runtime() -> rchain_rholang::runtime::RhoRuntime {
     use rchain_rholang::storage::RhoMatch;
     use rchain_rspace::factory::create_history_repository;
     use rchain_rspace::hot_store::InMemHotStore;
-    use rchain_rspace::rspace::RSpace;
+    use rchain_rspace::rspace::{JoinCleanupMode, RSpace};
     use rchain_shared::store_manager::InMemoryStoreManager;
 
     let manager = InMemoryStoreManager::default();
@@ -108,7 +108,17 @@ async fn runtime() -> rchain_rholang::runtime::RhoRuntime {
     .expect("history repository");
     let reader = history.get_history_reader(history.root()).await;
     let hot = Arc::new(InMemHotStore::new(reader.base()));
-    let (play, _replay) = RSpace::create_with_replay(history.clone(), hot, Arc::new(RhoMatch));
+    let (play, _) = RSpace::create_with_replay(history.clone(), hot, Arc::new(RhoMatch));
+    // rholo's default is the legacy join cleanup, which strands all but one of several peeks
+    // woken by one send (rholo#765); RHOCHECK_JOIN_CLEANUP=preserve runs the corrected rule.
+    let play = match std::env::var("RHOCHECK_JOIN_CLEANUP").as_deref() {
+        Ok("preserve") => {
+            let space = Arc::try_unwrap(play).ok().expect("the only reference to the new space");
+            Arc::new(space.with_join_cleanup_mode(JoinCleanupMode::PreserveWaiting))
+        }
+        Ok("legacy") | Err(_) => play,
+        Ok(other) => panic!("RHOCHECK_JOIN_CLEANUP: expected preserve or legacy, got {other}"),
+    };
     rchain_rholang::runtime::RhoRuntime::create(play, history, SortedProc::default())
         .await
         .expect("rho runtime")
