@@ -12,7 +12,8 @@ Anything outside this subset is a compile error that names the line and the cons
 | `42`, `"s"`, `true`, `null` / `undefined` | `42`, `"s"`, `true`, `Nil` |
 | `[a, b]`, `[a, ...xs]` | list `[a, b]`, concatenation `[a] ++ xs` |
 | `{ k: v }` (no methods) | map `{"k": v}` |
-| `{}` | a fresh unforgeable name (`new u`) |
+| `{}`, `harden({})` | an empty map: a record, as `passStyleOf` has it |
+| `Far('x', {})` | a fresh unforgeable name (`new u`): an identity with no methods |
 | `` `x is ${x}` `` | `"x is ${0}" %% {"0": x}` |
 | `a + b`, `-`, `*`, `/`, `%`, `<` … | the same operator; `+` with a string literal is `++` |
 | `===` / `!==`, `&&` / `\|\|`, `!` | `==` / `!=`, `and` / `or`, `not` |

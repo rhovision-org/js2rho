@@ -1,6 +1,9 @@
 // Calls the compiler once got wrong: `&&` ran its right side regardless, a two-argument `add`
 // went to Rholang's one-argument Set.add, an object of only shorthand functions was a map, a
-// shorthand method took only its full arity, and `harden({})` was a fresh name, not a record.
+// shorthand method took only its full arity, and `{}` was a fresh name, not a record; an
+// identity alone is `Far('x', {})`.
+import { Far } from '@endo/far';
+
 const { freeze } = Object;
 
 const boom = () => {
@@ -21,5 +24,7 @@ export default async function main() {
   const d = await greeter.greet('rho');
   const e = await greeter.greet('rho', 'bye');
   const f = freeze({});
-  return [a, b, c, d, e, f];
+  const g = {};
+  const h = Far('h', {});
+  return [a, b, c, d, e, f, g, h !== Far('h2', {})];
 }
