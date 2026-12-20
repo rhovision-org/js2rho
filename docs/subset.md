@@ -43,7 +43,7 @@ no other writer can interleave. Otherwise the value is computed first and then s
 | `xs.map(f)`, `forEach`, `filter`, `every`, `some`, `find`, `findIndex`, `reduce(f, init)`, `sort(f)`, `includes(x)`, `indexOf(x)` | a call on the array prelude (`lib/arrays.js`), linked in when used: callbacks run one at a time, a throw ends the call, a callback's answer counts as true only if it is `true`, and `sort` answers a new list |
 | `new Map()`, `new WeakMap()` | a cell holding a Rholang map; `get`, `set`, `has`, `delete` |
 | `import x from 'rho:registry:lookup'` | `new x(`rho:registry:lookup`)` |
-| `import { f } from './m.js'`, `export const f = …`, `export { g as f }` | one program: each module once, each export a channel at the top whose contract answers with the value (see below) |
+| `import { f } from './m.js'`, `export const f = …`, `export { g as f }` | one program: each module once, each export a channel at the top holding the value, which importers peek at (see below) |
 | `export default async function main() {…}` | the program; what it returns is sent to `rho:rchain:deployId` |
 
 Functions and objects declared in a block are created up front, so they can call each other in
@@ -61,8 +61,10 @@ and every module it reaches by relative imports into one Rholang program:
 
 - each module is compiled once, however many modules import it, as ES modules are singletons;
 - each export is a channel declared by the `new` at the top. Once its declaration has run, the
-  exporting module answers every request on that channel with the value;
-- an importing module asks each of its imports once, then runs its body;
+  exporting module sends the value there;
+- an importing module peeks at all of its imports at once, then runs its body. Several importers
+  of one export all wake only under rholo's corrected join cleanup (rholo#765,
+  `JoinCleanupMode::PreserveWaiting`); under the legacy rule, still rholo's default, only one does;
 - only named imports and exports; an import cycle is an error, since each module of one would
   wait on the next. Only the entry module may `export default` a main function.
 

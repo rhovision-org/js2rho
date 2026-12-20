@@ -33,7 +33,10 @@ for (const name of fs.readdirSync(dir).sort()) {
     const rhoFile = path.join(tmp, `${name}.rho`);
     fs.writeFileSync(rhoFile, rho);
     execFileSync(RHOCHECK, [rhoFile], { encoding: 'utf-8' });
-    const actual = execFileSync(RHOCHECK, ['--eval', rhoFile], { encoding: 'utf-8' });
+    // importers peek at each export, and several peeks on one channel all wake only under rholo's
+    // corrected join cleanup (rholo#765), which no release has activated yet
+    const env = { ...process.env, RHOCHECK_JOIN_CLEANUP: 'preserve' };
+    const actual = execFileSync(RHOCHECK, ['--eval', rhoFile], { encoding: 'utf-8', env });
     const outFile = path.join(dir, name, 'main.out');
     if (UPDATE_GOLDEN) {
       fs.writeFileSync(outFile, actual);
