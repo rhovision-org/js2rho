@@ -72,6 +72,35 @@ Others can call an exported object by the whole selector, `purse!("deposit:from:
 or by its first keyword, `purse!("deposit", 5, me, *r)`. Arrays, dictionaries, strings and
 numbers cross as Rholang data.
 
+## Data structures
+
+The base library has `Array`, `OrderedCollection`, `SortedCollection`, `Set`, `Bag`, `Dictionary`,
+`OrderedDictionary` and more. [smalltalk/](../smalltalk) adds 26 published container libraries, unchanged.
+Name the ones a program needs:
+
+```bash
+node bin/smalltalk2rho.js smalltalk/Containers-PriorityQueue -e '| q | q := CTPriorityQueue new. q add: 5; add: 1. q removeFirst'
+```
+
+| For | Use |
+|---|---|
+| First in, first out; both ends | `Containers-Queue`, `Containers-Deque`, `Containers-Buffer` (fixed size) |
+| Last in, first out | `Containers-Stack` |
+| Smallest first | `Containers-PriorityQueue` |
+| Keys in order, ranges of keys | `Containers-BPlusTree`, `Containers-BTree`, `Containers-Treap` (also by rank) |
+| Sorted elements | `Containers-RedBlackTree`, `Containers-AVLTree`, `Containers-BinarySearchTree` |
+| Hashing | `Containers-HashTable` (tables, sets and bags) |
+| Order of insertion | `Containers-OrderedSet`, `Containers-SmallOrderedSet`, `Containers-UniqueOrdered`, `Containers-OrderPreservingDictionary` |
+| Text by prefix | `Containers-Trie` |
+| Lookup in a parent | `Containers-ChainedDictionary`, `Containers-KeyedTree` |
+| Tables | `Containers-Array2D` |
+| Runs of equal values | `Containers-RunArray` |
+| Sums over ranges | `Containers-BinaryIndexedTree` |
+| Earlier versions stay readable | `Containers-PersistentArray`, `Containers-PersistentQueue` |
+| Points and rectangles | `Containers-KDTree`, `Containers-RTree` |
+
+`node tools/vendor-smalltalk.js` copies them from the commits in `test/smalltalk/libraries.json`.
+
 ## Libraries that run unmodified
 
 `node tools/sunit.js PATH...` runs a project's own SUnit tests on rholo, each in a program of its
@@ -102,7 +131,7 @@ The tests left out, and why, are listed in `libraries.json`.
   with NeoCSV takes under 2,000 of them. Loading the base library
   takes about a second.
 - **No images.** `become:`, `thisContext`, method compilation at run time, processes with
-  priorities, files, sockets and random numbers are not there. `fork` runs a block in parallel.
+  priorities, files and sockets are not there. `fork` runs a block in parallel.
 - **Characters** can be made from a number for Latin, Greek, Cyrillic and Japanese kana, common
   punctuation, currency signs and arrows. Any character can appear in source.
 - **Literal strings are values.** `at:put:` works on `String new: 5` and on copies made by it, not
@@ -110,3 +139,5 @@ The tests left out, and why, are listed in `libraries.json`.
 - **Floats** are decimal with 17 digits, not IEEE binary, because Rholang has no fractional
   numbers.
 - `now` and `today` are the time of the block.
+- **Random numbers** come from a seed, `Random seed: 42`. Without one they still work, and the compiler
+  warns, because anyone can predict them: do not decide anything of value with them.
