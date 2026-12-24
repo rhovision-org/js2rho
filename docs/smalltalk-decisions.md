@@ -71,6 +71,7 @@ later would take. None is final.
 | 34 | `Float32Array` holds the same 17-digit floats as any other collection | See 14 | Rounding to 24 bits would match Pharo's results |
 | 35 | Container libraries are copied into `smalltalk/`, unchanged, at the commits in `libraries.json` | A program can import them without a network, and the copy that is tested is the copy that is used. `tools/vendor-smalltalk.js` updates it and `--check` compares | Fetching them at build time, or a package of their own |
 | 36 | Only libraries with a licence file are copied. Grid, LinkedList, SkipList and OrderedMultiMap have just an MIT badge, so they are tested but not copied | The MIT licence asks that its text goes with the code | Their authors could add the file |
+| 37 | Weak collections, such as `CTWeakHashSet`, keep what they hold | Rholang does not tell when an object is no longer used | |
 
 ## What was learned about rholo
 

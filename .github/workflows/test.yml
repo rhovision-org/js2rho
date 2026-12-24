@@ -56,10 +56,10 @@ jobs:
           - NeoCSV
           - NeoJSON
           - Containers-Array2D
-          - Containers-Grid Containers-Buffer
+          - Containers-Grid Containers-Buffer Containers-SmallOrderedSet
           - Containers-RunArray Containers-Deque Containers-UniqueOrdered
           - Containers-LinkedList Containers-ChainedDictionary Containers-SkipList
-          - Containers-HashTable Containers-SmallOrderedSet
+          - Containers-HashTable
           - Containers-OrderPreservingDictionary
           - Containers-OrderedMultiMap Containers-KDTree Containers-BTree
           - Containers-AVLTree Containers-BinarySearchTree

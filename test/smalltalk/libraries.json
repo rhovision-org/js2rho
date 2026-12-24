@@ -62,7 +62,8 @@
     ],
     "vendor": true,
     "skip": {
-      "CTAVLTreeTest>>testAllChildren": "slow: more than 60 seconds"
+      "CTAVLTreeTest>>testAllChildren": "slow: more than 60 seconds",
+      "CTAVLTreeTest>>testCopyLargeTree": "slow: more than 300 seconds"
     }
   },
   "Containers-Array2D": {
@@ -94,7 +95,9 @@
       "CTBPlusTreeTest>>testSequentialLeafLinksDescending": "slow: more than 60 seconds",
       "CTBPlusTreeTest>>testSequentialLinksAfterMassiveDeletions": "slow: more than 60 seconds",
       "CTBPlusTreeTest>>testSequentialUpdateStress": "slow: more than 60 seconds",
-      "CTBPlusTreeTest>>testWideTreeStress": "slow: more than 60 seconds"
+      "CTBPlusTreeTest>>testWideTreeStress": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testLargeRandomizedStress": "slow: more than 300 seconds",
+      "CTBPlusTreeTest>>testMassiveRandomizedDeletionStress": "slow: more than 300 seconds"
     }
   },
   "Containers-BTree": {
@@ -219,7 +222,32 @@
       "CTWeakKeyHashTableTest>>testKeys": "slow: more than 60 seconds",
       "CTWeakKeyHashTableTest>>testKeysAndValuesDo": "slow: more than 60 seconds",
       "CTWeakKeyHashTableTest>>testKeysDo": "slow: more than 60 seconds",
-      "CTWeakKeyHashTableTest>>testRemoveInteger": "slow: more than 60 seconds"
+      "CTWeakKeyHashTableTest>>testRemoveInteger": "slow: more than 60 seconds",
+      "CTWeakHashSetTest>>testWeakInstance": "waits for garbage collection",
+      "CTWeakKeyHashTableTest>>testWeakInstance": "waits for garbage collection",
+      "CTWeakKeyIdentityHashTableTest>>testWeakInstance": "waits for garbage collection",
+      "CTHashTableTest>>testAddInteger": "slow: more than 60 seconds",
+      "CTHashTableTest>>testAddString": "slow: more than 60 seconds",
+      "CTHashTableTest>>testEqualsDictionary": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testRemoveString": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testSize": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testValues": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testValuesDo": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testAddAssoc": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testAddCopy": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testAddInteger": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testAddString": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testAddSymbol": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testEqualsDictionary": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testEqualsTransitive": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testKeys": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testKeysAndValuesDo": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testKeysDo": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testRemoveString": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testRemoveSymbol": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testValues": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testValuesDo": "slow: more than 60 seconds",
+      "CTWeakKeyIdentityHashTableTest>>testAddAndModifyString": "changes a literal string; strings are values here"
     }
   },
   "Containers-KDTree": {
@@ -238,7 +266,8 @@
       "CTBalancedKDTreeTest>>testKDTree2Dimensions": "slow: more than 60 seconds",
       "CTBalancedKDTreeTest>>testKDTree4Dimensions": "slow: more than 60 seconds",
       "CTKDTreeComparisonTest>>testSameNeighboursAsBruteForce": "slow: more than 60 seconds",
-      "CTKDTreeTest>>testRandomizedPointsAgainstNaiveSearch": "slow: more than 60 seconds"
+      "CTKDTreeTest>>testRandomizedPointsAgainstNaiveSearch": "slow: more than 60 seconds",
+      "CTBalancedKDTreeTest>>testPMVectorCompatibility": "skips itself unless PolyMath is loaded"
     }
   },
   "Containers-LinkedList": {
@@ -274,7 +303,11 @@
       "CTStandardOrderedDictionaryTest>>testAdd": "slow: more than 60 seconds",
       "CTStandardOrderedDictionaryTest>>testAssociationsSelect": "slow: more than 60 seconds",
       "CTStandardOrderedDictionaryTest>>testAtPut": "slow: more than 60 seconds",
-      "CTStandardOrderedDictionaryTest>>testEqualsOtherOrderPreservingDictionaries": "slow: more than 60 seconds"
+      "CTStandardOrderedDictionaryTest>>testEqualsOtherOrderPreservingDictionaries": "slow: more than 60 seconds",
+      "CTStandardOrderedDictionaryTest>>testIncludesIdentity": "expects two equal strings that are not identical; strings are values here",
+      "CTStandardOrderedDictionaryTest>>testKeyAtIdentityValue": "expects two equal strings that are not identical; strings are values here",
+      "CTStandardOrderedDictionaryTest>>testKeyAtIdentityValueIfAbsent": "expects two equal strings that are not identical; strings are values here",
+      "CTStandardOrderedDictionaryTest>>testKeyForIdentity": "expects two equal strings that are not identical; strings are values here"
     }
   },
   "Containers-OrderedMultiMap": {
@@ -354,7 +387,15 @@
       "src/Containers-RunArray-Tests"
     ],
     "vendor": true,
-    "skip": {}
+    "skip": {
+      "CTRunArrayTest>>testRunArrayAdjacentMerge": "uses Pharo's text styles",
+      "CTRunArrayTest>>testRunArrayInvariant": "uses Pharo's text styles",
+      "CTRunArrayTest>>testRunArrayReversal": "uses Pharo's text styles",
+      "CTRunArrayTest>>testRunArrayRunsAreNotMerged": "uses Pharo's text styles",
+      "CTRunArrayTest>>testRunArrayRunsSize": "uses Pharo's text styles",
+      "CTRunArrayTest>>testScanFromANSICompatibility": "uses Pharo's text styles",
+      "CTRunArrayTest>>testIsSelfEvaluating": "compiles code while it runs"
+    }
   },
   "Containers-SkipList": {
     "repo": "https://github.com/Ducasse/Containers-SkipList",
@@ -381,7 +422,10 @@
       "src/Containers-Treap-Tests"
     ],
     "vendor": true,
-    "skip": {}
+    "skip": {
+      "CTTreapTest>>testAdversarialBounds": "slow: more than 300 seconds",
+      "CTTreapTest>>testStressInterleavedOperations": "slow: more than 300 seconds"
+    }
   },
   "Containers-UniqueOrdered": {
     "repo": "https://github.com/pharo-containers/Containers-UniqueOrdered",

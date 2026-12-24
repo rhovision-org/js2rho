@@ -237,6 +237,8 @@ SequenceableCollection >> arithmetic: aSymbol with: other [
 		ifTrue: [ self with: other collect: [ :a :b | a perform: aSymbol with: b ] ]
 		ifFalse: [ self collect: [ :a | a perform: aSymbol with: other ] ]
 ]
+SequenceableCollection >> abs [ ^ self collect: [ :e | e abs ] ]
+SequenceableCollection >> negated [ ^ self collect: [ :e | e negated ] ]
 SequenceableCollection >> adaptToNumber: aNumber andSend: aSymbol [ ^ self collect: [ :e | aNumber perform: aSymbol with: e ] ]
 SequenceableCollection >> asIntegerArray [ ^ IntegerArray withAll: self ]
 SequenceableCollection >> anyOne [ ^ self first ]
@@ -297,6 +299,7 @@ SequenceableCollection >> replaceFrom: a to: b with: other startingAt: s [ | src
 	src := other copyFrom: s to: s + b - a.
 	a to: b do: [ :i | self at: i put: (src at: i - a + 1) ]
 ]
+SequenceableCollection >> replace: aBlock [ 1 to: self size do: [ :i | self at: i put: (aBlock value: (self at: i)) ] ]
 SequenceableCollection >> replaceAll: old with: new [ 1 to: self size do: [ :i | (self at: i) = old ifTrue: [ self at: i put: new ] ] ]
 SequenceableCollection >> swap: i with: j [ | t | t := self at: i. self at: i put: (self at: j). self at: j put: t ]
 SequenceableCollection >> beginsWith: other [
@@ -464,7 +467,7 @@ Interval >> printOn: aStream [ aStream nextPut: $(; print: start; nextPutAll: ' 
 
 Class { #name : 'OrderedCollection', #superclass : 'SequenceableCollection', #category : 'Collections-Sequenceable' }
 OrderedCollection class >> new [ ^ self new: 10 ]
-OrderedCollection class >> new: n [ ^ self basicNew ]
+OrderedCollection class >> new: n [ ^ n < 0 ifTrue: [ self error: 'the size of a collection cannot be negative' ] ifFalse: [ self basicNew ] ]
 OrderedCollection class >> basicNew: n [ ^ self basicNew ]
 OrderedCollection class >> newFrom: c [ ^ self withAll: c ]
 OrderedCollection class >> withAll: aCollection [ ^ (self new: aCollection size) addAll: aCollection; yourself ]
