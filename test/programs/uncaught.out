@@ -1,0 +1,3 @@
+stdout: "before"
+stderr: ["uncaught", "something went wrong"]
+deployId: {"js2rho:throw" : "something went wrong"}

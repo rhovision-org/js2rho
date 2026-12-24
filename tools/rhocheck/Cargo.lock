@@ -1501,7 +1501,12 @@ dependencies = [
 name = "rhocheck"
 version = "0.1.0"
 dependencies = [
+ "rchain-crypto",
+ "rchain-models",
  "rchain-rholang",
+ "rchain-rspace",
+ "rchain-shared",
+ "tokio",
 ]
 
 [[package]]

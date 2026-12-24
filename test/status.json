@@ -1,10 +1,10 @@
 {
   "CrowdFund": "fails",
   "StakingPool": "compiles",
-  "check_balance": "invalid",
-  "decr": "partial",
+  "check_balance": "compiles",
+  "decr": "fails",
   "hello_world": "compiles",
-  "iddb": "partial",
-  "mint": "partial",
-  "notary": "fails"
+  "iddb": "fails",
+  "mint": "compiles",
+  "notary": "compiles"
 }

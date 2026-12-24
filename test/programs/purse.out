@@ -1,0 +1,2 @@
+stdout: {"alice" : 70, "bob" : 30}
+deployId: [70, 30]
