@@ -5,6 +5,7 @@
     "paths": [
       "src"
     ],
+    "vendor": true,
     "skip": {
       "CTStackTest>>testLargeCapacityStack": "slow: pushes a million elements",
       "CTGrowableStackTest>>testExplicitCapacityDoubling": "slow",
@@ -18,6 +19,7 @@
     "paths": [
       "src"
     ],
+    "vendor": true,
     "skip": {
       "CTQueueTest>>testEnqueueAllLargeCollection": "slow: queues 50,000 elements"
     }
@@ -28,6 +30,7 @@
     "paths": [
       "src"
     ],
+    "vendor": true,
     "skip": {
       "CTOrderedSetTest>>testAllSubsetsPerformance": "slow: a benchmark"
     }
@@ -38,6 +41,7 @@
     "paths": [
       "src"
     ],
+    "vendor": true,
     "skip": {}
   },
   "Containers-KeyedTree": {
@@ -46,6 +50,347 @@
     "paths": [
       "src"
     ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-AVLTree": {
+    "repo": "https://github.com/pharo-containers/Containers-AVLTree",
+    "commit": "b77a81db22ed2b2b740db67966b89fc43f0f7f70",
+    "paths": [
+      "src/Containers-AVLTree",
+      "src/Containers-AVLTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTAVLTreeTest>>testAllChildren": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-Array2D": {
+    "repo": "https://github.com/pharo-containers/Containers-Array2D",
+    "commit": "a03634a60a02c7f7e4868ad1db1dad734da5adc4",
+    "paths": [
+      "src/Containers-Array2D",
+      "src/Containers-Array2D-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-BPlusTree": {
+    "repo": "https://github.com/pharo-containers/Containers-BPlusTree",
+    "commit": "e7503b57cfa06d6fadaca20c16c473c5bd5ab075",
+    "paths": [
+      "src/Containers-BPlusTree",
+      "src/Containers-BPlusTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTBPlusTreeTest>>testAlternatingBoundsStress": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testCustomOrderSplits": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testDuplicateKeyStress": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testInterleavedInsertions": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testLargeReverseStress": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testLargeSequentialStress": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testSequentialLeafLinksAscending": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testSequentialLeafLinksDescending": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testSequentialLinksAfterMassiveDeletions": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testSequentialUpdateStress": "slow: more than 60 seconds",
+      "CTBPlusTreeTest>>testWideTreeStress": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-BTree": {
+    "repo": "https://github.com/pharo-containers/Containers-BTree",
+    "commit": "111280b4a8425a90c5d2237f4f4e2f6c15fc333d",
+    "paths": [
+      "src/Containers-BTree",
+      "src/Containers-BTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTBTreeTest>>testAddAndRetrieveWithTwoSplits": "slow: more than 60 seconds",
+      "CTBTreeTest>>testCommonKeysDifferentValues": "slow: more than 60 seconds",
+      "CTBTreeTest>>testCommonKeysSameValues": "slow: more than 60 seconds",
+      "CTBTreeTest>>testFirstLast": "slow: more than 60 seconds",
+      "CTBTreeTest>>testLargeTree": "slow: more than 60 seconds",
+      "CTBTreeTest>>testRange": "slow: more than 60 seconds",
+      "CTBTreeTest>>testStringKeys": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testDo": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testKeys": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testKeysAndValuesDo": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testMatch": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testMatchesForPrefix": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testRemoveAll": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testRemoveKey": "slow: more than 60 seconds",
+      "CTTSTreeTest>>testValues": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-BinaryIndexedTree": {
+    "repo": "https://github.com/pharo-containers/Containers-BinaryIndexedTree",
+    "commit": "6e620d007910b2cfef9e20045a021319921aa7d7",
+    "paths": [
+      "src/Containers-BinaryIndexedTree",
+      "src/Containers-BinaryIndexedTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-BinarySearchTree": {
+    "repo": "https://github.com/pharo-containers/Containers-BinarySearchTree",
+    "commit": "571bcf6dd1ce814385d07ecc8dee1bbd8ee1ea1d",
+    "paths": [
+      "src/Containers-BinarySearchTree",
+      "src/Containers-BinarySearchTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-Buffer": {
+    "repo": "https://github.com/pharo-containers/Containers-Buffer",
+    "commit": "229b44a6590835f0b17057aad6606dd624c0e304",
+    "paths": [
+      "src/Containers-Buffer",
+      "src/Containers-Buffer-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-ChainedDictionary": {
+    "repo": "https://github.com/pharo-containers/Containers-ChainedDictionary",
+    "commit": "ce71fafc10e08e996da5dfc6006c96127fe07f89",
+    "paths": [
+      "src/Containers-ChainedDictionary"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-Deque": {
+    "repo": "https://github.com/pharo-containers/Containers-Deque",
+    "commit": "b9f5aae35c81e5d9c13448d9aa752acc2dc59160",
+    "paths": [
+      "src/Containers-Deque",
+      "src/Containers-Deque-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-Grid": {
+    "repo": "https://github.com/Ducasse/Containers-Grid",
+    "commit": "5b26c516029bf8cc35472221967554959d8ba3ad",
+    "paths": [
+      "src/Containers-Grid",
+      "src/Containers-Grid-Tests"
+    ],
+    "skip": {}
+  },
+  "Containers-HashTable": {
+    "repo": "https://github.com/pharo-containers/Containers-HashTable",
+    "commit": "f3723214fed2cb8bf78c9cd6a2fbe1ebd7bc3426",
+    "paths": [
+      "src/Containers-HashTable",
+      "src/Containers-HashTable-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTIdentityHashBagTest>>testAdd": "expects two equal strings that are not identical; strings are values here",
+      "CTIdentityHashBagTest>>testAddWithOccurrances": "expects two equal strings that are not identical; strings are values here",
+      "CTIdentityHashBagTest>>testRemove": "expects two equal strings that are not identical; strings are values here",
+      "CTIdentityHashSetTest>>testSameHash": "expects two equal strings that are not identical; strings are values here",
+      "CTIdentityHashTableTest>>testAddEqualStrings": "expects two equal strings that are not identical; strings are values here",
+      "CTIdentityHashTableTest>>testAddAndModifyString": "changes a literal string; strings are values here",
+      "CTHashTableTest>>testAddAssoc": "slow: more than 60 seconds",
+      "CTHashTableTest>>testAddCopy": "slow: more than 60 seconds",
+      "CTHashTableTest>>testAssociactionssDo": "slow: more than 60 seconds",
+      "CTHashTableTest>>testEqualsTransitive": "slow: more than 60 seconds",
+      "CTHashTableTest>>testKeys": "slow: more than 60 seconds",
+      "CTHashTableTest>>testKeysAndValuesDo": "slow: more than 60 seconds",
+      "CTHashTableTest>>testKeysDo": "slow: more than 60 seconds",
+      "CTHashTableTest>>testRemoveInteger": "slow: more than 60 seconds",
+      "CTHashTableTest>>testRemoveString": "slow: more than 60 seconds",
+      "CTHashTableTest>>testSize": "slow: more than 60 seconds",
+      "CTHashTableTest>>testValues": "slow: more than 60 seconds",
+      "CTHashTableTest>>testValuesDo": "slow: more than 60 seconds",
+      "CTIdentityHashTableTest>>testAddSymbol": "slow: more than 60 seconds",
+      "CTIdentityHashTableTest>>testRemoveSymbol": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testAddAssoc": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testAddCopy": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testAddInteger": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testAddString": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testEqualsDictionary": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testEqualsTransitive": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testKeys": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testKeysAndValuesDo": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testKeysDo": "slow: more than 60 seconds",
+      "CTWeakKeyHashTableTest>>testRemoveInteger": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-KDTree": {
+    "repo": "https://github.com/pharo-containers/Containers-KDTree",
+    "commit": "7ca6b232dbe6c35686abb9c70a61ece9a1ef0fb2",
+    "paths": [
+      "src/Containers-KDTree",
+      "src/Containers-KDTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTBalancedKDTreeTest>>testIndexedKDTree1Dimension": "slow: more than 60 seconds",
+      "CTBalancedKDTreeTest>>testIndexedKDTree4Dimensions": "slow: more than 60 seconds",
+      "CTBalancedKDTreeTest>>testIndexedKDTreeSimple": "slow: more than 60 seconds",
+      "CTBalancedKDTreeTest>>testKDTree1Dimension": "slow: more than 60 seconds",
+      "CTBalancedKDTreeTest>>testKDTree2Dimensions": "slow: more than 60 seconds",
+      "CTBalancedKDTreeTest>>testKDTree4Dimensions": "slow: more than 60 seconds",
+      "CTKDTreeComparisonTest>>testSameNeighboursAsBruteForce": "slow: more than 60 seconds",
+      "CTKDTreeTest>>testRandomizedPointsAgainstNaiveSearch": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-LinkedList": {
+    "repo": "https://github.com/Ducasse/Containers-LinkedList",
+    "commit": "22527b5fc94c9daac7cad1f49a2146f32dd35a1b",
+    "paths": [
+      "src/Containers-LinkedList",
+      "src/Containers-LinkedList-Tests"
+    ],
+    "skip": {
+      "CTLinkedListTest>>test05addBefore": "the library compares a character with its code, so it cannot find $h; Pharo behaves the same",
+      "CTLinkedListTest>>test06addAfter": "the library compares a character with its code, so it cannot find $h; Pharo behaves the same",
+      "CTLinkedListTest>>testIdentityIncludes": "expects two equal strings that are not identical; strings are values here",
+      "CTLinkedListTest>>testCycles": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-OrderPreservingDictionary": {
+    "repo": "https://github.com/pharo-containers/Containers-OrderPreservingDictionary",
+    "commit": "118f8eece2edbc5dcc89514082a62c60d2455ac1",
+    "paths": [
+      "src/Containers-OrderPreservingDictionary",
+      "src/Containers-OrderPreservingDictionary-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTOrderPreservingDictionaryTest>>testKeyAtIdentityValue": "expects two equal strings that are not identical; strings are values here",
+      "CTOrderPreservingStringDictionaryTest>>testKeyAtIdentityValue": "expects two equal strings that are not identical; strings are values here",
+      "CTStandardOrderedDictionaryTest>>testIdentityIndexOfKey": "expects two equal strings that are not identical; strings are values here",
+      "CTStandardOrderedDictionaryTest>>testIdentityIndexOfKeyIfAbsent": "expects two equal strings that are not identical; strings are values here",
+      "CTOrderPreservingDictionaryTest>>testAssociationsSelect": "slow: more than 60 seconds",
+      "CTOrderPreservingDictionaryTest>>testNewFrom": "slow: more than 60 seconds",
+      "CTOrderPreservingDictionaryTest>>testSelect": "slow: more than 60 seconds",
+      "CTStandardOrderedDictionaryTest>>testAdd": "slow: more than 60 seconds",
+      "CTStandardOrderedDictionaryTest>>testAssociationsSelect": "slow: more than 60 seconds",
+      "CTStandardOrderedDictionaryTest>>testAtPut": "slow: more than 60 seconds",
+      "CTStandardOrderedDictionaryTest>>testEqualsOtherOrderPreservingDictionaries": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-OrderedMultiMap": {
+    "repo": "https://github.com/Ducasse/Containers-OrderedMultiMap",
+    "commit": "1053ef1ddc976e429bb72052172ca1cb71b24d40",
+    "paths": [
+      "src/Containers-OrderedMultiMap"
+    ],
+    "skip": {
+      "CTSmallDictionaryTest>>testGrow": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-PersistentArray": {
+    "repo": "https://github.com/pharo-containers/Containers-PersistentArray",
+    "commit": "238374ea0685123b35b7a9583d489040f26aaf95",
+    "paths": [
+      "src/Containers-PersistentArray",
+      "src/Containers-PersistentArray-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-PersistentQueue": {
+    "repo": "https://github.com/pharo-containers/Containers-PersistentQueue",
+    "commit": "45ec8f7fedb1342d2979f8adcc88db0a5b2573c9",
+    "paths": [
+      "src/Containers-PersistentQueue",
+      "src/Containers-PersistentQueue-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-PriorityQueue": {
+    "repo": "https://github.com/pharo-containers/Containers-PriorityQueue",
+    "commit": "cb4625771d159aaa2731b22feac7bcd2181fd365",
+    "paths": [
+      "src/Containers-PriorityQueue",
+      "src/Containers-PriorityQueue-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTPriorityQueueTest>>testLargeCollectionSorting": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-RTree": {
+    "repo": "https://github.com/pharo-containers/Containers-RTree",
+    "commit": "685e1e3d7c1f976d84baeb584aca1bec7a125dc5",
+    "paths": [
+      "src/Containers-RTree",
+      "src/Containers-RTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {
+      "CTRTreeTest>>testBoundsHoldEveryValue": "slow: more than 60 seconds",
+      "CTRTreeTest>>testRandomRectanglesAgreeWithALinearScan": "slow: more than 60 seconds",
+      "CTRTreeTest>>testRemove": "slow: more than 60 seconds",
+      "CTRTreeTest>>testRemoveShrinksTheBounds": "slow: more than 60 seconds",
+      "CTRTreeTest>>testTreeStaysBalancedAndShallow": "slow: more than 60 seconds",
+      "CTRTreeTest>>testValuesAtPoint": "slow: more than 60 seconds"
+    }
+  },
+  "Containers-RedBlackTree": {
+    "repo": "https://github.com/pharo-containers/Containers-RedBlackTree",
+    "commit": "769fc2b575e8ce419bf3ad8298f9f2acb99a3c9f",
+    "paths": [
+      "src/Containers-RedBlackTree",
+      "src/Containers-RedBlackTree-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-RunArray": {
+    "repo": "https://github.com/pharo-containers/Containers-RunArray",
+    "commit": "a7a8cbd4e95ebeeb1fc202ce5746d862815e1d56",
+    "paths": [
+      "src/Containers-RunArray",
+      "src/Containers-RunArray-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-SkipList": {
+    "repo": "https://github.com/Ducasse/Containers-SkipList",
+    "commit": "f1ce2fc5f0f25f667b3d1993a4ceeeff1f69f41e",
+    "paths": [
+      "src/Containers-SkipList"
+    ],
+    "skip": {}
+  },
+  "Containers-SmallOrderedSet": {
+    "repo": "https://github.com/pharo-containers/Containers-SmallOrderedSet",
+    "commit": "10e43b2d0b2c09e63b14180657e667b2cbee45f3",
+    "paths": [
+      "src/Containers-SmallOrderedSet"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-Treap": {
+    "repo": "https://github.com/pharo-containers/Containers-Treap",
+    "commit": "2c659d36314bce458641dc28441b57ca35ee7952",
+    "paths": [
+      "src/Containers-Treap",
+      "src/Containers-Treap-Tests"
+    ],
+    "vendor": true,
+    "skip": {}
+  },
+  "Containers-UniqueOrdered": {
+    "repo": "https://github.com/pharo-containers/Containers-UniqueOrdered",
+    "commit": "88d9405d76d9ee1bfe15a368cb5c983d0c12905c",
+    "paths": [
+      "src/Containers-UniqueOrdered",
+      "src/Containers-UniqueOrdered-Tests"
+    ],
+    "vendor": true,
     "skip": {}
   },
   "NeoCSV": {
