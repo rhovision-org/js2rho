@@ -9,10 +9,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { compileModule, compileProgram } from '../lib/js2rho.js';
-import { linkFile } from '../lib/link.js';
+import { compileModule, compileProgram, LIBRARY } from '../lib/js2rho.js';
+import { LIBRARIES, linkFile } from '../lib/link.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(here, 'linked');
@@ -37,6 +37,17 @@ for (const name of fs.readdirSync(dir).sort()) {
     assert.equal(actual, fs.readFileSync(outFile, 'utf-8'));
   });
 }
+
+test('a program that imports libraries by name gives the same answer under Node', async () => {
+  const { default: main } = await import(pathToFileURL(path.join(dir, 'library', 'main.js')).href);
+  assert.deepEqual(await main(), [['A2'], [['pear', 1n], ['apple', 2n]]]);
+});
+
+test('every library a program can import by name is exported by the package', () => {
+  const { name, exports } = JSON.parse(readModule(path.join(here, '..', 'package.json')));
+  assert.equal(LIBRARY, `${name}/`);
+  for (const lib of LIBRARIES.filter((l) => l !== 'smalltalk')) assert.ok(`./${lib}/*` in exports, lib);
+});
 
 test('a module imported by two others is compiled once', () => {
   const rho = compileProgram(path.join(dir, 'shop', 'main.js'), readModule);
