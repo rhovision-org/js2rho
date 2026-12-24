@@ -235,6 +235,7 @@ DateAndTime class >> utc: n offset: aDuration [ ^ self basicNew setUtc: n offset
 DateAndTime class >> date: aDate seconds: s offset: aDuration [ ^ self utc: aDate daysSinceEpoch * 86400 + s - aDuration totalSeconds offset: aDuration ]
 DateAndTime class >> date: aDate time: aTime [ ^ self date: aDate seconds: aTime totalSeconds offset: Duration zero ]
 DateAndTime class >> year: y month: mo day: d [ ^ self year: y month: mo day: d hour: 0 minute: 0 second: 0 offset: Duration zero ]
+DateAndTime class >> year: y day: n [ ^ self date: (Date year: y day: n) seconds: 0 offset: Duration zero ]
 DateAndTime class >> year: y month: mo day: d hour: h minute: m [ ^ self year: y month: mo day: d hour: h minute: m second: 0 offset: Duration zero ]
 DateAndTime class >> year: y month: mo day: d hour: h minute: m second: s [ ^ self year: y month: mo day: d hour: h minute: m second: s offset: Duration zero ]
 DateAndTime class >> year: y month: mo day: d hour: h minute: m second: s offset: o [
@@ -319,3 +320,25 @@ DateAndTime >> printOn: aStream [ | total |
 ]
 Class { #name : 'TimeStamp', #superclass : 'DateAndTime', #category : 'Kernel-Chronology' }
 Object >> isDate [ ^ false ]
+
+Class { #name : 'Timespan', #superclass : 'Magnitude', #instVars : [ 'start', 'duration' ], #category : 'Kernel-Chronology' }
+Timespan class >> starting: a duration: d [ ^ self basicNew setStart: a asDateAndTime duration: d asDuration ]
+Timespan class >> starting: a ending: b [ ^ self starting: a duration: b asDateAndTime - a asDateAndTime ]
+Timespan >> setStart: a duration: d [ start := a. duration := d ]
+Timespan >> start [ ^ start ]
+Timespan >> duration [ ^ duration ]
+"The last nanosecond that belongs to it."
+Timespan >> end [ ^ duration totalSeconds = 0 ifTrue: [ start ] ifFalse: [ start + (Duration seconds: duration totalSeconds - (1 / 1000000000)) ] ]
+Timespan >> next [ ^ self class starting: start + duration duration: duration ]
+Timespan >> previous [ ^ self class starting: start - duration duration: duration ]
+Timespan >> asDateAndTime [ ^ start ]
+Timespan >> asDuration [ ^ duration ]
+Timespan >> asDate [ ^ start asDate ]
+Timespan >> includes: x [ ^ (x isKindOf: Timespan) ifTrue: [ (self includes: x start) and: [ self includes: x end ] ] ifFalse: [ x asDateAndTime between: start and: self end ] ]
+Timespan >> intersection: t [ | a b | a := start max: t start. b := self end min: t end. ^ a > b ifTrue: [ nil ] ifFalse: [ self class starting: a ending: b + (Duration seconds: 1 / 1000000000) ] ]
+Timespan >> + aDuration [ ^ self class starting: start + aDuration duration: duration ]
+Timespan >> - other [ ^ (other isKindOf: Duration) ifTrue: [ self + other negated ] ifFalse: [ start - other asDateAndTime ] ]
+Timespan >> < other [ ^ start < other asDateAndTime ]
+Timespan >> = other [ ^ self species = other species and: [ start = other start and: [ duration = other duration ] ] ]
+Timespan >> hash [ ^ start hash + duration hash ]
+Timespan >> printOn: aStream [ aStream nextPutAll: 'a '; nextPutAll: self class name; nextPut: $(; print: start; nextPut: $D; print: duration; nextPut: $) ]

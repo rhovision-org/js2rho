@@ -78,6 +78,7 @@ String class >> new: n withAll: aCharacter [ <rholang: 'match aCharacter { (_, c
 String class >> withAll: aCollection [ ^ self fromRaw: aCollection rawList ]
 String class >> fromRaw: aList [ <rholang: 'new r in { $rt("joinChars")!(aList, "", *r) | for (@s <- r) { match s { Nil => { $fail } _ => { ret!(s) } } } }'> ^ self error: 'Improper store into indexable object' ]
 String class >> with: a [ ^ self fromRaw: { a } rawList ]
+String class >> newFrom: c [ ^ self withAll: c ]
 String class >> cr [ ^ self with: Character cr ]
 String class >> lf [ ^ self with: Character lf ]
 String class >> crlf [ ^ self with: Character cr with: Character lf ]
@@ -163,6 +164,12 @@ String >> findString: s startingAt: i [ ^ self asNativeString indexOfRaw: s asNa
 String >> findString: s startingAt: i caseSensitive: b [ ^ b ifTrue: [ self findString: s startingAt: i ] ifFalse: [ self asLowercase findString: s asLowercase startingAt: i ] ]
 String >> indexOfSubCollection: s [ ^ self findString: s asString startingAt: 1 ]
 String >> indexOfSubCollection: s startingAt: i [ ^ self findString: s asString startingAt: i ]
+String >> allRangesOfSubstring: s [ | out i |
+	out := OrderedCollection new. i := 0.
+	s isEmpty ifTrue: [ ^ out ].
+	[ i := self findString: s startingAt: i + 1. i > 0 ] whileTrue: [ out addLast: (i to: i + s size - 1). i := i + s size - 1 ].
+	^ out
+]
 String >> includesSubstring: s [ ^ (self findString: s startingAt: 1) > 0 ]
 String >> includesSubstring: s caseSensitive: b [ ^ (self findString: s startingAt: 1 caseSensitive: b) > 0 ]
 String >> includesSubString: s [ ^ self includesSubstring: s ]
