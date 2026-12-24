@@ -45,6 +45,7 @@ Character >> isSpaceSeparator [ ^ self = $  ]
 Character >> isVowel [ <rholang: 'match self { (_, c) => { ret!("AEIOUaeiou".contains(c)) } }'> ]
 Character >> isSpecial [ <rholang: 'match self { (_, c) => { ret!("+-/\*~<>=@,%|&?!".contains(c)) } }'> ]
 Character >> asUppercase [ <rholang: 'match self { (c, s) => { if (s.toUpperCase().length() == 1) { ret!((c, s.toUpperCase())) } else { ret!(self) } } }'> ]
+Character >> sameAs: other [ ^ self asLowercase = other asLowercase ]
 Character >> asLowercase [ <rholang: 'match self { (c, s) => { if (s.toLowerCase().length() == 1) { ret!((c, s.toLowerCase())) } else { ret!(self) } } }'> ]
 Character >> digitValue [
 	<rholang: 'match self { (_, c) => { ret!("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(c.toUpperCase())) } }'>

@@ -87,7 +87,11 @@ own. `node tools/sunit.js --library NAME` does it for the published libraries in
 | Containers-KeyedTree | 30 | 30 | |
 | NeoCSV | 66 | 66 | |
 | NeoJSON | 88 | 88 | 6 slow, 2 with characters Rholang cannot make |
-@@PP@@
+| PetitParser | 204 of 246 | 170 | 30 took more than 120 to 200 seconds, 3 need `become:`, 1 expects equal strings not to be identical, 42 not tried |
+
+PetitParser's own parsers work, but a test that builds a whole grammar takes about 90 seconds or
+more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs the first seven
+libraries and not PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
 
 The tests left out, and why, are listed in `libraries.json`.
 

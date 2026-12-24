@@ -63,7 +63,7 @@ later would take. None is final.
 | 18 | `now` is the block's time; random numbers raise an error | Every validator must compute the same result | `Random` with a given seed could be added |
 | 19 | Names that are not defined read as `nil`, with a warning | As Pharo does, so a library loads when an optional part is missing | |
 | 20 | `initialize` on the class side runs at start, superclasses first | Loading a package in Pharo does this | |
-| 21 | Missing: `become:`, `thisContext`, compiling at run time | They need an image or access to the stack | `become:` could be done with one more indirection for each object |
+| 21 | Missing: `become:`, `thisContext`, compiling at run time | They need an image or access to the stack | `become:` could be done with one more indirection for each object. PetitParser's `PPUnresolvedParser` needs it |
 | 22 | The base library is our own code, following Pharo's behaviour | Pharo's kernel relies on virtual machine primitives | Methods that are missing raise `MessageNotUnderstood` and are easy to add in `lib/smalltalk/kernel` |
 | 23 | A line break inside a literal string is a carriage return | Pharo converts line endings when it loads a file, and libraries compare such literals with what `cr` writes | Text for the outside may want `withUnixLineEndings` |
 
