@@ -1,0 +1,134 @@
+// @ts-check
+// Smalltalk programs in test/smalltalk/NAME.st must compile. With RHOCHECK set they also run on a
+// fresh rholo runtime, and what they print and answer must equal NAME.out. NAME.do.st, when there
+// is one, holds the statements to run after NAME.st is loaded.
+//
+// UPDATE_GOLDEN=1 RHOCHECK=... npm test   rewrites the .out files.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+import { compileImage, compileSmalltalk, newImage, readSource } from '../lib/smalltalk/index.js';
+import { Parser, parseMethod } from '../lib/smalltalk/parser.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dir = path.join(here, 'smalltalk');
+const { RHOCHECK, UPDATE_GOLDEN } = process.env;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smalltalk2rho-'));
+
+/** @param {string} name @param {string} rho */
+function run(name, rho) {
+  const file = path.join(tmp, `${name}.rho`);
+  fs.writeFileSync(file, rho);
+  return execFileSync(/** @type {string} */ (RHOCHECK), ['--eval', file, '--steps', '10000000'], { encoding: 'utf-8' });
+}
+
+const names = fs
+  .readdirSync(dir)
+  .filter((n) => /^\w+\.st$/.test(n))
+  .map((n) => n.replace(/\.st$/, ''))
+  .sort();
+
+for (const name of names) {
+  test(`smalltalk ${name}`, () => {
+    const image = newImage();
+    for (const n of [`${name}.st`, `${name}.do.st`]) {
+      if (fs.existsSync(path.join(dir, n))) readSource(image, fs.readFileSync(path.join(dir, n), 'utf-8'), n);
+    }
+    const { rholang } = compileImage(image);
+    if (!RHOCHECK) return;
+    const actual = run(name, rholang);
+    const outFile = path.join(dir, `${name}.out`);
+    if (UPDATE_GOLDEN) fs.writeFileSync(outFile, actual);
+    else assert.equal(actual, fs.readFileSync(outFile, 'utf-8'));
+  });
+}
+
+/**
+ * Put a compiled program next to other Rholang, and send its answer to `result` instead.
+ * @param {string[]} sources @param {string} rest
+ */
+function beside(sources, rest) {
+  const image = newImage();
+  for (const src of sources) readSource(image, src);
+  const { rholang } = compileImage(image);
+  const inner = rholang.replace(', deployId(`rho:rchain:deployId`)', '').replace(/\bdeployId!/g, 'result!');
+  return `new deployId(\`rho:rchain:deployId\`), result in {\n${inner}\n|\n${rest}\n}`;
+}
+
+test('Rholang and JavaScript can call a Smalltalk object', { skip: !RHOCHECK }, () => {
+  const program = beside(
+    [`Class { #name : 'Purse', #superclass : 'Object', #instVars : [ 'n' ] }
+Purse >> initialize [ n := 0 ]
+Purse >> deposit: a from: other [ n := n + a. ^ n ]
+Purse >> balance [ ^ n ]`,
+    'Rholang export: Purse new'],
+    `for (@purse <- result) { new r in {
+  @purse!("deposit", 5, "me", *r) | for (@a <- r) {
+    @purse!("deposit:from:", 7, "me", *r) | for (@b <- r) {
+      @purse!("balance", *r) | for (@c <- r) { deployId!([a, b, c]) }
+    }
+  }
+} }`,
+  );
+  assert.equal(run('called', program), 'deployId: [5, 12, 12]\n');
+});
+
+test('Smalltalk can call a Rholang or JavaScript object', { skip: !RHOCHECK }, () => {
+  const program = beside(
+    ["| counter | counter := Rholang receiveFrom: 'counter'. { counter add: 2 times: 10. counter total }"],
+    `new counter in { @"counter"!(*counter) |
+  contract counter(@"add", @x, @y, ret) = { ret!(x * y) } |
+  contract counter(@"total", ret) = { ret!("total") }
+} | for (@v <- result) { deployId!(v) }`,
+  );
+  assert.equal(run('calls', program), 'deployId: [20, "total"]\n');
+});
+
+test('fileouts are read like Tonel files', () => {
+  const image = newImage();
+  readSource(
+    image,
+    `Object subclass: #Dog
+	instanceVariableNames: 'name'
+	classVariableNames: ''
+	package: 'Pets'!
+!Dog methodsFor: 'accessing' stamp: 'x 1/1/2020 00:00'!
+name
+	^ name! !
+!Dog methodsFor: 'accessing'!
+name: aString
+	name := aString , '!!'! !`,
+    'Dog.st',
+  );
+  const dog = image.classes.get('Dog');
+  assert.ok(dog);
+  assert.deepEqual(dog.instVars, ['name']);
+  assert.deepEqual([...dog.methods.keys()], ['name', 'name:']);
+});
+
+test('syntax errors name the file and line', () => {
+  assert.throws(() => compileSmalltalk('| x |\nx := (3 + .\nx', { fileName: 'bad.st' }), /bad\.st:2/);
+});
+
+test('only what a program can reach is compiled', () => {
+  const small = compileSmalltalk('3 + 4').rholang;
+  assert.ok(!/asWords|DateAndTime/.test(small));
+});
+
+test('long methods stay within the nesting that rholo parses', { skip: !RHOCHECK }, () => {
+  const body = Array.from({ length: 80 }, (_, i) => `x := x + (x max: ${i}).`).join(' ');
+  assert.match(run('long', compileSmalltalk(`| x | x := 0. ${body} x > 0`).rholang), /^deployId: true$/m);
+});
+
+test('the parser keeps cascades, literals and pragmas', () => {
+  const m = parseMethod("foo: x\n\t<primitive: 1>\n\t| a |\n\ta := #(1 $a 'b' #c #(d true)).\n\t^ a foo; bar: 3; + 4");
+  assert.equal(m.selector, 'foo:');
+  assert.equal(m.pragmas.length, 1);
+  assert.equal(m.body.length, 2);
+  assert.ok(new Parser('1', 0, 'x'));
+});

@@ -1,0 +1,98 @@
+# Smalltalk to Rholang
+
+`smalltalk2rho` compiles Smalltalk source to one Rholang program for the
+[rholo](https://github.com/rhovision-org/rholo) node. It reads the files that Pharo and Cuis
+projects keep in git, so a library compiles as it is, with no edits.
+[smalltalk-decisions.md](smalltalk-decisions.md) records the design choices and what could change.
+
+```bash
+node bin/smalltalk2rho.js -e '3 + 4' > sum.rho
+node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' > program.rho
+node bin/smalltalk2rho.js < program.st > program.rho
+```
+
+```js
+import { compileSmalltalk } from 'js2rho/lib/smalltalk/index.js';
+const { rholang, warnings } = compileSmalltalk(source);
+```
+
+The value of the last statement goes to `rho:rchain:deployId`, `Transcript` goes to
+`rho:io:stdout`, and an error nobody handles goes to `rho:io:stderr` and to `deployId` as
+`{"js2rho:throw": text}`, as in the JavaScript compiler.
+
+## What it reads
+
+| Format | Files |
+|---|---|
+| Tonel | `Foo.class.st`, `Foo.extension.st`, `Foo.trait.st`, a directory of packages |
+| Chunk fileouts | `.st` from Pharo or Squeak, `.pck.st` from Cuis |
+| FileTree | `Foo.class/instance/bar.st` directories |
+| Scripts | statements, with class definitions in Tonel or `Object subclass: #Foo ...` form |
+
+Traits, class-side methods, class variables, class instance variables, extension methods and
+pragmas are supported. `BaselineOf...` and `ConfigurationOf...` packages are skipped: name the
+packages you need on the command line. GNU Smalltalk syntax and Newspeak are not read yet.
+
+## How it is translated
+
+Everything lives under one private name, `st`.
+
+| Smalltalk | Rholang |
+|---|---|
+| `x at: 1 put: 2` | `` @(*st, "at:put:")!(x, 1, 2, ctx, *ret) `` |
+| method `Foo >> bar` | `` contract @(*st, "bar", "Foo")(@self, @ctx, ret) = { ... } `` |
+| object | `("Foo", *o)`, with its variables in a cell at `@(*st, "s", *o)` |
+| integers, strings, booleans, `nil` | the Rholang values |
+| symbol, character | `("Symbol", "foo")`, `("Character", "a")` |
+| block | data: an id, the argument count and the captured values |
+| `ctx` | the chain of active handlers and `ensure:` blocks |
+
+Each selector has a dispatcher, which finds the method by the receiver's class. `3 + 4` and
+comparisons are done in place when both sides are integers, and sent otherwise, so classes can
+define `+`. The program holds only the classes and methods it can reach.
+
+**Exceptions** behave as in Smalltalk: the handler runs before the stack unwinds, so `resume:`,
+`retry`, `pass`, `outer`, `return:` and `ensure:` work, and so does `^` from inside a block.
+
+**Base library**: `lib/smalltalk/kernel/*.st` is written in Smalltalk: numbers, strings,
+collections, streams, exceptions, dates and times, a small SUnit. A method body
+`<rholang: '...'>` is Rholang source.
+
+## Calling between languages
+
+A name from outside answers messages. `counter add: 2 times: 10` becomes
+`counter!("add", 2, 10, *ret)`, the call the JavaScript compiler makes for `counter.add(2, 10)`.
+
+```smalltalk
+| registry | registry := Rholang at: 'rho:registry:lookup'.   "a system name"
+Rholang export: Purse new.                                    "a name others can call"
+```
+
+Others can call an exported object by the whole selector, `purse!("deposit:from:", 5, me, *r)`,
+or by its first keyword, `purse!("deposit", 5, me, *r)`. Arrays, dictionaries, strings and
+numbers cross as Rholang data.
+
+## Libraries that run unmodified
+
+`node tools/sunit.js PATH...` runs a project's own SUnit tests on rholo, each in a program of its
+own. `node tools/sunit.js --library NAME` does it for the published libraries in
+[test/smalltalk/libraries.json](../test/smalltalk/libraries.json), at the commits named there.
+
+@@TABLE@@
+
+The tests left out, and why, are listed in `libraries.json`.
+
+## Limits
+
+- **Speed.** rholo does about a thousand messages a second on such programs, and one deploy on a
+  node is limited to 100,000 reduction steps, about 30,000 message sends. Parsing a small CSV file
+  with NeoCSV takes under 2,000 of them. Loading the base library
+  takes about a second.
+- **No images.** `become:`, `thisContext`, method compilation at run time, processes with
+  priorities, files, sockets and random numbers are not there. `fork` runs a block in parallel.
+- **Characters** can be made from a number only up to code 591. Any character can appear in source.
+- **Literal strings are values.** `at:put:` works on `String new: 5` and on copies made by it, not
+  on a literal.
+- **Floats** are decimal with 17 digits, not IEEE binary, because Rholang has no fractional
+  numbers.
+- `now` and `today` are the time of the block.
