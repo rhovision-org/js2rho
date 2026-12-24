@@ -114,13 +114,42 @@ own. `node tools/sunit.js --library NAME` does it for the published libraries in
 | Containers-OrderedSet | 86 | 86 | 1 slow |
 | Containers-Trie | 41 | 41 | |
 | Containers-KeyedTree | 30 | 30 | |
+| Containers-AVLTree | 49 | 49 | 2 slow |
+| Containers-Array2D | 137 | 137 |  |
+| Containers-BPlusTree | 12 | 12 | 13 slow |
+| Containers-BTree | 25 | 25 | 15 slow |
+| Containers-BinaryIndexedTree | 12 | 12 |  |
+| Containers-BinarySearchTree | 32 | 32 |  |
+| Containers-Buffer | 54 | 54 |  |
+| Containers-ChainedDictionary | 41 | 41 |  |
+| Containers-Deque | 45 | 45 |  |
+| Containers-Grid | 67 | 67 |  |
+| Containers-HashTable | 18 | 18 | 45 slow, 7 expect equal strings not to be identical, 3 wait for garbage collection, 2 change a literal string |
+| Containers-KDTree | 32 | 32 | 9 slow, 1 skips itself unless PolyMath is loaded |
+| Containers-LinkedList | 57 | 57 | 2 should fail in Pharo too, 1 expect equal strings not to be identical, 1 slow |
+| Containers-OrderPreservingDictionary | 69 | 69 | 8 expect equal strings not to be identical, 7 slow |
+| Containers-OrderedMultiMap | 25 | 25 | 1 slow |
+| Containers-PersistentArray | 17 | 17 |  |
+| Containers-PersistentQueue | 15 | 15 |  |
+| Containers-PriorityQueue | 29 | 29 | 1 slow |
+| Containers-RTree | 15 | 15 | 6 slow |
+| Containers-RedBlackTree | 32 | 32 |  |
+| Containers-RunArray | 72 | 72 | 6 use Pharo's text styles, 1 compiles code while it runs |
+| Containers-SkipList | 13 | 13 |  |
+| Containers-SmallOrderedSet | 12 | 12 |  |
+| Containers-Treap | 10 | 10 | 2 slow |
+| Containers-UniqueOrdered | 20 | 20 |  |
 | NeoCSV | 66 | 66 | |
 | NeoJSON | 88 | 88 | 6 slow, 2 with characters Rholang cannot make |
 | PetitParser | 204 of 246 | 170 | 30 took more than 120 to 200 seconds, 3 need `become:`, 1 expects equal strings not to be identical, 42 not tried |
 
+Many container tests insert hundreds of elements to measure speed, and those are the slow ones left out.
+Containers-HashTable loses most of its tests that way: with 12 elements in place of 100, all 19 tests of
+`CTHashTableTest` pass.
+
 PetitParser's own parsers work, but a test that builds a whole grammar takes about 90 seconds or
-more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs the first seven
-libraries and not PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
+more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs all
+libraries except PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
 
 The tests left out, and why, are listed in `libraries.json`.
 

@@ -247,7 +247,9 @@
       "CTWeakKeyIdentityHashTableTest>>testRemoveSymbol": "slow: more than 60 seconds",
       "CTWeakKeyIdentityHashTableTest>>testValues": "slow: more than 60 seconds",
       "CTWeakKeyIdentityHashTableTest>>testValuesDo": "slow: more than 60 seconds",
-      "CTWeakKeyIdentityHashTableTest>>testAddAndModifyString": "changes a literal string; strings are values here"
+      "CTWeakKeyIdentityHashTableTest>>testAddAndModifyString": "changes a literal string; strings are values here",
+      "CTWeakKeyIdentityHashTableTest>>testAddEqualStrings": "expects two equal strings that are not identical; strings are values here",
+      "CTWeakKeyIdentityHashTableTest>>testAddEqualStrings2": "expects two equal strings that are not identical; strings are values here"
     }
   },
   "Containers-KDTree": {
@@ -267,7 +269,8 @@
       "CTBalancedKDTreeTest>>testKDTree4Dimensions": "slow: more than 60 seconds",
       "CTKDTreeComparisonTest>>testSameNeighboursAsBruteForce": "slow: more than 60 seconds",
       "CTKDTreeTest>>testRandomizedPointsAgainstNaiveSearch": "slow: more than 60 seconds",
-      "CTBalancedKDTreeTest>>testPMVectorCompatibility": "skips itself unless PolyMath is loaded"
+      "CTBalancedKDTreeTest>>testPMVectorCompatibility": "skips itself unless PolyMath is loaded",
+      "CTBalancedKDTreeTest>>testKDTree1DimensionIntegers": "slow: more than 300 seconds"
     }
   },
   "Containers-LinkedList": {
@@ -278,8 +281,8 @@
       "src/Containers-LinkedList-Tests"
     ],
     "skip": {
-      "CTLinkedListTest>>test05addBefore": "the library compares a character with its code, so it cannot find $h; Pharo behaves the same",
-      "CTLinkedListTest>>test06addAfter": "the library compares a character with its code, so it cannot find $h; Pharo behaves the same",
+      "CTLinkedListTest>>test05addBefore": "the library compares a character with its code, so it cannot find $h; Pharo should behave the same",
+      "CTLinkedListTest>>test06addAfter": "the library compares a character with its code, so it cannot find $h; Pharo should behave the same",
       "CTLinkedListTest>>testIdentityIncludes": "expects two equal strings that are not identical; strings are values here",
       "CTLinkedListTest>>testCycles": "slow: more than 60 seconds"
     }
