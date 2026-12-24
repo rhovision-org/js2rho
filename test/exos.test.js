@@ -38,11 +38,19 @@ test('a method that only reads its state peeks; one that writes takes and puts b
   assert.match(rho, /@"set", @x, ret_\d+\) = \{\s+for \(@st_\d+ <- state_\d+\)/);
 });
 
+test('needs await for a promise', () => {
+  assert.throws(() => compileModule(`import { E } from '@endo/far'; import x from 'rho:x'; E(x).m().then((y) => y);`), /use await/);
+});
+
+test('a program without functions or await needs no turns', () => {
+  assert.doesNotMatch(compileModule(`console.log('hi');`), /js2rho_turn/);
+});
+
 test('a module with only buildRootObject deploys its root', () => {
   const rho = compileModule(`export const buildRootObject = ({ Far, zone }) => {
     const x = zone.exo('X', undefined, { hi: () => 'hi' });
     return Far('root', { getX: () => x });
   };`);
-  assert.match(rho, /buildRootObject!\(/);
-  assert.match(rho, /deployId!\(bundle\+/);
+  assert.match(rho, /\*buildRootObject\]\}!\(/);
+  assert.match(rho, /bundle\+\{v_\d+\}, \*deployId/);
 });

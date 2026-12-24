@@ -25,20 +25,44 @@ Anything outside this subset is a compile error that names the line and the cons
 | `Error(m)`, `new Error(m)` | `{"name": "Error", "message": m}`; also `TypeError`, `RangeError` |
 | `Number.isInteger(x)`, `Number.isSafeInteger(x)` | `x matches Int`, with bounds for the second |
 
-A cell is read with a peek (`for (@v <<- cell)`). An assignment whose right-hand side needs no
-call is done as **one cell, consumed and restored** (`for (@old <- cell) { cell!(new) | … }`), so
-no other writer can interleave. Otherwise the value is computed first and then swapped in.
+A cell is read with a peek (`for (@v <<- cell)`), and assigned by consuming its value and sending
+the new one. `x += await f()` reads `x` before it calls `f`, as JavaScript does.
+
+## Turns
+
+A compiled program is a **vat**: it runs one turn at a time, as a JavaScript event loop does.
+Messages that arrive meanwhile wait. To run things concurrently, deploy another program.
+
+- A message from outside, or `E(x).m()` from inside, gets a turn of its own. It ends when the
+  method returns.
+- A call without `E` runs in the caller's turn: `f()`, `this.self.m()`, `store.get(k)`.
+- `await` ends the turn, and the rest of the function runs in a later one. So others may have
+  changed things after an `await`, and only then.
+- An `async` function runs up to its first `await` and answers a promise. So does `E(x).m()`, at once.
+
+In Rholang, the turn is one message, and one process hands it to whoever is next
+([lib/vat.js](../lib/vat.js)). Three differences from JavaScript to know about:
+
+- **`E` is needed for anything outside the vat**, including Rholang contracts (names imported from
+  `rho:` work without it). In JavaScript, calling another vat's object without `E` throws a TypeError. Here
+  there is no way to tell, so the call waits for an answer that never comes, **and the vat stops
+  for good**. Never call an object you were given without `E`, unless you know it is your own.
+- Messages from one sender may be taken in another order than they were sent.
+- Promises work with `await`, `return` and `await Promise.all([…])`. `.then` is a compile error, and
+  a promise can't be sent to another program: `await` it first.
 
 ## Functions and objects
 
 | JavaScript | Rholang |
 |---|---|
-| `const f = (a, b) => …`, `function f(a, b) {…}` | `contract f(@a, @b, ret) = { … ret!(result) }` |
-| `f(1, 2)`, `await f(1, 2)` | `new r in { f!(1, 2, *r) \| for (@v <- r) { … } }` |
-| `harden({ m(a) {…} })`, `Far('x', {…})` | a name with `contract o(@"m", @a, ret) = {…}` per method |
-| `o.m(a)`, `await E(o).m(a)` | `o!("m", a, *r)`, then wait on `r` |
-| `E(o).m(a);` as a statement, not awaited | `o!("m", a)`: send, don't wait (Rholang style) |
-| `await Promise.all([f(), g()])` | start both, then `for (@a <- r1; @b <- r2)` |
+| `const f = (a, b) => …`, `function f(a, b) {…}` | `contract F(@a, @b, ret) = { … ret!(result) }`, where `F` is `@{[*js2rho_vat, *f]}`, a channel only this program can make |
+| `f(1, 2)` | `new r in { F!(1, 2, *r) \| for (@v <- r) { … } }` |
+| `harden({ m(a) {…} })`, `Far('x', {…})` | a name `o` with two contracts per method: `O(@"m", @a, ret)` for calls in the vat, and `o(@"m", @a, ret)` for messages, which waits for a turn and then calls the first |
+| `o.m(a)` | `O!("m", a, *r)`, then wait on `r` |
+| `await E(o).m(a)` | `o!("m", a, *r)`, give up the turn, wait on `r`, and wait for a turn |
+| `E(o).m(a)` | the same send, and go on with a promise for the answer |
+| `E(ch)(a);` as a statement | `ch!(a)`: a send without a return channel |
+| `await Promise.all([f(), g()])` | start both, give up the turn, then `for (@a <- r1; @b <- r2)` |
 | `xs.contains(x)`, `m.union(n)` … (not awaited) | Rholang's own method on the data value |
 | `new Map()`, `new WeakMap()` | a cell holding a Rholang map; `get`, `set`, `has`, `delete` |
 | `import x from 'rho:registry:lookup'` | `new x(`rho:registry:lookup`)` |
@@ -48,7 +72,6 @@ Functions and objects declared in a block are created up front, so they can call
 any order. Closures work the way they do in JavaScript: a method that assigns a variable of the
 function that made it updates that function's cell.
 
-`async` makes no difference: every call waits for its answer unless it is a not-awaited `E()` send.
 `harden`, `Far`, `E`, `Nat` and `tuple` come from `@endo/*`, `@agoric/*` or `@rhovision-org/js2rho`.
 `Nat(x)` checks that `x` is a natural number.
 
@@ -79,15 +102,10 @@ const makePurse = zone.exoClass('Purse', PurseI, (balance = 0) => ({ balance }),
 | `this.state.f = e`, `+=`, `++` | `st.set("f", e)` |
 | `this.self`, `this.facets.x` | the object's or facet's name |
 
-**Steps are atomic.** A method takes the state out of its cell when it first uses it, works on it,
-and puts it back before it calls anything, throws or returns. Nobody else can see the state in between. So of
-two `withdraw(60)` calls that arrive together at a purse of 100, one is refused, though Rholang
-runs them in parallel. A method that assigns no state only peeks.
-
-**A call ends the step.** In JavaScript, `this.self.f()` or `ledger.get(p)` without `await` is part
-of the caller's turn. Here it is a message like any other, and another call on the same object may
-run before the answer arrives. Check the state after the last call, not before it, or let the
-callee decide: a store's `init` and `delete` succeed only once for a key.
+**The state is safe between awaits**, because only one turn runs at a time. Of two `withdraw(60)`
+messages that arrive together at a purse of 100, one is refused, also if the method calls other
+objects of the vat in between. Within a turn a method takes the state out of its cell when it first uses it and
+puts it back before it calls anything, so several uses cost one read and one write.
 
 **Others get `bundle+{*name}`**, which lets them send to an exo, but not listen in its place.
 
@@ -95,7 +113,7 @@ callee decide: a store's `init` and `delete` succeed only once for a key.
 zone it is makes no difference to an exo. Changing an exo's code after deployment (a new
 incarnation of a vat) has no counterpart.
 
-An instance has contracts of its own for its methods, which costs storage for each instance.
+An instance has contracts of its own for its methods, two for each, which costs storage for each instance.
 Smalltalk objects compiled by this project also keep their state in one cell, but their methods
 belong to the class and find the cell by the object's identity. The two layouts are separate.
 
@@ -149,6 +167,7 @@ carries them on the return channel.
   with `err` bound to the thrown value. `finally` is not supported yet.
 - One process at the top catches whatever no `try` did. It prints `["uncaught", e]` on
   `rho:io:stderr`, and a `main` function answers the deploy with `{"js2rho:throw": e}`.
+- A throw in an `async` function rejects its promise; `await` throws it again.
 - An assignment interrupted by a throw puts its cell back as it was.
 
 Results that aren't thrown stay plain values. So Rholang that calls compiled code, and compiled
