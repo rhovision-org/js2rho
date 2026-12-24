@@ -38,6 +38,9 @@ refused.push(
   ['calling an argument kept in the state', exo('go() { this.state.n.go(); }, set(x) { this.state.n = x; }'), needsE],
   ['calling an argument of a Far method', main(`const f = Far('f', { m(cb) { return cb(); } }); return f;`), needsE],
   ['calling the answer to a message', main(`const x = await E(lookup)('rho:x'); return x.m();`), needsE],
+  ['a method that one of our objects does not have', main(`const f = Far('f', { m() { return 1; } }); return f.n();`), /calling f\.n with 0 arguments/],
+  ['a call with too few arguments', main(`const f = (a, b) => a; return f(1);`), /calling f with 1 arguments/],
+  ['an array method it does not know', `const xs = []; xs.push(1);`, /the method push on an array/],
   ['calling the answer directly', main(`return (await lookup('rho:x')).m();`), needsE],
 );
 for (const [what, src, message] of refused) {
@@ -55,6 +58,11 @@ test('E, data methods and calls on our own objects are fine', () => {
   compileModule(`${head}import { E } from '@endo/far';
     const ledger = zone.mapStore('ledger');
     const make = zone.exoClass('X', undefined, () => ({ n: 0 }), { m(x) { return ledger.get(x) + this.self.k(); }, k() { return 1; } });`);
+});
+
+test('only a program with calls to unknown values keeps a map of its own objects', () => {
+  assert.doesNotMatch(compileModule(main(`const f = Far('f', { m() { return 1; } }); return f.m();`)), /js2rho_ours/);
+  assert.match(compileModule(main(`const go = (o) => o.m(); return go(Far('f', { m() { return 1; } }));`)), /js2rho_ours/);
 });
 
 test('needs await for a promise', () => {

@@ -44,12 +44,16 @@ In Rholang, the turn is one message, and one process hands it to whoever is next
 ([lib/vat.js](../lib/vat.js)). Three differences from JavaScript to know about:
 
 - **`E` is needed for anything outside the vat** (names imported from `rho:` work without it).
-  Calling another vat's object without `E` is a compile error where js2rho can see that the object may
-  come from outside: an argument of an exo's or `Far` object's method, the answer to a message, a
-  part of these, or a state field that holds one. That includes your own objects that arrive this
-  way; use `E` for them too. js2rho does not follow such a value through a helper function, a `let`, a `Map`
-  or a store, or into the methods of a plain `harden({…})` object. JavaScript throws a TypeError
-  there. Here the call waits for an answer that never comes, **and the vat stops for good**.
+- Calling another vat's object without `E` throws a TypeError, as in JavaScript. The same goes for a
+  number, a method that one of your own objects does not have, or another number of arguments than
+  it takes. The vat keeps a map of its own functions and objects and the calls they take
+  (`js2rho_ours`, see `lib/ours.js`), and a call to a value that js2rho does not know looks there
+  first. That costs one peek per such call, and the map grows with each object made: nothing is ever
+  taken out. A program that only calls functions and objects by the names it gave them has no map.
+- Where js2rho can see that such a call is a mistake, it is a compile error already. That is so for
+  an argument of an exo's or `Far` object's method, the answer to a message, a part of these, or a
+  state field that holds one. That includes your own objects that arrive this way; use `E` for them
+  too.
 - Messages from one sender may be taken in another order than they were sent.
 - Promises work with `await`, `return` and `await Promise.all([…])`. `.then` is a compile error, and
   a promise can't be sent to another program: `await` it first.

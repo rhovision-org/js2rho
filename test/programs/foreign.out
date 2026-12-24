@@ -1,0 +1,1 @@
+deployId: {"call" : "TypeError", "data" : "TypeError", "keep" : "TypeError", "kick" : "TypeError", "message" : "o.ping is not a function of this vat that takes 0 arguments; for a remote object, use E", "noSuchMethod" : "TypeError", "once" : "TypeError", "ours" : "pong", "started" : 6}
