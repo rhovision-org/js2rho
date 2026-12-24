@@ -13,3 +13,4 @@ dist/*
 .bloop/
 test-results/
 tools/rhocheck/target/
+tools/stlibs/

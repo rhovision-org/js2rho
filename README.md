@@ -39,6 +39,19 @@ compileModule(jsSource);              // Rholang source
 toRholang(source, { fileName });      // either language in, Rholang out (Rholang unchanged)
 ```
 
+### Smalltalk
+
+`smalltalk2rho` compiles Smalltalk the same way. It reads Pharo and Cuis source files as they are:
+libraries such as NeoCSV and NeoJSON run on rholo unmodified, checked with their own tests.
+
+```bash
+node bin/smalltalk2rho.js -e '(1 to: 10) inject: 0 into: [ :a :b | a + b ]'
+node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' > program.rho
+```
+
+See [docs/smalltalk.md](docs/smalltalk.md), and [docs/smalltalk-decisions.md](docs/smalltalk-decisions.md)
+for the design choices.
+
 ### Tests
 
 `npm test` compiles every `examples/*.js`. [test/status.json](test/status.json) records how far
@@ -65,7 +78,10 @@ cargo build --release --manifest-path tools/rhocheck/Cargo.toml
 RHOCHECK=tools/rhocheck/target/release/rhocheck npm test
 ```
 
-CI runs both.
+`test/smalltalk/*.st` are Smalltalk programs, checked the same way. To run the tests of a published
+Smalltalk library: `node tools/sunit.js --library NeoCSV`.
+
+CI runs all of these.
 
 ## Getting started with tinyses.Parser
 

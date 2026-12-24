@@ -1,0 +1,108 @@
+{
+  "Containers-Stack": {
+    "repo": "https://github.com/pharo-containers/Containers-Stack",
+    "commit": "e7753595683cc97959e02e48bbbc169977ff54d6",
+    "paths": [
+      "src"
+    ],
+    "skip": {
+      "CTStackTest>>testLargeCapacityStack": "slow: pushes a million elements",
+      "CTGrowableStackTest>>testExplicitCapacityDoubling": "slow",
+      "CTGrowableStackTest>>testInternalCapacityDoubling": "slow",
+      "CTTrackedGrowableStackTest>>testMaxDepthWithExplicitInternalGrowth": "slow"
+    }
+  },
+  "Containers-Queue": {
+    "repo": "https://github.com/pharo-containers/Containers-Queue",
+    "commit": "c2cffc9b7ffa4be33ccf8f6f9229e5daa8d02263",
+    "paths": [
+      "src"
+    ],
+    "skip": {
+      "CTQueueTest>>testEnqueueAllLargeCollection": "slow: queues 50,000 elements"
+    }
+  },
+  "Containers-OrderedSet": {
+    "repo": "https://github.com/pharo-containers/Containers-OrderedSet",
+    "commit": "f81a9b9fee5fa16c0dd78a509f1a6fe83ee50f10",
+    "paths": [
+      "src"
+    ],
+    "skip": {
+      "CTOrderedSetTest>>testAllSubsetsPerformance": "slow: a benchmark"
+    }
+  },
+  "Containers-Trie": {
+    "repo": "https://github.com/pharo-containers/Containers-Trie",
+    "commit": "86fb30fc780b2e391d4c045739517de248ac115e",
+    "paths": [
+      "src"
+    ],
+    "skip": {}
+  },
+  "Containers-KeyedTree": {
+    "repo": "https://github.com/pharo-containers/Containers-KeyedTree",
+    "commit": "86c77336ae347394862a7a145828c3d660a3920a",
+    "paths": [
+      "src"
+    ],
+    "skip": {}
+  },
+  "NeoCSV": {
+    "repo": "https://github.com/svenvc/NeoCSV",
+    "commit": "01948fcd7c1775f2254847a65410c49b2e7ad59b",
+    "paths": [
+      "repository/Neo-CSV-Core",
+      "repository/Neo-CSV-Tests"
+    ],
+    "skip": {}
+  },
+  "NeoJSON": {
+    "repo": "https://github.com/svenvc/NeoJSON",
+    "commit": "11e274dd96dc9636cab90929937b7cd09719de7c",
+    "paths": [
+      "repository/Neo-JSON-Core",
+      "repository/Neo-JSON-Tests"
+    ],
+    "skip": {
+      "NeoJSONBenchmarkTests": "slow: benchmarks",
+      "NeoJSONWriteReadTests>>testDictionaryOfObject2": "slow: needs more than 200 seconds",
+      "NeoJSONWriteReadPrettyPrintedTests>>testDictionaryOfObject2": "slow: needs more than 200 seconds",
+      "NeoJSONReaderTests>>testNonBMPCharacterDecoding": "makes characters outside the table",
+      "NeoJSONWriterTests>>testNonBMPCharacterEncoding": "makes characters outside the table"
+    }
+  },
+  "PetitParser": {
+    "repo": "https://github.com/moosetechnology/PetitParser",
+    "commit": "5bdaf9f36793bf355e863c1accfbcc6162a6b034",
+    "paths": [
+      "src/PetitParser",
+      "src/PetitParser-Examples",
+      "src/PetitParser-Tests",
+      "src/PetitTests",
+      "src/PetitJson",
+      "src/PetitJson-Tests",
+      "src/PetitCSV",
+      "src/PetitCSV-Tests"
+    ],
+    "skip": {
+      "PPArithmeticParserTest": "slow: a whole grammar for each test, about 90 seconds or more",
+      "PPJsonGrammarTest": "slow: a whole grammar for each test, more than 120 seconds",
+      "PPCommaSeparatedParserTest": "slow: a whole grammar for each test, about 120 seconds or more",
+      "PPExpressionParserTest": "slow: more than 120 seconds",
+      "PPPredicateTest": "slow: most try all 255 characters, more than 120 seconds",
+      "PPComposedTest>>testIfThenElse": "slow: more than 120 seconds",
+      "PPComposedTest>>testLeftRecursion": "slow: more than 120 seconds",
+      "PPComposedTest>>testListOfIntegers": "slow: more than 120 seconds",
+      "PPLambdaParserTest>>testApplication": "slow: more than 120 seconds",
+      "PPParserTest>>testChildren": "uses become:",
+      "PPScriptingTest>>testExpressionInterpreter": "uses become:",
+      "PPScriptingTest>>testExpressionParser": "uses become:",
+      "PPScriptingTest>>testSLassign": "slow: more than 120 seconds",
+      "PPTokenTest>>testInputValue": "expects two equal strings that are not identical; strings are values here",
+      "PPScriptingTest>>testSLprint": "slow: more than 120 seconds",
+      "PPTokenTest>>testColumn": "slow: more than 120 seconds",
+      "PPTokenTest>>testLine": "slow: more than 120 seconds"
+    }
+  }
+}

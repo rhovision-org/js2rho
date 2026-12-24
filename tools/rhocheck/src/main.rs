@@ -4,6 +4,12 @@
 //!   rhocheck --eval FILE     also run it on a fresh in-memory rholo runtime and print what it
 //!                            sent to stdout, stderr and deployId, as JSON-ish lines
 //!
+//! Options for --eval, given after FILE:
+//!
+//!   --relaxed    use rholo's relaxed scheduler. rholo uses it for off-chain (exploratory) runs
+//!   --steps N    allow N reduction steps instead of the node's limit per deploy (100,000)
+//!   --cost       also print the phlogiston cost
+//!
 //! For --eval, the system names `rho:io:stdout`, `rho:io:stderr` and `rho:rchain:deployId`
 //! declared on the file's first line (as js2rho emits them) are replaced by private names whose
 //! messages are forwarded to public channels the harness reads after the run.
@@ -15,8 +21,9 @@ use rchain_models::ast::Expr;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--eval") {
-        let path = args.get(1).expect("usage: rhocheck --eval FILE");
+        let path = args.get(1).expect("usage: rhocheck --eval FILE [--relaxed] [--steps N] [--cost]");
         let src = std::fs::read_to_string(path).expect("read");
+        let opts = Options::parse(&args[2..]);
         let code = std::thread::Builder::new()
             .stack_size(64 << 20)
             .spawn(move || {
@@ -25,7 +32,7 @@ fn main() {
                     .enable_all()
                     .build()
                     .expect("tokio runtime")
-                    .block_on(eval(&src))
+                    .block_on(eval(&src, &opts))
             })
             .expect("spawn")
             .join()
@@ -46,13 +53,37 @@ fn main() {
     std::process::exit(if bad > 0 { 1 } else { 0 });
 }
 
+struct Options {
+    relaxed: bool,
+    steps: Option<i64>,
+    cost: bool,
+}
+
+impl Options {
+    fn parse(args: &[String]) -> Options {
+        let mut opts = Options { relaxed: false, steps: None, cost: false };
+        let mut it = args.iter();
+        while let Some(arg) = it.next() {
+            match arg.as_str() {
+                "--relaxed" => opts.relaxed = true,
+                "--cost" => opts.cost = true,
+                "--steps" => {
+                    opts.steps = Some(it.next().and_then(|n| n.parse().ok()).expect("--steps N"))
+                }
+                other => panic!("unknown option {other}"),
+            }
+        }
+        opts
+    }
+}
+
 const TAPS: &[(&str, &str)] = &[
     ("stdout", "rho:io:stdout"),
     ("stderr", "rho:io:stderr"),
     ("deployId", "rho:rchain:deployId"),
 ];
 
-async fn eval(src: &str) -> i32 {
+async fn eval(src: &str, opts: &Options) -> i32 {
     let (first, rest) = src.split_once('\n').unwrap_or((src, ""));
     let mut first = first.to_string();
     let mut taps = Vec::new();
@@ -70,6 +101,12 @@ async fn eval(src: &str) -> i32 {
     let term = format!("{first}\n{forwards}{rest}");
 
     let rt = runtime().await;
+    if opts.relaxed {
+        rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
+    }
+    if let Some(steps) = opts.steps {
+        rt.set_max_reduce_steps(steps);
+    }
     let rand = Blake2b512Random::from_init(&[0u8; 32]);
     let res = match rt.evaluate(&term, &rand).await {
         Ok(r) => r,
@@ -87,6 +124,9 @@ async fn eval(src: &str) -> i32 {
         for d in data {
             println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
         }
+    }
+    if opts.cost {
+        println!("cost: {}", res.cost.value);
     }
     if res.errors.is_empty() { 0 } else { 1 }
 }
