@@ -33,13 +33,13 @@ TestAsserter >> skip: aString [ TestSkipped new signal: aString ]
 TestAsserter >> should: aBlock [ self assert: aBlock value ]
 TestAsserter >> should: aBlock description: aString [ self assert: aBlock value description: aString ]
 TestAsserter >> shouldnt: aBlock [ self deny: aBlock value ]
-TestAsserter >> does: aBlock raise: anException [ aBlock on: anException do: [ :e | ^ true ]. ^ false ]
+TestAsserter >> does: aBlock raise: anException [ [ aBlock value ] on: anException do: [ :e | ^ true ]. ^ false ]
 TestAsserter >> should: aBlock raise: anException [
 	(self does: aBlock raise: anException) ifFalse: [ self failWith: 'Block should have raised ' , anException printString ]
 ]
 TestAsserter >> should: aBlock raise: anException description: aString [ (self does: aBlock raise: anException) ifFalse: [ self failWith: aString ] ]
 TestAsserter >> should: aBlock raise: anException withExceptionDo: aHandler [
-	aBlock on: anException do: [ :e | aHandler value: e. ^ self ].
+	[ aBlock value ] on: anException do: [ :e | aHandler value: e. ^ self ].
 	self failWith: 'Block should have raised ' , anException printString
 ]
 TestAsserter >> should: aBlock raise: anException whoseDescriptionIncludes: part description: aString [
@@ -62,6 +62,7 @@ TestCase >> setUp [ ]
 TestCase >> tearDown [ ]
 TestCase >> timeLimit: d [ ]
 TestCase >> defaultTimeout [ ^ Duration seconds: 10 ]
+TestCase >> defaultTimeLimit [ ^ Duration seconds: 10 ]
 TestCase >> logFailure: x [ ]
 TestCase >> printOn: aStream [ aStream nextPutAll: self class name; nextPutAll: '>>#'; nextPutAll: testSelector asString ]
 "Run one test, given as a block, between setUp and tearDown. Answers 'pass' or what went wrong."
@@ -76,6 +77,14 @@ TestCase >> outcomeOf: aBlock [
 ]
 TestCase >> run [ ^ self outcomeOf: [ self perform: testSelector ] ]
 TestCase >> debug [ self setUp. [ self perform: testSelector ] ensure: [ self tearDown ] ]
+TestCase >> executionProcessMonitor [ ^ ProcessMonitorTestService new ]
+Class { #name : 'ProcessMonitorTestService', #superclass : 'Object', #category : 'SUnit' }
+ProcessMonitorTestService >> enable [ ]
+ProcessMonitorTestService >> disable [ ]
+Class { #name : 'DefaultExecutionEnvironment', #superclass : 'Object', #category : 'SUnit' }
+DefaultExecutionEnvironment class >> beActive [ ]
+Class { #name : 'ParametrizedTestCase', #superclass : 'TestCase', #category : 'SUnit' }
+ParametrizedTestCase class >> isAbstract [ ^ self name = 'ParametrizedTestCase' ]
 Class { #name : 'ClassTestCase', #superclass : 'TestCase', #category : 'SUnit' }
 Class { #name : 'TestResource', #superclass : 'TestAsserter', #category : 'SUnit' }
 TestResource class >> current [ ^ self new setUp; yourself ]

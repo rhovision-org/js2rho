@@ -41,7 +41,8 @@ Duration >> isZero [ ^ seconds = 0 ]
 Duration >> = d [ ^ self class == d class and: [ seconds = d totalSeconds ] ]
 Duration >> hash [ ^ seconds hash ]
 Duration >> < d [ ^ seconds < d asDuration totalSeconds ]
-Duration >> wait [ ]
+Duration >> asDelay [ ^ Delay forMilliseconds: self asMilliSeconds ]
+Duration >> wait [ self asDelay wait ]
 Duration >> printOn: aStream [ | n |
 	self negative ifTrue: [ aStream nextPut: $- ].
 	aStream print: self days abs; nextPut: $:;
@@ -179,7 +180,7 @@ Time class >> now [ ^ DateAndTime now asTime ]
 Time class >> millisecondClockValue [ ^ DateAndTime blockTime ]
 Time class >> primMillisecondClock [ ^ DateAndTime blockTime ]
 Time class >> primUTCMicrosecondsClock [ ^ DateAndTime blockTime * 1000 ]
-Time class >> millisecondsToRun: aBlock [ aBlock value. ^ 0 ]
+Time class >> millisecondsToRun: aBlock [ | start | start := self millisecondClockValue. aBlock value. ^ self millisecondClockValue - start ]
 Time class >> millisecondsSince: n [ ^ DateAndTime blockTime - n ]
 Time class >> fromString: aString [ ^ self readFrom: aString readStream ]
 Time class >> readFrom: aStream [ | h m s |
@@ -249,7 +250,7 @@ DateAndTime class >> fromUnixTime: n [ ^ self utc: n offset: Duration zero ]
 DateAndTime class >> fromSeconds: n [ ^ self utc: n offset: Duration zero ]
 "Milliseconds since 1970, from the block this runs in."
 DateAndTime class >> blockTime [
-	<rholang: 'new r, b in { $rt("uri")!("rho:block:data", ctx, *r) | for (@u <- r) { @u!(*b) | for (_, _, @t <- b) { ret!(t) } } }'>
+	<rholang: 'new r, b in { $rt("uri")!("rho:block:data", ctx, *r) | for (@u <- r) { @u!(*b) | for (_, _, @t <- b) { new e in { $rt("elapsed")!(*e) | for (@ms <- e) { ret!(t + ms) } } } } }'>
 	^ 'rho:block:data'
 ]
 DateAndTime class >> now [ ^ self utc: self blockTime / 1000 offset: Duration zero ]

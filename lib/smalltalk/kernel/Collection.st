@@ -662,3 +662,14 @@ Class { #name : 'IntegerArray', #superclass : 'Array', #category : 'Collections-
 IntegerArray class >> new: n [ ^ self new: n withAll: 0 ]
 Class { #name : 'WordArray', #superclass : 'IntegerArray', #category : 'Collections-Arrayed' }
 Class { #name : 'FloatArray', #superclass : 'IntegerArray', #category : 'Collections-Arrayed' }
+
+"What `#name ascending` and `[ :x | ... ] descending` answer: a block for sorting."
+BlockClosure >> ascending [ ^ self sortFunction: true ]
+BlockClosure >> descending [ ^ self sortFunction: false ]
+BlockClosure >> sortFunction: up [
+	^ self numArgs = 2
+		ifTrue: [ up ifTrue: [ self ] ifFalse: [ [ :a :b | self value: b value: a ] ] ]
+		ifFalse: [ up ifTrue: [ [ :a :b | (self value: a) <= (self value: b) ] ] ifFalse: [ [ :a :b | (self value: a) >= (self value: b) ] ] ]
+]
+Symbol >> ascending [ ^ [ :x | x perform: self ] ascending ]
+Symbol >> descending [ ^ [ :x | x perform: self ] descending ]
