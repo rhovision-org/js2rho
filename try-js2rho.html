@@ -18,7 +18,7 @@
 <address>
     <a href="https://www.madmode.com/">Dan Connolly</a>
 </address>
-<script src="https://unpkg.com/esprima@~4.0/dist/esprima.js"></script>
+<script type="importmap">{ "imports": { "acorn": "https://unpkg.com/acorn@8/dist/acorn.mjs" } }</script>
 <script type="module">
     import { js2rho } from './lib/js2rho.js';
     console.log('hi');

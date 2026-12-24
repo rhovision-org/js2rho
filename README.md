@@ -16,27 +16,45 @@ written in JavaScript and compiling them to Rholang for interoperability
 with RChain.
 
 
-## Getting Started with js2rho.js (current nodejs)
+## Getting Started with js2rho.js
 
-_note: tested with [nodejs](https://nodejs.org/) 13.12.0_
+With [Node.js](https://nodejs.org/) 20 or later:
 
 ```bash
-git clone https://github.com/rchain-community/js2rho.git
+git clone https://github.com/rhovision-org/js2rho.git
 cd js2rho
 npm install
 npm test
+node bin/js2rho.js examples/hello_world.js
 ```
 
-js2rho.js is based on estree / esprima.
+js2rho.js parses with [acorn](https://github.com/acornjs/acorn) (ESTree) and prints Rholang
+for the [rholo](https://github.com/rhovision-org/rholo) node.
 
+### Tests
 
-### Low-bandwidth install (no dev dependencies)
+`npm test` compiles every `examples/*.js`. [test/status.json](test/status.json) records how far
+each one gets:
 
-To install ~350K of essential dependencies without ~50M of typescript tooling, use:
+| status | meaning |
+|---|---|
+| `compiles` | translated completely; output must equal `test/golden/NAME.rho` |
+| `invalid` | translated, but rholo's Rholang front end rejects the output |
+| `partial` | translated with `TODO@@` placeholders for constructs not handled yet |
+| `fails` | js2rho throws |
+
+A status that changes in either direction fails the test, so progress is recorded on purpose:
+run `npm run update-golden` and commit the new golden files and `status.json`.
+
+To check the output with rholo's own parser and normalizer, build
+[tools/rhocheck](tools/rhocheck) (Rust; needs `protoc`) and point `RHOCHECK` at it:
 
 ```bash
-npm install --only=prod
+cargo build --release --manifest-path tools/rhocheck/Cargo.toml
+RHOCHECK=tools/rhocheck/target/release/rhocheck npm test
 ```
+
+CI runs both.
 
 ## Getting started with tinyses.Parser
 

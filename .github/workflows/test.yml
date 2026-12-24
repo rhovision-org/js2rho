@@ -1,0 +1,42 @@
+name: test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+
+  rholang:
+    # Checks that every golden .rho file parses and normalizes with rholo's Rholang front end.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/rhocheck/target
+          key: rhocheck-${{ hashFiles('tools/rhocheck/Cargo.toml', 'tools/rhocheck/Cargo.lock', 'tools/rhocheck/rust-toolchain.toml') }}
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: cargo build --release --manifest-path tools/rhocheck/Cargo.toml
+      - run: npm ci
+      - run: npm test
+        env:
+          RHOCHECK: tools/rhocheck/target/release/rhocheck

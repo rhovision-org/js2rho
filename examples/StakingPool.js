@@ -7,7 +7,7 @@
  * TODO: back-translate test code.
  */
 
-import { bundlePlus, tuple, console } from '@rchain-community/js2rho';
+import { bundlePlus, tuple, console } from '@rhovision-org/js2rho';
 import { harden } from '@agoric/harden';
 import { E } from '@agoric/eventual-send';
 
