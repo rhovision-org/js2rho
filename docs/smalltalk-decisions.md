@@ -55,7 +55,7 @@ later would take. None is final.
 | 10 | An error leaves abandoned continuations in the tuple space | Rholang cannot cancel a waiting `for` | On a chain they cost storage. Needs support in rholo |
 | 11 | Loops and blocks are named contracts, not closures | Running a program adds no persistent contracts | |
 | 12 | Literal strings are immutable values, and `==` on them compares contents | Strings are Rholang strings: fast, and data for others | Making every string an object would allow `at:put:` on literals and cost several steps per operation |
-| 13 | Characters made from numbers stop at code 591 | Rholang has no way to turn a number or bytes into a string, so there is a table | A `fromCodePoint` in rholo would remove the limit |
+| 13 | Characters are made from numbers with a table: Latin, Greek, Cyrillic, kana and common signs | Rholang has no way to turn a number or bytes into a string. | A `fromCodePoint` in rholo would remove the limit |
 | 14 | Floats are 17-digit decimals | Rholang has no fractional numbers. `0.1 + 0.2 = 0.3` is true here | Results differ from IEEE in the last digit. Native floats in rholo would replace `Float` |
 | 15 | Integers grow without limit | As in Smalltalk. rholo switches to `BigInt` by itself | |
 | 16 | A Set or Dictionary is ordered by its keys | It is a Rholang map underneath. Smalltalk promises no order | `OrderedDictionary` keeps insertion order |
@@ -65,6 +65,7 @@ later would take. None is final.
 | 20 | `initialize` on the class side runs at start, superclasses first | Loading a package in Pharo does this | |
 | 21 | Missing: `become:`, `thisContext`, compiling at run time | They need an image or access to the stack | `become:` could be done with one more indirection for each object |
 | 22 | The base library is our own code, following Pharo's behaviour | Pharo's kernel relies on virtual machine primitives | Methods that are missing raise `MessageNotUnderstood` and are easy to add in `lib/smalltalk/kernel` |
+| 23 | A line break inside a literal string is a carriage return | Pharo converts line endings when it loads a file, and libraries compare such literals with what `cr` writes | Text for the outside may want `withUnixLineEndings` |
 
 ## What was learned about rholo
 

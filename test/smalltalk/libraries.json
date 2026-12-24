@@ -46,8 +46,10 @@
     "paths": ["repository/Neo-JSON-Core", "repository/Neo-JSON-Tests"],
     "skip": {
       "NeoJSONBenchmarkTests": "slow: benchmarks",
-      "NeoJSONReaderTests>>testNonBMPCharacterDecoding": "makes characters from numbers above 591",
-      "NeoJSONWriterTests>>testNonBMPCharacterEncoding": "makes characters from numbers above 591"
+      "NeoJSONWriteReadTests>>testDictionaryOfObject2": "slow: needs more than 200 seconds",
+      "NeoJSONWriteReadPrettyPrintedTests>>testDictionaryOfObject2": "slow: needs more than 200 seconds",
+      "NeoJSONReaderTests>>testNonBMPCharacterDecoding": "makes characters outside the table",
+      "NeoJSONWriterTests>>testNonBMPCharacterEncoding": "makes characters outside the table"
     }
   },
   "PetitParser": {

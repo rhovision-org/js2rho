@@ -596,8 +596,8 @@ Dictionary >> associationAt: k ifAbsent: b [ | v | v := self at: k ifAbsent: [ ^
 Dictionary >> keyAtValue: x [ ^ self keyAtValue: x ifAbsent: [ ValueNotFound signalFor: x ] ]
 Dictionary >> keyAtValue: x ifAbsent: b [ self keysAndValuesDo: [ :k :v | v = x ifTrue: [ ^ k ] ]. ^ b value ]
 Dictionary >> keyAtIdentityValue: x ifAbsent: b [ self keysAndValuesDo: [ :k :v | v == x ifTrue: [ ^ k ] ]. ^ b value ]
-Dictionary >> do: aBlock [ self rawDo: self rawValues with: aBlock ]
-Dictionary >> valuesDo: aBlock [ self do: aBlock ]
+Dictionary >> do: aBlock [ self valuesDo: aBlock ]
+Dictionary >> valuesDo: aBlock [ self rawDo: self rawValues with: aBlock ]
 Dictionary >> keysDo: aBlock [ self keys do: aBlock ]
 Dictionary >> keysAndValuesDo: aBlock [ self rawPairs: self rawPairs do: aBlock ]
 Dictionary >> associationsDo: aBlock [ self keysAndValuesDo: [ :k :v | aBlock value: k -> v ] ]
@@ -638,7 +638,7 @@ OrderedDictionary >> removeAll [ orderedKeys := OrderedCollection new. ^ super r
 OrderedDictionary >> keys [ ^ orderedKeys asArray ]
 OrderedDictionary >> keysAndValuesDo: aBlock [ orderedKeys do: [ :k | aBlock value: k value: (self at: k) ] ]
 OrderedDictionary >> values [ ^ orderedKeys asArray collect: [ :k | self at: k ] ]
-OrderedDictionary >> do: aBlock [ self values do: aBlock ]
+OrderedDictionary >> valuesDo: aBlock [ self values do: aBlock ]
 OrderedDictionary >> rawList [ ^ self values rawList ]
 Class { #name : 'OrderPreservingDictionary', #superclass : 'OrderedDictionary', #category : 'Collections-Unordered' }
 

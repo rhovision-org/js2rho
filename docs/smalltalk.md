@@ -78,7 +78,16 @@ numbers cross as Rholang data.
 own. `node tools/sunit.js --library NAME` does it for the published libraries in
 [test/smalltalk/libraries.json](../test/smalltalk/libraries.json), at the commits named there.
 
-@@TABLE@@
+| Library | Tests run | Pass | Left out |
+|---|---|---|---|
+| Containers-Stack | 41 | 41 | 4 slow |
+| Containers-Queue | 36 | 36 | 1 slow |
+| Containers-OrderedSet | 86 | 86 | 1 slow |
+| Containers-Trie | 41 | 41 | |
+| Containers-KeyedTree | 30 | 30 | |
+| NeoCSV | 66 | 66 | |
+| NeoJSON | 88 | 88 | 6 slow, 2 with characters Rholang cannot make |
+@@PP@@
 
 The tests left out, and why, are listed in `libraries.json`.
 
@@ -90,7 +99,8 @@ The tests left out, and why, are listed in `libraries.json`.
   takes about a second.
 - **No images.** `become:`, `thisContext`, method compilation at run time, processes with
   priorities, files, sockets and random numbers are not there. `fork` runs a block in parallel.
-- **Characters** can be made from a number only up to code 591. Any character can appear in source.
+- **Characters** can be made from a number for Latin, Greek, Cyrillic and Japanese kana, common
+  punctuation, currency signs and arrows. Any character can appear in source.
 - **Literal strings are values.** `at:put:` works on `String new: 5` and on copies made by it, not
   on a literal.
 - **Floats** are decimal with 17 digits, not IEEE binary, because Rholang has no fractional
