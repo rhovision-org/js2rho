@@ -9,7 +9,7 @@ if (!fileName) {
   process.exit(2);
 }
 try {
-  process.stdout.write(linkFile(fileName));
+  process.stdout.write(linkFile(fileName, { warn: (w) => console.error(`${fileName}: warning: ${w}`) }));
 } catch (err) {
   console.error(`${fileName}: ${err.message}`);
   process.exitCode = 1;
