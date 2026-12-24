@@ -1,4 +1,68 @@
-new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`) in {
+new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), rest_48 in {
+  contract rest_48(@targetAddr, @amount, @sealedOrder, @unsealer, __return, self, @e_34, @e_28) = {
+    stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
+    |
+    new r_35 in {
+      @unsealer!(sealedOrder, *r_35)
+      |
+      for (@v_36 <- r_35) {
+        match v_36 {
+          {"js2rho:throw": err_37} => {
+            __return!({"js2rho:throw": err_37})
+          }
+          _ => {
+            match (v_36) {
+              (e_38, e_39) => {
+                stdout!({"ok": e_38, "order": e_39})
+                |
+                match ((e_38 && (e_39 == (bundle+{*self}, targetAddr, amount, *__return)))) {
+                  true => {
+                    new r_40 in {
+                      @e_34!("transfer", targetAddr, amount, e_28, *r_40)
+                      |
+                      for (@v_41 <- r_40) {
+                        match v_41 {
+                          {"js2rho:throw": err_42} => {
+                            __return!({"js2rho:throw": err_42})
+                          }
+                          _ => {
+                            match (v_41) {
+                              (e_43, e_44) => {
+                                stdout!({"transfer success": e_43, "msg": e_44})
+                                |
+                                match (e_43) {
+                                  true => {
+                                    __return!((true, Nil))
+                                  }
+                                  false => {
+                                    __return!((false, e_44))
+                                  }
+                                  _ => {
+                                    __return!(Nil)
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  false => {
+                    __return!((false, "sealed order does not match"))
+                  }
+                  _ => {
+                    __return!(Nil)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  |
   new StakingPool in {
     new r_1, r_2 in {
       new r_5 in {
@@ -97,67 +161,7 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                                                   stdout!({"vault": e_34})
                                                   |
                                                   contract self(@"redeem", @targetAddr, @amount, @sealedOrder, __return) = {
-                                                    stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
-                                                    |
-                                                    new r_35 in {
-                                                      @unsealer!(sealedOrder, *r_35)
-                                                      |
-                                                      for (@v_36 <- r_35) {
-                                                        match v_36 {
-                                                          {"js2rho:throw": err_37} => {
-                                                            __return!({"js2rho:throw": err_37})
-                                                          }
-                                                          _ => {
-                                                            match (v_36) {
-                                                              (e_38, e_39) => {
-                                                                stdout!({"ok": e_38, "order": e_39})
-                                                                |
-                                                                match ((e_38 and (e_39 == (bundle+{*self}, targetAddr, amount, *__return)))) {
-                                                                  true => {
-                                                                    new r_40 in {
-                                                                      @e_34!("transfer", targetAddr, amount, e_28, *r_40)
-                                                                      |
-                                                                      for (@v_41 <- r_40) {
-                                                                        match v_41 {
-                                                                          {"js2rho:throw": err_42} => {
-                                                                            __return!({"js2rho:throw": err_42})
-                                                                          }
-                                                                          _ => {
-                                                                            match (v_41) {
-                                                                              (e_43, e_44) => {
-                                                                                stdout!({"transfer success": e_43, "msg": e_44})
-                                                                                |
-                                                                                match (e_43) {
-                                                                                  true => {
-                                                                                    __return!((true, Nil))
-                                                                                  }
-                                                                                  false => {
-                                                                                    __return!((false, e_44))
-                                                                                  }
-                                                                                  _ => {
-                                                                                    __return!(Nil)
-                                                                                  }
-                                                                                }
-                                                                              }
-                                                                            }
-                                                                          }
-                                                                        }
-                                                                      }
-                                                                    }
-                                                                  }
-                                                                  false => {
-                                                                    __return!((false, "sealed order does not match"))
-                                                                  }
-                                                                  _ => {
-                                                                    __return!(Nil)
-                                                                  }
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      }
-                                                    }
+                                                    rest_48!(targetAddr, amount, sealedOrder, unsealer, *__return, *self, e_34, e_28)
                                                   }
                                                   |
                                                   ret_17!(bundle+{*self})
