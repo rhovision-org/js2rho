@@ -9,11 +9,14 @@ export default async function main() {
   await E(s).push([1, 2]);
   await E(other).push(3);
   const top = await E(s).pop();
+  // two selectors begin with at: and take two arguments, so give the whole one
+  await E(s)['at:put:'](1, 'b');
+  const at = await E(s)['at:ifAbsent:'](1, 'none');
   try {
     await E(other).pop();
     await E(other).pop();
     return 'no error';
   } catch (err) {
-    return [top, await E(s).size(), err];
+    return [top, at, await E(s).size(), err];
   }
 }
