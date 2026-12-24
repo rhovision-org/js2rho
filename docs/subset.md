@@ -43,10 +43,13 @@ Messages that arrive meanwhile wait. To run things concurrently, deploy another 
 In Rholang, the turn is one message, and one process hands it to whoever is next
 ([lib/vat.js](../lib/vat.js)). Three differences from JavaScript to know about:
 
-- **`E` is needed for anything outside the vat**, including Rholang contracts (names imported from
-  `rho:` work without it). In JavaScript, calling another vat's object without `E` throws a TypeError. Here
-  there is no way to tell, so the call waits for an answer that never comes, **and the vat stops
-  for good**. Never call an object you were given without `E`, unless you know it is your own.
+- **`E` is needed for anything outside the vat** (names imported from `rho:` work without it).
+  Calling another vat's object without `E` is a compile error where js2rho can see that the object may
+  come from outside: an argument of an exo's or `Far` object's method, the answer to a message, a
+  part of these, or a state field that holds one. That includes your own objects that arrive this
+  way; use `E` for them too. js2rho does not follow such a value through a helper function, a `let`, a `Map`
+  or a store, or into the methods of a plain `harden({…})` object. JavaScript throws a TypeError
+  there. Here the call waits for an answer that never comes, **and the vat stops for good**.
 - Messages from one sender may be taken in another order than they were sent.
 - Promises work with `await`, `return` and `await Promise.all([…])`. `.then` is a compile error, and
   a promise can't be sent to another program: `await` it first.
@@ -136,7 +139,7 @@ compile error. `number`, `bigint` and `nat` all mean Rholang's integers. `remota
 
 `x.get(k)`, `set`, `delete` and `keys` are also methods of Rholang's data. js2rho sends a message
 when it can see that `x` is an object: a `const` or state field that comes from a store or a maker.
-For an object that came as an argument, write `await x.get(k)` or `E(x).get(k)`.
+For an object that came as an argument, write `E(x).get(k)`.
 
 ### Vats
 

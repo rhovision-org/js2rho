@@ -28,6 +28,18 @@ const refused = [
   ['a guard from elsewhere', exo('m() {}', `(1 ? M : M)`), /not M\.interface/],
   ['a zone that is not defined', `const make = nowhere.exoClass('X', undefined, () => ({}), {});`, /unknown identifier nowhere/],
 ];
+const needsE = /without E: it can come from another vat/;
+/** @param {string} body */
+const main = (body) => `import { E, Far } from '@endo/far'; import lookup from 'rho:registry:lookup';
+  export default async function main() { ${body} }`;
+refused.push(
+  ['calling an argument of an exo method', exo('m(x) { x.go(); }'), needsE],
+  ['calling part of an argument', exo('m({ a }) { a.go(); }'), needsE],
+  ['calling an argument kept in the state', exo('go() { this.state.n.go(); }, set(x) { this.state.n = x; }'), needsE],
+  ['calling an argument of a Far method', main(`const f = Far('f', { m(cb) { return cb(); } }); return f;`), needsE],
+  ['calling the answer to a message', main(`const x = await E(lookup)('rho:x'); return x.m();`), needsE],
+  ['calling the answer directly', main(`return (await lookup('rho:x')).m();`), needsE],
+);
 for (const [what, src, message] of refused) {
   test(`refuses ${what}`, () => assert.throws(() => compileModule(src), message));
 }
@@ -36,6 +48,13 @@ test('a method that only reads its state peeks; one that writes takes and puts b
   const rho = compileModule(exo('get() { return this.state.n; }, set(x) { this.state.n = x; }'));
   assert.match(rho, /@"get", ret_\d+\) = \{\s+for \(@st_\d+ <<- state_\d+\)/);
   assert.match(rho, /@"set", @x, ret_\d+\) = \{\s+for \(@st_\d+ <- state_\d+\)/);
+});
+
+test('E, data methods and calls on our own objects are fine', () => {
+  compileModule(exo('m(x) { E(x).go(); const y = [1]; return x.length + y.length; }').replace('import { M }', "import { E } from '@endo/far'; import { M }"));
+  compileModule(`${head}import { E } from '@endo/far';
+    const ledger = zone.mapStore('ledger');
+    const make = zone.exoClass('X', undefined, () => ({ n: 0 }), { m(x) { return ledger.get(x) + this.self.k(); }, k() { return 1; } });`);
 });
 
 test('needs await for a promise', () => {

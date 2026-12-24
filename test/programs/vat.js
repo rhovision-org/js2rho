@@ -70,12 +70,12 @@ export default async function main() {
 
   // of two calls at once that can't both succeed, one does
   const once = async (f) => (await attempt(f)) === 'ok';
-  const spend = async () => { await alice.deposit(payment); return 'ok'; };
+  const spend = async () => { await E(alice).deposit(payment); return 'ok'; };
   const [s1, s2] = await Promise.all([once(spend), once(spend)]);
-  const take = async () => { await alice.withdraw(60); return 'ok'; };
+  const take = async () => { await E(alice).withdraw(60); return 'ok'; };
   const [t1, t2] = await Promise.all([once(take), once(take)]);
-  const facet = await bob.getDepositFacet();
-  await facet.receive(await alice.withdraw(15));
+  const facet = await E(bob).getDepositFacet();
+  await E(facet).receive(await E(alice).withdraw(15));
 
   // each call adds and reads in one step, so no two get the same answer
   const c = makeCounter();
@@ -90,8 +90,8 @@ export default async function main() {
   return {
     oneSpend: s1 !== s2,
     oneTake: t1 !== t2,
-    balances: [await alice.getBalance(), await bob.getBalance()],
-    refused: [await attempt(() => alice.withdraw(-1)), await attempt(() => alice.deposit(3))],
+    balances: [await E(alice).getBalance(), await E(bob).getBalance()],
+    refused: [await attempt(() => E(alice).withdraw(-1)), await attempt(() => E(alice).deposit(3))],
     counts: a + b + d + e,
     store: [await view.get('k'), await store.entries(), await store.values(),
       await attempt(() => store.init('k', 1)), await attempt(() => store.get('z'))],
