@@ -1,4 +1,4 @@
-new stderr(`rho:io:stderr`), js2rho_vat, js2rho_turn, js2rho_next, js2rho_settle, js2rho_promise, js2rho_ours in {
+new stderr(`rho:io:stderr`), js2rho_vat, js2rho_turn, js2rho_next, js2rho_settle, js2rho_promise, js2rho_answer, js2rho_remote, js2rho_ours, js2rhoThrow in {
 new loop in {
   contract loop(_) = {
     for (@go <- js2rho_next) { for (_ <- js2rho_turn) { @go!(Nil) | loop!(Nil) } }
@@ -17,52 +17,71 @@ contract js2rho_settle(@v, ret) = {
 contract js2rho_promise(r, p) = {
   for (@v <- r) { contract p(ret) = { js2rho_settle!(v, *ret) } }
 }
+|
+contract js2rho_remote(r, p) = {
+  for (@v <- r) {
+    match v {
+      {"js2rho:throw": e} => { contract p(ret) = { ret!((*js2rhoThrow, e)) } }
+      _ => { contract p(ret) = { js2rho_settle!(v, *ret) } }
+    }
+  }
+}
+|
+contract js2rho_answer(@v, ret) = {
+  new r in {
+    js2rho_settle!(v, *r) |
+    for (@x <- r) {
+      match x {
+        (=*js2rhoThrow, e) => { ret!({"js2rho:throw": e}) }
+        _ => { ret!(x) }
+      }
+    }
+  }
+}
   |
   js2rho_ours!({})
   |
-  new Notary, makeOrderForm, WidgetInspectionService, getOrderFormFromBob in {
-    contract @{[*js2rho_vat, *Notary]}(@"make", ret_1) = {
-      new nonObject, unvouchedException, inspector, notary in {
-        for (@ours_83 <- js2rho_ours) {
-          js2rho_ours!(ours_83.union({*inspector: Set(["vouch", 1]), *notary: Set(["startVouch", 1], ["getInspector", 0])}))
-          |
-          contract @{[*js2rho_vat, *unvouchedException]}(@obj, ret_2) = {
-            // throw
-            ret_2!({"js2rho:throw": ("Object not vouchable: ${0}" %% {"0": obj})})
-          }
-          |
-          new vouchableObjectCell_5 in {
-            vouchableObjectCell_5!(*nonObject)
-            |
-            contract @{[*js2rho_vat, *inspector]}(@"vouch", @obj, ret_6) = {
-              for (@vouchableObject_7 <- vouchableObjectCell_5) {
-                vouchableObjectCell_5!(*nonObject)
-                |
-                new caught_8 in {
-                  for (@ours_10 <<- js2rho_ours) {
-                    if (ours_10.getOrElse(obj, Set()).contains(["startVouch", 0])) {
-                      new r_11 in {
+  new r_44, r_73, r_76, r_80 in {
+    new makeOrderForm, getOrderFormFromBob, Notary, WidgetInspectionService in {
+      contract @{[*js2rho_vat, *Notary]}(@"make", ret_1) = {
+        new vouchableObjectCell_5 in {
+          new unvouchedException, nonObject, inspector, notary in {
+            for (@ours_83 <- js2rho_ours) {
+              js2rho_ours!(ours_83.union({*inspector: Set(["vouch", 1]), *notary: Set(["startVouch", 1], ["getInspector", 0])}))
+              |
+              contract @{[*js2rho_vat, *unvouchedException]}(@obj, ret_2) = {
+                // throw
+                ret_2!((*js2rhoThrow, ("Object not vouchable: ${0}" %% {"0": obj})))
+              }
+              |
+              vouchableObjectCell_5!(*nonObject)
+              |
+              contract @{[*js2rho_vat, *inspector]}(@"vouch", @obj, ret_6) = {
+                new caught_8, r_11, r_15, r_20 in {
+                  for (@vouchableObject_7 <- vouchableObjectCell_5) {
+                    vouchableObjectCell_5!(*nonObject)
+                    |
+                    for (@ours_10 <<- js2rho_ours) {
+                      if (ours_10.getOrElse(obj, Set()).contains(["startVouch", 0])) {
                         @{[*js2rho_vat, obj]}!("startVouch", *r_11)
                         |
                         for (@v_12 <- r_11) {
                           match v_12 {
-                            {"js2rho:throw": err_13} => {
+                            (=*js2rhoThrow, err_13) => {
                               caught_8!(err_13)
                             }
                             _ => {
                               for (@v_14 <<- vouchableObjectCell_5) {
                                 if ((v_14 == *nonObject)) {
-                                  new r_15 in {
-                                    @{[*js2rho_vat, *unvouchedException]}!(obj, *r_15)
-                                    |
-                                    for (@v_16 <- r_15) {
-                                      match v_16 {
-                                        {"js2rho:throw": err_17} => {
-                                          caught_8!(err_17)
-                                        }
-                                        _ => {
-                                          ret_6!(v_16)
-                                        }
+                                  @{[*js2rho_vat, *unvouchedException]}!(obj, *r_15)
+                                  |
+                                  for (@v_16 <- r_15) {
+                                    match v_16 {
+                                      (=*js2rhoThrow, err_17) => {
+                                        caught_8!(err_17)
+                                      }
+                                      _ => {
+                                        ret_6!(v_16)
                                       }
                                     }
                                   }
@@ -79,21 +98,19 @@ contract js2rho_promise(r, p) = {
                             }
                           }
                         }
+                      } else {
+                        // no such call
+                        caught_8!({"name": "TypeError", "message": "obj.startVouch is not a function of this vat that takes 0 arguments; for a remote object, use E"})
                       }
-                    } else {
-                      // no such call
-                      caught_8!({"name": "TypeError", "message": "obj.startVouch is not a function of this vat that takes 0 arguments; for a remote object, use E"})
                     }
-                  }
-                  |
-                  for (@err_9 <- caught_8) {
-                    new r_20 in {
+                    |
+                    for (@err_9 <- caught_8) {
                       @{[*js2rho_vat, *unvouchedException]}!(obj, *r_20)
                       |
                       for (@v_21 <- r_20) {
                         match v_21 {
-                          {"js2rho:throw": err_22} => {
-                            ret_6!({"js2rho:throw": err_22})
+                          (=*js2rhoThrow, err_22) => {
+                            ret_6!((*js2rhoThrow, err_22))
                           }
                           _ => {
                             ret_6!(v_21)
@@ -104,104 +121,94 @@ contract js2rho_promise(r, p) = {
                   }
                 }
               }
-            }
-            |
-            contract inspector(@"vouch", @a_23, ret_24) = {
-              new go_27 in {
-                js2rho_next!(*go_27)
-                |
-                for (_ <- go_27) {
-                  new r_25 in {
+              |
+              contract inspector(@"vouch", @a_23, ret_24) = {
+                new go_27, r_25 in {
+                  js2rho_next!(*go_27)
+                  |
+                  for (_ <- go_27) {
                     @{[*js2rho_vat, *inspector]}!("vouch", a_23, *r_25)
                     |
                     for (@v_26 <- r_25) {
                       js2rho_turn!(Nil)
                       |
-                      js2rho_settle!(v_26, *ret_24)
+                      js2rho_answer!(v_26, *ret_24)
                     }
                   }
                 }
               }
-            }
-            |
-            contract @{[*js2rho_vat, *notary]}(@"startVouch", @obj, ret_28) = {
-              for (@vouchableObject_29 <- vouchableObjectCell_5) {
-                vouchableObjectCell_5!(obj)
-                |
-                ret_28!(Nil)
+              |
+              contract @{[*js2rho_vat, *notary]}(@"startVouch", @obj, ret_28) = {
+                for (@vouchableObject_29 <- vouchableObjectCell_5) {
+                  vouchableObjectCell_5!(obj)
+                  |
+                  ret_28!(Nil)
+                }
               }
-            }
-            |
-            contract notary(@"startVouch", @a_30, ret_31) = {
-              new go_34 in {
-                js2rho_next!(*go_34)
-                |
-                for (_ <- go_34) {
-                  new r_32 in {
+              |
+              contract notary(@"startVouch", @a_30, ret_31) = {
+                new go_34, r_32 in {
+                  js2rho_next!(*go_34)
+                  |
+                  for (_ <- go_34) {
                     @{[*js2rho_vat, *notary]}!("startVouch", a_30, *r_32)
                     |
                     for (@v_33 <- r_32) {
                       js2rho_turn!(Nil)
                       |
-                      js2rho_settle!(v_33, *ret_31)
+                      js2rho_answer!(v_33, *ret_31)
                     }
                   }
                 }
               }
-            }
-            |
-            contract @{[*js2rho_vat, *notary]}(@"getInspector", ret_35) = {
-              ret_35!(*inspector)
-            }
-            |
-            contract notary(@"getInspector", ret_36) = {
-              new go_39 in {
-                js2rho_next!(*go_39)
-                |
-                for (_ <- go_39) {
-                  new r_37 in {
+              |
+              contract @{[*js2rho_vat, *notary]}(@"getInspector", ret_35) = {
+                ret_35!(*inspector)
+              }
+              |
+              contract notary(@"getInspector", ret_36) = {
+                new go_39, r_37 in {
+                  js2rho_next!(*go_39)
+                  |
+                  for (_ <- go_39) {
                     @{[*js2rho_vat, *notary]}!("getInspector", *r_37)
                     |
                     for (@v_38 <- r_37) {
                       js2rho_turn!(Nil)
                       |
-                      js2rho_settle!(v_38, *ret_36)
+                      js2rho_answer!(v_38, *ret_36)
                     }
                   }
                 }
               }
+              |
+              ret_1!(*notary)
             }
-            |
-            ret_1!(*notary)
           }
         }
       }
-    }
-    |
-    contract Notary(@"make", ret_40) = {
-      new go_43 in {
-        js2rho_next!(*go_43)
-        |
-        for (_ <- go_43) {
-          new r_41 in {
+      |
+      contract Notary(@"make", ret_40) = {
+        new go_43, r_41 in {
+          js2rho_next!(*go_43)
+          |
+          for (_ <- go_43) {
             @{[*js2rho_vat, *Notary]}!("make", *r_41)
             |
             for (@v_42 <- r_41) {
               js2rho_turn!(Nil)
               |
-              js2rho_settle!(v_42, *ret_40)
+              js2rho_answer!(v_42, *ret_40)
             }
           }
         }
       }
-    }
-    |
-    new r_44 in {
+      |
       @{[*js2rho_vat, *Notary]}!("make", *r_44)
       |
       for (@v_45 <- r_44) {
         match v_45 {
-          {"js2rho:throw": err_46} => {
+          (=*js2rhoThrow, err_46) => {
             stderr!(["uncaught", err_46])
             |
             js2rho_turn!(Nil)
@@ -213,42 +220,40 @@ contract js2rho_promise(r, p) = {
                   js2rho_ours!(ours_84.union({*orderForm: Set(["startVouch", 0])}))
                   |
                   contract @{[*js2rho_vat, *orderForm]}(@"startVouch", ret_48) = {
-                    for (@ours_49 <<- js2rho_ours) {
-                      if (ours_49.getOrElse(v_45, Set()).contains(["startVouch", 1])) {
-                        new r_50 in {
+                    new r_50 in {
+                      for (@ours_49 <<- js2rho_ours) {
+                        if (ours_49.getOrElse(v_45, Set()).contains(["startVouch", 1])) {
                           @{[*js2rho_vat, v_45]}!("startVouch", *orderForm, *r_50)
                           |
                           for (@v_51 <- r_50) {
                             match v_51 {
-                              {"js2rho:throw": err_52} => {
-                                ret_48!({"js2rho:throw": err_52})
+                              (=*js2rhoThrow, err_52) => {
+                                ret_48!((*js2rhoThrow, err_52))
                               }
                               _ => {
                                 ret_48!(Nil)
                               }
                             }
                           }
+                        } else {
+                          // no such call
+                          ret_48!((*js2rhoThrow, {"name": "TypeError", "message": "widgetNotary.startVouch is not a function of this vat that takes 1 argument; for a remote object, use E"}))
                         }
-                      } else {
-                        // no such call
-                        ret_48!({"js2rho:throw": {"name": "TypeError", "message": "widgetNotary.startVouch is not a function of this vat that takes 1 argument; for a remote object, use E"}})
                       }
                     }
                   }
                   |
                   contract orderForm(@"startVouch", ret_53) = {
-                    new go_56 in {
+                    new go_56, r_54 in {
                       js2rho_next!(*go_56)
                       |
                       for (_ <- go_56) {
-                        new r_54 in {
-                          @{[*js2rho_vat, *orderForm]}!("startVouch", *r_54)
+                        @{[*js2rho_vat, *orderForm]}!("startVouch", *r_54)
+                        |
+                        for (@v_55 <- r_54) {
+                          js2rho_turn!(Nil)
                           |
-                          for (@v_55 <- r_54) {
-                            js2rho_turn!(Nil)
-                            |
-                            js2rho_settle!(v_55, *ret_53)
-                          }
+                          js2rho_answer!(v_55, *ret_53)
                         }
                       }
                     }
@@ -260,42 +265,40 @@ contract js2rho_promise(r, p) = {
             }
             |
             contract @{[*js2rho_vat, *WidgetInspectionService]}(@"getInspector", ret_59) = {
-              for (@ours_60 <<- js2rho_ours) {
-                if (ours_60.getOrElse(v_45, Set()).contains(["getInspector", 0])) {
-                  new r_61 in {
+              new r_61 in {
+                for (@ours_60 <<- js2rho_ours) {
+                  if (ours_60.getOrElse(v_45, Set()).contains(["getInspector", 0])) {
                     @{[*js2rho_vat, v_45]}!("getInspector", *r_61)
                     |
                     for (@v_62 <- r_61) {
                       match v_62 {
-                        {"js2rho:throw": err_63} => {
-                          ret_59!({"js2rho:throw": err_63})
+                        (=*js2rhoThrow, err_63) => {
+                          ret_59!((*js2rhoThrow, err_63))
                         }
                         _ => {
                           ret_59!(v_62)
                         }
                       }
                     }
+                  } else {
+                    // no such call
+                    ret_59!((*js2rhoThrow, {"name": "TypeError", "message": "widgetNotary.getInspector is not a function of this vat that takes 0 arguments; for a remote object, use E"}))
                   }
-                } else {
-                  // no such call
-                  ret_59!({"js2rho:throw": {"name": "TypeError", "message": "widgetNotary.getInspector is not a function of this vat that takes 0 arguments; for a remote object, use E"}})
                 }
               }
             }
             |
             contract WidgetInspectionService(@"getInspector", ret_64) = {
-              new go_67 in {
+              new go_67, r_65 in {
                 js2rho_next!(*go_67)
                 |
                 for (_ <- go_67) {
-                  new r_65 in {
-                    @{[*js2rho_vat, *WidgetInspectionService]}!("getInspector", *r_65)
+                  @{[*js2rho_vat, *WidgetInspectionService]}!("getInspector", *r_65)
+                  |
+                  for (@v_66 <- r_65) {
+                    js2rho_turn!(Nil)
                     |
-                    for (@v_66 <- r_65) {
-                      js2rho_turn!(Nil)
-                      |
-                      js2rho_settle!(v_66, *ret_64)
-                    }
+                    js2rho_answer!(v_66, *ret_64)
                   }
                 }
               }
@@ -307,8 +310,8 @@ contract js2rho_promise(r, p) = {
                 |
                 for (@v_70 <- r_69) {
                   match v_70 {
-                    {"js2rho:throw": err_71} => {
-                      ret_68!({"js2rho:throw": err_71})
+                    (=*js2rhoThrow, err_71) => {
+                      ret_68!((*js2rhoThrow, err_71))
                     }
                     _ => {
                       ret_68!(v_70)
@@ -318,53 +321,47 @@ contract js2rho_promise(r, p) = {
               }
             }
             |
-            new r_73 in {
-              @{[*js2rho_vat, *getOrderFormFromBob]}!(*r_73)
-              |
-              for (@v_74 <- r_73) {
-                match v_74 {
-                  {"js2rho:throw": err_75} => {
-                    stderr!(["uncaught", err_75])
-                    |
-                    js2rho_turn!(Nil)
-                  }
-                  _ => {
-                    new r_76 in {
-                      @{[*js2rho_vat, *WidgetInspectionService]}!("getInspector", *r_76)
-                      |
-                      for (@v_77 <- r_76) {
-                        match v_77 {
-                          {"js2rho:throw": err_78} => {
-                            stderr!(["uncaught", err_78])
+            @{[*js2rho_vat, *getOrderFormFromBob]}!(*r_73)
+            |
+            for (@v_74 <- r_73) {
+              match v_74 {
+                (=*js2rhoThrow, err_75) => {
+                  stderr!(["uncaught", err_75])
+                  |
+                  js2rho_turn!(Nil)
+                }
+                _ => {
+                  @{[*js2rho_vat, *WidgetInspectionService]}!("getInspector", *r_76)
+                  |
+                  for (@v_77 <- r_76) {
+                    match v_77 {
+                      (=*js2rhoThrow, err_78) => {
+                        stderr!(["uncaught", err_78])
+                        |
+                        js2rho_turn!(Nil)
+                      }
+                      _ => {
+                        for (@ours_79 <<- js2rho_ours) {
+                          if (ours_79.getOrElse(v_77, Set()).contains(["vouch", 1])) {
+                            @{[*js2rho_vat, v_77]}!("vouch", v_74, *r_80)
                             |
-                            js2rho_turn!(Nil)
-                          }
-                          _ => {
-                            for (@ours_79 <<- js2rho_ours) {
-                              if (ours_79.getOrElse(v_77, Set()).contains(["vouch", 1])) {
-                                new r_80 in {
-                                  @{[*js2rho_vat, v_77]}!("vouch", v_74, *r_80)
+                            for (@v_81 <- r_80) {
+                              match v_81 {
+                                (=*js2rhoThrow, err_82) => {
+                                  stderr!(["uncaught", err_82])
                                   |
-                                  for (@v_81 <- r_80) {
-                                    match v_81 {
-                                      {"js2rho:throw": err_82} => {
-                                        stderr!(["uncaught", err_82])
-                                        |
-                                        js2rho_turn!(Nil)
-                                      }
-                                      _ => {
-                                        js2rho_turn!(Nil)
-                                      }
-                                    }
-                                  }
+                                  js2rho_turn!(Nil)
                                 }
-                              } else {
-                                // no such call
-                                stderr!(["uncaught", {"name": "TypeError", "message": "inspector.vouch is not a function of this vat that takes 1 argument; for a remote object, use E"}])
-                                |
-                                js2rho_turn!(Nil)
+                                _ => {
+                                  js2rho_turn!(Nil)
+                                }
                               }
                             }
+                          } else {
+                            // no such call
+                            stderr!(["uncaught", {"name": "TypeError", "message": "inspector.vouch is not a function of this vat that takes 1 argument; for a remote object, use E"}])
+                            |
+                            js2rho_turn!(Nil)
                           }
                         }
                       }

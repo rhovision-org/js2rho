@@ -1,0 +1,1 @@
+deployId: {"finds" : ["found 7", 2], "forged" : "forged", "gets" : ["field k", "in the store"], "maps" : [[2, 3], [["a", 0]], [0]], "nested" : [3, 3], "notCallable" : ["TypeError", "TypeError", "TypeError"], "report" : [3, [1, 2]], "total" : 3, "trace" : "a1 b1 a2 bend ", "truth" : [true, "yes", "b", "c", false, 2], "walks" : ["a done", "b ended"]}

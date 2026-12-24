@@ -1,0 +1,10 @@
+// Exercises jessie-lib/passStyle.rho; test/jessie-lib-rho.test.js puts the two in parallel.
+new n, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10 in {
+  passStyleOf!(5, *r1) | passStyleOf!(9223372036854775807 + 1, *r2) | passStyleOf!("s", *r3) |
+  passStyleOf!(true, *r4) | passStyleOf!(Nil, *r5) | passStyleOf!("ab".hexToBytes(), *r6) |
+  passStyleOf!([1], *r7) | passStyleOf!({"k": 1}, *r8) | passStyleOf!(*n, *r9) |
+  passStyleOf!(bundle+{*n}, *r10) |
+  for (@a <- r1 & @b <- r2 & @c <- r3 & @d <- r4 & @e <- r5 & @f <- r6 & @g <- r7 & @h <- r8 & @i <- r9 & @j <- r10) {
+    stdout!([a, b, c, d, e, f, g, h, i, j])
+  }
+}
