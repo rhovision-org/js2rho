@@ -1,175 +1,234 @@
-new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`) in {
-  new StakingPool in {
-    new r_1, r_2 in {
-      new r_5 in {
-        registryLookup!("rho:rchain:authKey", *r_5)
-        |
-        for (@v_6 <- r_5) {
-          match v_6 {
-            {"js2rho:throw": err_7} => {
-              stderr!(["uncaught", err_7])
-              |
-              deployId!({"js2rho:throw": err_7})
-            }
-            _ => {
-              r_1!(v_6)
-            }
-          }
-        }
-      }
+new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInsert(`rho:registry:insertArbitrary`), registryLookup(`rho:registry:lookup`), stderr(`rho:io:stderr`), stdout(`rho:io:stdout`), deployId(`rho:rchain:deployId`), js2rho_vat, js2rho_turn, js2rho_next, js2rho_settle, js2rho_promise, rest_73, rest_74, rest_75 in {
+new loop in {
+  contract loop(_) = {
+    for (@go <- js2rho_next) { for (_ <- js2rho_turn) { @go!(Nil) | loop!(Nil) } }
+  }
+  |
+  loop!(Nil)
+}
+|
+contract js2rho_settle(@v, ret) = {
+  match v {
+    {"js2rho:promise": p} => { @p!(*ret) }
+    _ => { ret!(v) }
+  }
+}
+|
+contract js2rho_promise(r, p) = {
+  for (@v <- r) { contract p(ret) = { js2rho_settle!(v, *ret) } }
+}
+  |
+  contract rest_74(outcome_43, p_42, @targetAddr, @amount, @sealedOrder, @unsealer, ret_41, self, __return, @e_39, @e_32) = {
+    js2rho_promise!(*outcome_43, *p_42)
+    |
+    stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
+    |
+    new r_44 in {
+      @unsealer!(sealedOrder, *r_44)
       |
-      new r_8 in {
-        registryLookup!("rho:rchain:revVault", *r_8)
-        |
-        for (@v_9 <- r_8) {
-          match v_9 {
-            {"js2rho:throw": err_10} => {
-              stderr!(["uncaught", err_10])
-              |
-              deployId!({"js2rho:throw": err_10})
-            }
-            _ => {
-              r_2!(v_9)
-            }
-          }
-        }
-      }
+      ret_41!({"js2rho:promise": *p_42})
       |
-      for (@v_3 <- r_1; @v_4 <- r_2) {
-        match ([v_3, v_4]) {
-          [e_11, e_12] => {
-            match (e_11) {
-              (e_13, e_14) => {
-                match (e_12) {
-                  (e_15, e_16) => {
-                    contract StakingPool(@"create", @unsealer, ret_17) = {
-                      new unf in {
-                        new r_18, r_19 in {
-                          new r_22 in {
-                            RevAddress!("fromUnforgeable", *unf, *r_22)
+      for (@v_45 <- r_44) {
+        new go_46 in {
+          js2rho_next!(*go_46)
+          |
+          for (_ <- go_46) {
+            match v_45 {
+              {"js2rho:throw": err_47} => {
+                outcome_43!({"js2rho:throw": err_47})
+                |
+                js2rho_turn!(Nil)
+              }
+              _ => {
+                match (v_45) {
+                  (e_48, e_49) => {
+                    stdout!({"ok": e_48, "order": e_49})
+                    |
+                    new j_50 in {
+                      match ((e_48 && (e_49 == (bundle+{*self}, targetAddr, amount, *__return)))) {
+                        true => {
+                          new r_51 in {
+                            @e_39!("transfer", targetAddr, amount, e_32, *r_51)
                             |
-                            for (@v_23 <- r_22) {
-                              match v_23 {
-                                {"js2rho:throw": err_24} => {
-                                  ret_17!({"js2rho:throw": err_24})
-                                }
-                                _ => {
-                                  r_18!(v_23)
-                                }
-                              }
-                            }
-                          }
-                          |
-                          new r_25 in {
-                            @e_16!("unforgeableAuthKey", *unf, *r_25)
+                            js2rho_turn!(Nil)
                             |
-                            for (@v_26 <- r_25) {
-                              match v_26 {
-                                {"js2rho:throw": err_27} => {
-                                  ret_17!({"js2rho:throw": err_27})
-                                }
-                                _ => {
-                                  r_19!(v_26)
-                                }
-                              }
-                            }
-                          }
-                          |
-                          for (@v_20 <- r_18; @v_21 <- r_19) {
-                            match ([v_20, v_21]) {
-                              [e_28, e_29] => {
-                                stdout!({"new staking pool rev addr": e_29, "authKey": e_28})
+                            for (@v_52 <- r_51) {
+                              new go_53 in {
+                                js2rho_next!(*go_53)
                                 |
-                                new r_30 in {
-                                  @e_16!("findOrCreate", e_29, *r_30)
-                                  |
-                                  for (@v_31 <- r_30) {
-                                    match v_31 {
-                                      {"js2rho:throw": err_32} => {
-                                        ret_17!({"js2rho:throw": err_32})
+                                for (_ <- go_53) {
+                                  match v_52 {
+                                    {"js2rho:throw": err_54} => {
+                                      outcome_43!({"js2rho:throw": err_54})
+                                      |
+                                      js2rho_turn!(Nil)
+                                    }
+                                    _ => {
+                                      match (v_52) {
+                                        (e_55, e_56) => {
+                                          stdout!({"transfer success": e_55, "msg": e_56})
+                                          |
+                                          match (e_55) {
+                                            true => {
+                                              outcome_43!((true, Nil))
+                                              |
+                                              js2rho_turn!(Nil)
+                                            }
+                                            false => {
+                                              outcome_43!((false, e_56))
+                                              |
+                                              js2rho_turn!(Nil)
+                                            }
+                                            _ => {
+                                              j_50!(Nil)
+                                            }
+                                          }
+                                        }
                                       }
-                                      _ => {
-                                        match (v_31) {
-                                          (e_33, e_34) => {
-                                            match (e_33) {
-                                              true => {
-                                                new self in {
-                                                  stdout!({"vault": e_34})
-                                                  |
-                                                  contract self(@"redeem", @targetAddr, @amount, @sealedOrder, __return) = {
-                                                    stdout!({"redeem target": targetAddr, "amount": amount, "sealedOrder": sealedOrder})
-                                                    |
-                                                    new r_35 in {
-                                                      @unsealer!(sealedOrder, *r_35)
-                                                      |
-                                                      for (@v_36 <- r_35) {
-                                                        match v_36 {
-                                                          {"js2rho:throw": err_37} => {
-                                                            __return!({"js2rho:throw": err_37})
-                                                          }
-                                                          _ => {
-                                                            match (v_36) {
-                                                              (e_38, e_39) => {
-                                                                stdout!({"ok": e_38, "order": e_39})
-                                                                |
-                                                                match ((e_38 and (e_39 == (bundle+{*self}, targetAddr, amount, *__return)))) {
-                                                                  true => {
-                                                                    new r_40 in {
-                                                                      @e_34!("transfer", targetAddr, amount, e_28, *r_40)
-                                                                      |
-                                                                      for (@v_41 <- r_40) {
-                                                                        match v_41 {
-                                                                          {"js2rho:throw": err_42} => {
-                                                                            __return!({"js2rho:throw": err_42})
-                                                                          }
-                                                                          _ => {
-                                                                            match (v_41) {
-                                                                              (e_43, e_44) => {
-                                                                                stdout!({"transfer success": e_43, "msg": e_44})
-                                                                                |
-                                                                                match (e_43) {
-                                                                                  true => {
-                                                                                    __return!((true, Nil))
-                                                                                  }
-                                                                                  false => {
-                                                                                    __return!((false, e_44))
-                                                                                  }
-                                                                                  _ => {
-                                                                                    __return!(Nil)
-                                                                                  }
-                                                                                }
-                                                                              }
-                                                                            }
-                                                                          }
-                                                                        }
-                                                                      }
-                                                                    }
-                                                                  }
-                                                                  false => {
-                                                                    __return!((false, "sealed order does not match"))
-                                                                  }
-                                                                  _ => {
-                                                                    __return!(Nil)
-                                                                  }
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      }
-                                                    }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                        false => {
+                          outcome_43!((false, "sealed order does not match"))
+                          |
+                          js2rho_turn!(Nil)
+                        }
+                        _ => {
+                          j_50!(Nil)
+                        }
+                      }
+                      |
+                      for (_ <- j_50) {
+                        outcome_43!(Nil)
+                        |
+                        js2rho_turn!(Nil)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  |
+  contract rest_75(go_63, self, @a_57, @a_58, @a_59, ret_60) = {
+    js2rho_next!(*go_63)
+    |
+    for (_ <- go_63) {
+      new r_61 in {
+        @{[*js2rho_vat, *self]}!("redeem", a_57, a_58, a_59, *ret_60, *r_61)
+        |
+        for (@v_62 <- r_61) {
+          js2rho_turn!(Nil)
+          |
+          js2rho_settle!(v_62, *ret_60)
+        }
+      }
+    }
+  }
+  |
+  contract rest_73(@e_17, unf, r_24, p_23, p_21, ret_18, p_19, outcome_20, @unsealer) = {
+    @e_17!("unforgeableAuthKey", *unf, *r_24)
+    |
+    js2rho_promise!(*r_24, *p_23)
+    |
+    new r_25, r_26 in {
+      js2rho_settle!({"js2rho:promise": *p_21}, *r_25)
+      |
+      js2rho_settle!({"js2rho:promise": *p_23}, *r_26)
+      |
+      ret_18!({"js2rho:promise": *p_19})
+      |
+      for (@v_27 <- r_25; @v_28 <- r_26) {
+        new go_29 in {
+          js2rho_next!(*go_29)
+          |
+          for (_ <- go_29) {
+            match v_27 {
+              {"js2rho:throw": err_30} => {
+                outcome_20!({"js2rho:throw": err_30})
+                |
+                js2rho_turn!(Nil)
+              }
+              _ => {
+                match v_28 {
+                  {"js2rho:throw": err_31} => {
+                    outcome_20!({"js2rho:throw": err_31})
+                    |
+                    js2rho_turn!(Nil)
+                  }
+                  _ => {
+                    match ([v_27, v_28]) {
+                      [e_32, e_33] => {
+                        stdout!({"new staking pool rev addr": e_33, "authKey": e_32})
+                        |
+                        new r_34 in {
+                          @e_17!("findOrCreate", e_33, *r_34)
+                          |
+                          js2rho_turn!(Nil)
+                          |
+                          for (@v_35 <- r_34) {
+                            new go_36 in {
+                              js2rho_next!(*go_36)
+                              |
+                              for (_ <- go_36) {
+                                match v_35 {
+                                  {"js2rho:throw": err_37} => {
+                                    outcome_20!({"js2rho:throw": err_37})
+                                    |
+                                    js2rho_turn!(Nil)
+                                  }
+                                  _ => {
+                                    match (v_35) {
+                                      (e_38, e_39) => {
+                                        new j_40 in {
+                                          match (e_38) {
+                                            true => {
+                                              new self in {
+                                                stdout!({"vault": e_39})
+                                                |
+                                                contract @{[*js2rho_vat, *self]}(@"redeem", @targetAddr, @amount, @sealedOrder, __return, ret_41) = {
+                                                  new outcome_43, p_42 in {
+                                                    rest_74!(*outcome_43, *p_42, targetAddr, amount, sealedOrder, unsealer, *ret_41, *self, *__return, e_39, e_32)
                                                   }
-                                                  |
-                                                  ret_17!(bundle+{*self})
                                                 }
-                                              }
-                                              false => {
-                                                ret_17!(Nil)
-                                              }
-                                              _ => {
-                                                ret_17!(Nil)
+                                                |
+                                                contract @{[*js2rho_vat, *self]}(@"redeem", @a_57, @a_58, @a_59, ret_60) = {
+                                                  @{[*js2rho_vat, *self]}!("redeem", a_57, a_58, a_59, *ret_60, *ret_60)
+                                                }
+                                                |
+                                                contract self(@"redeem", @a_57, @a_58, @a_59, ret_60) = {
+                                                  new go_63 in {
+                                                    rest_75!(*go_63, *self, a_57, a_58, a_59, *ret_60)
+                                                  }
+                                                }
+                                                |
+                                                outcome_20!(bundle+{*self})
+                                                |
+                                                js2rho_turn!(Nil)
                                               }
                                             }
+                                            false => {
+                                              outcome_20!(Nil)
+                                              |
+                                              js2rho_turn!(Nil)
+                                            }
+                                            _ => {
+                                              j_40!(Nil)
+                                            }
+                                          }
+                                          |
+                                          for (_ <- j_40) {
+                                            outcome_20!(Nil)
+                                            |
+                                            js2rho_turn!(Nil)
                                           }
                                         }
                                       }
@@ -182,21 +241,133 @@ new deployResult(`rho:rchain:deployId`), RevAddress(`rho:rev:address`), regInser
                         }
                       }
                     }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  |
+  new StakingPool in {
+    new r_2, p_1 in {
+      registryLookup!("rho:rchain:authKey", *r_2)
+      |
+      js2rho_promise!(*r_2, *p_1)
+      |
+      new r_4, p_3 in {
+        registryLookup!("rho:rchain:revVault", *r_4)
+        |
+        js2rho_promise!(*r_4, *p_3)
+        |
+        new r_5, r_6 in {
+          js2rho_settle!({"js2rho:promise": *p_1}, *r_5)
+          |
+          js2rho_settle!({"js2rho:promise": *p_3}, *r_6)
+          |
+          js2rho_turn!(Nil)
+          |
+          for (@v_7 <- r_5; @v_8 <- r_6) {
+            new go_9 in {
+              js2rho_next!(*go_9)
+              |
+              for (_ <- go_9) {
+                match v_7 {
+                  {"js2rho:throw": err_10} => {
+                    stderr!(["uncaught", err_10])
                     |
-                    new r_45 in {
-                      regInsert!(bundle+{*StakingPool}, *r_45)
-                      |
-                      for (@v_46 <- r_45) {
-                        match v_46 {
-                          {"js2rho:throw": err_47} => {
-                            stderr!(["uncaught", err_47])
-                            |
-                            deployId!({"js2rho:throw": err_47})
-                          }
-                          _ => {
-                            stdout!({"StakingPool uri": v_46})
-                            |
-                            deployResult!(v_46)
+                    deployId!({"js2rho:throw": err_10})
+                    |
+                    js2rho_turn!(Nil)
+                  }
+                  _ => {
+                    match v_8 {
+                      {"js2rho:throw": err_11} => {
+                        stderr!(["uncaught", err_11])
+                        |
+                        deployId!({"js2rho:throw": err_11})
+                        |
+                        js2rho_turn!(Nil)
+                      }
+                      _ => {
+                        match ([v_7, v_8]) {
+                          [e_12, e_13] => {
+                            match (e_12) {
+                              (e_14, e_15) => {
+                                match (e_13) {
+                                  (e_16, e_17) => {
+                                    contract @{[*js2rho_vat, *StakingPool]}(@"create", @unsealer, ret_18) = {
+                                      new outcome_20, p_19 in {
+                                        js2rho_promise!(*outcome_20, *p_19)
+                                        |
+                                        new unf in {
+                                          new r_22, p_21 in {
+                                            RevAddress!("fromUnforgeable", *unf, *r_22)
+                                            |
+                                            js2rho_promise!(*r_22, *p_21)
+                                            |
+                                            new r_24, p_23 in {
+                                              rest_73!(e_17, *unf, *r_24, *p_23, *p_21, *ret_18, *p_19, *outcome_20, unsealer)
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                    |
+                                    contract StakingPool(@"create", @a_64, ret_65) = {
+                                      new go_68 in {
+                                        js2rho_next!(*go_68)
+                                        |
+                                        for (_ <- go_68) {
+                                          new r_66 in {
+                                            @{[*js2rho_vat, *StakingPool]}!("create", a_64, *r_66)
+                                            |
+                                            for (@v_67 <- r_66) {
+                                              js2rho_turn!(Nil)
+                                              |
+                                              js2rho_settle!(v_67, *ret_65)
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                    |
+                                    new r_69 in {
+                                      regInsert!(bundle+{*StakingPool}, *r_69)
+                                      |
+                                      js2rho_turn!(Nil)
+                                      |
+                                      for (@v_70 <- r_69) {
+                                        new go_71 in {
+                                          js2rho_next!(*go_71)
+                                          |
+                                          for (_ <- go_71) {
+                                            match v_70 {
+                                              {"js2rho:throw": err_72} => {
+                                                stderr!(["uncaught", err_72])
+                                                |
+                                                deployId!({"js2rho:throw": err_72})
+                                                |
+                                                js2rho_turn!(Nil)
+                                              }
+                                              _ => {
+                                                stdout!({"StakingPool uri": v_70})
+                                                |
+                                                deployResult!(v_70)
+                                                |
+                                                js2rho_turn!(Nil)
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
                           }
                         }
                       }

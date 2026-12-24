@@ -1,0 +1,1 @@
+deployId: {"balances" : [25, 15], "counts" : 10, "oneSpend" : true, "oneTake" : true, "refused" : ["In "withdraw" method of (Purse): arg 0: must be nat", "In "deposit" method of (Purse): arg 0: must be remotable Payment"], "store" : [2, [["k", 2]], [2], "key already in s", "no such key in s"], "zones" : [true, false, true]}
