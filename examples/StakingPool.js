@@ -10,6 +10,7 @@
 import { bundlePlus, tuple, console } from '@rhovision-org/js2rho';
 import { harden } from '@agoric/harden';
 import { E } from '@agoric/eventual-send';
+import { Far } from '@endo/far';
 
 import deployResult from 'rho:rchain:deployId';
 import RevAddress from 'rho:rev:address';
@@ -35,7 +36,7 @@ async function main() {
 
     const StakingPool = harden({
         async create(unsealer) {
-            const unf = {};
+            const unf = Far('unf', {});
             const [revVaultAuthKey, revAddr] = await Promise.all([
                 E(RevAddress).fromUnforgeable(unf),
                 E(RevVault).unforgeableAuthKey(unf),

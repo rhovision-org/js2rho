@@ -9,12 +9,13 @@
   },
   "devDependencies": {
     "@types/estree": "0.0.38",
-    "@types/node": "^13.11.1",
-    "typescript": "^3.8.3"
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "update-golden": "UPDATE_GOLDEN=1 node --test test/*.test.js"
+    "update-golden": "UPDATE_GOLDEN=1 node --test test/*.test.js",
+    "typecheck": "tsc -p tsconfig.ertp.json"
   },
   "author": "Dan Connolly",
   "license": "MIT",

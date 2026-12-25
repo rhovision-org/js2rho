@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage: js2rho FILE.js > FILE.rho
-import fs from 'node:fs';
-import { js2rho } from '../lib/js2rho.js';
+// FILE.js and the modules it imports are linked into one Rholang program; see docs/subset.md.
+import { linkFile } from '../lib/link.js';
 
 const [fileName] = process.argv.slice(2);
 if (!fileName) {
@@ -9,8 +9,7 @@ if (!fileName) {
   process.exit(2);
 }
 try {
-  js2rho(fs.readFileSync(fileName, 'utf-8'), process.stdout);
-  process.stdout.write('\n');
+  process.stdout.write(linkFile(fileName));
 } catch (err) {
   console.error(`${fileName}: ${err.message}`);
   process.exitCode = 1;

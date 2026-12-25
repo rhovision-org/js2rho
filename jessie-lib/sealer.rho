@@ -1,0 +1,54 @@
+// makeSealerUnsealer in Rholang: what js2rho is to emit for jessie-lib/sealer.js.
+//
+// This is a process with three free names: `makeSealerUnsealer`, which it defines; `js2rhoThrow`,
+// the mark js2rho's program puts on a thrown value; and `js2rhoOwn`, which tells the vat that an
+// object is one of its own, and which calls it takes. A program binds them with `new` and puts this
+// text in parallel with the code that calls it.
+//
+// A box is the tuple (nonce, face, stamp), where stamp is bundle+{(*key, nonce, face)} and only
+// this pair's code holds `key`. Method calls go to `face`, the box's public object. isSealed
+// rebuilds the stamp from the tuple's nonce and face and compares it: Rholang compares names
+// structurally, so a stamp rebuilt later equals the original, and nobody without `key` can build
+// one. The check is total and synchronous; patterns can't look inside a bundle, so rebuilding is
+// the only way in. Each box keeps its contents on a channel of its own, @(*key, nonce), so
+// unseals of different boxes don't contend.
+contract makeSealerUnsealer(ret) = {
+  new key, sealer, unsealer, check in {
+    contract sealer(@"seal", @contents, @face, ret) = {
+      new nonce in {
+        @(*key, *nonce)!(contents) |
+        ret!((*nonce, face, bundle+{(*key, *nonce, face)}))
+      }
+    } |
+    // `stamp == bundle+{…}` would parse as `stamp == bundle + {…}`, so the rebuilt stamp goes
+    // through a channel before the comparison.
+    contract check(@box, ret) = {
+      match box {
+        (nonce, face, stamp) => {
+          new t in { t!(bundle+{(*key, nonce, face)}) | for (@rebuilt <- t) { ret!(stamp == rebuilt) } }
+        }
+        _ => { ret!(false) }
+      }
+    } |
+    contract unsealer(@"isSealed", @box, ret) = { check!(box, *ret) } |
+    contract unsealer(@"unseal", @box, ret) = {
+      new ok in {
+        check!(box, *ok) |
+        for (@sealed <- ok) {
+          if (sealed) {
+            match box { (nonce, _, _) => { for (@contents <<- @(*key, nonce)) { ret!(contents) } } }
+          } else {
+            ret!((*js2rhoThrow, "not a box from this sealer"))
+          }
+        }
+      }
+    } |
+    new done in {
+      js2rhoOwn!(bundle+{*sealer}, Set(["seal", 2]), *done) |
+      for (_ <- done) {
+        js2rhoOwn!(bundle+{*unsealer}, Set(["isSealed", 1], ["unseal", 1]), *done) |
+        for (_ <- done) { ret!({"sealer": bundle+{*sealer}, "unsealer": bundle+{*unsealer}}) }
+      }
+    }
+  }
+}
