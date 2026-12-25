@@ -178,6 +178,27 @@ test('a program too big for one deploy runs as several', () => {
   assert.equal(run('twice', ...parts, ...parts).split('\n').sort().join('\n'), `${expected}${expected}`.split('\n').sort().join('\n'));
 });
 
+test('installations of a program in several deploys stay apart, however their deploys mix', { skip: !RHOCHECK }, () => {
+  const image = newImage();
+  readSource(image, `Class { #name : 'Tally', #superclass : 'Object', #classVars : [ 'Count' ] }
+Tally class >> next [ Count := (Count ifNil: [ 0 ]) + 1. ^ Count ]`);
+  readSource(image, 'Tally next. Tally next. { Tally next. #(3 1 2) asSortedCollection asArray } printString');
+  const parts = compileImage(image).deploys(9000);
+  assert.ok(parts.length > 2);
+  const [first, second, ...rest] = parts;
+  const answer = 'deployId: "#(3 #(1 2 3))"\n'; // a shared Count would make it more than 3
+  const twice = answer + answer;
+  assert.equal(run('mixed', ...parts.flatMap((p) => [p, p])), twice);
+  assert.equal(run('interrupted', first, second, ...parts), answer);
+  assert.equal(run('retried', first, second, second, ...rest), answer);
+  assert.equal(run('retried-and-again', first, second, second, ...rest, ...parts), twice);
+  assert.equal(run('backwards', ...[...parts].reverse()), answer);
+  // rhocheck has one signer, so another one is played by another value for the deployer id
+  const others = parts.map((p) => p.replaceAll('*js2rhoKey', '"another signer"'));
+  assert.equal(run('wrong-signer', ...parts.slice(0, -1), ...others.slice(-1)), '');
+  assert.equal(run('wrong-signer-first', first, ...others.slice(1), second, ...rest), answer);
+});
+
 test('short names mean the same as the readable ones', { skip: !RHOCHECK }, () => {
   const image = newImage();
   readSource(image, fs.readFileSync(path.join(dir, 'classes.st'), 'utf-8'));

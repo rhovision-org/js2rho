@@ -83,6 +83,20 @@ Deploy them in that order, signed with the same key. All but the last install co
 one runs the program and gives the answer. The private names go from one to the next on a channel that only
 that key can use. Only Smalltalk code can move to another deploy, not JavaScript.
 
+`-o` writes nothing and fails when a deploy would still be over the limit, or when files of an earlier run
+(`big.rho`, `big-3.rho`) would be left among the new ones. Files with the same names are replaced.
+
+Each installation gets its own private names, so installing a program twice makes two that share nothing, even if
+their deploys mix. A deploy that comes before the one it needs waits for it. This gives simple rules for trouble:
+
+- **A deploy failed.** It had no effect, so send it again.
+- **You don't know what was sent.** Start again from the first. What was left behind does no harm.
+- **A deploy was sent once too often.** The extra one waits, and takes its turn in the next installation of the same
+  program. For the last deploy that means that the next answer comes under the id of the extra one.
+- **Another key signed one.** It waits for a program of that key. Send it again with the right key.
+
+These cases, other than a failed deploy, are tested with rhocheck, where the signer is a stand-in, and not yet on a live node.
+
 A class whose methods JavaScript can call with any argument needs more than one that only the program itself uses.
 Numbers are an example: integers alone need no other number classes, but `/` or `0.5` brings in `Fraction` or `Float`.
 
