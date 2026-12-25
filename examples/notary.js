@@ -2,6 +2,7 @@
 // http://wiki.erights.org/wiki/Walnut/Secure_Distributed_Computing/Capability_Patterns#Vouching_with_Notary.2FInspector
 
 import harden from '@agoric/harden';
+import { Far } from '@endo/far';
 
 // E sample
 // ##### Widget Inc. software #####
@@ -10,7 +11,7 @@ import harden from '@agoric/harden';
 // returns a private notary that offers a public inspector
 // throws problem if the object being vouched is not vouchable
 const Notary = harden({ make()  {
-    const nonObject = {};
+    const nonObject = Far('nonObject', {});
     function unvouchedException(obj) { throw(`Object not vouchable: ${obj}`); }
     let vouchableObject = nonObject;
     const inspector = harden({

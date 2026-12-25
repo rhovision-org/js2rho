@@ -34,8 +34,10 @@ lists the JavaScript it accepts and what each construct becomes.
 
 ```js
 import { compileModule, toRholang } from 'js2rho';
+import { linkFile } from 'js2rho/lib/link.js';
 
 compileModule(jsSource);              // Rholang source
+linkFile('main.js');                  // Rholang for a file and the modules it imports
 toRholang(source, { fileName });      // either language in, Rholang out (Rholang unchanged)
 ```
 
@@ -51,6 +53,16 @@ node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' > program.rho
 
 See [docs/smalltalk.md](docs/smalltalk.md), and [docs/smalltalk-decisions.md](docs/smalltalk-decisions.md)
 for the design choices.
+
+### Libraries
+
+Programs can import the libraries that come with js2rho, and Smalltalk classes. See
+[Modules and libraries](docs/subset.md#modules-and-libraries).
+
+```js
+import { makeIssuerKit } from '@rhovision-org/js2rho/ertp/issuerKit.js';
+import { Stack } from './stack.st';
+```
 
 ### Tests
 

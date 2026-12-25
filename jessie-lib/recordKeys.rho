@@ -1,0 +1,5 @@
+// recordKeys in Rholang: what js2rho is to emit for jessie-lib/recordKeys.js. A process with one
+// free name, `recordKeys`; a record is a map, and its keys come out in the map's canonical order.
+contract recordKeys(@record, ret) = {
+  ret!(record.keys().toList())
+}

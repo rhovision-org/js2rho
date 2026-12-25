@@ -1,0 +1,27 @@
+// Tagged values in Rholang: what js2rho is to emit for jessie-lib/tagged.js.
+//
+// A process with free names `makeTagged`, `isTagged`, `getTag` and `getPayload`, which it
+// defines, and `js2rhoTagged` and `js2rhoThrow`, marks the program declares at its top. A tagged
+// value is (*js2rhoTagged, tag, payload): no value JS code makes has that mark, so none passes
+// for a tagged value, and OCapN's <desc:tagged tag payload> can map to it.
+contract makeTagged(@tag, @payload, ret) = {
+  ret!((*js2rhoTagged, tag, payload))
+} |
+contract isTagged(@t, ret) = {
+  match t {
+    (=*js2rhoTagged, _, _) => { ret!(true) }
+    _ => { ret!(false) }
+  }
+} |
+contract getTag(@t, ret) = {
+  match t {
+    (=*js2rhoTagged, tag, _) => { ret!(tag) }
+    _ => { ret!((*js2rhoThrow, {"name": "TypeError", "message": "not a tagged value"})) }
+  }
+} |
+contract getPayload(@t, ret) = {
+  match t {
+    (=*js2rhoTagged, _, payload) => { ret!(payload) }
+    _ => { ret!((*js2rhoThrow, {"name": "TypeError", "message": "not a tagged value"})) }
+  }
+}
