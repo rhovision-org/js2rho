@@ -178,6 +178,22 @@ test('a program too big for one deploy runs as several', () => {
   assert.equal(run('twice', ...parts, ...parts).split('\n').sort().join('\n'), `${expected}${expected}`.split('\n').sort().join('\n'));
 });
 
+test('split plans with different final-deploy budgets have distinct handoff keys', () => {
+  const image = newImage();
+  readSource(image, fs.readFileSync(path.join(dir, 'exceptions.st'), 'utf-8'));
+  const { deploys } = compileImage(image);
+  const roomy = deploys(9000, 9000);
+  const tight = deploys(9000, 5000);
+  assert.notEqual(roomy.length, tight.length, 'fixture must produce different deployment plans');
+  assert.ok(roomy.every((p) => Buffer.byteLength(p) <= 9000));
+  assert.ok(tight.slice(0, -1).every((p) => Buffer.byteLength(p) <= 9000));
+  assert.ok(Buffer.byteLength(tight.at(-1)) <= 5000);
+  const handoff = (parts) => parts[0].match(/@\(\*js2rhoKey, \"js2rho\", \"([^\"]+)\", 1\)/)?.[1];
+  assert.ok(handoff(roomy) && handoff(tight));
+  assert.notEqual(handoff(roomy), handoff(tight), 'incompatible split plans must not share a handoff key');
+  assert.equal(handoff(roomy), handoff(deploys(9000, 9000)), 'the same split plan stays deterministic');
+});
+
 test('installations of a program in several deploys stay apart, however their deploys mix', { skip: !RHOCHECK }, () => {
   const image = newImage();
   readSource(image, `Class { #name : 'Tally', #superclass : 'Object', #classVars : [ 'Count' ] }
