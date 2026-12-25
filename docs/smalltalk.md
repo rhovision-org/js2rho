@@ -99,6 +99,15 @@ node bin/smalltalk2rho.js smalltalk/Containers-PriorityQueue -e '| q | q := CTPr
 | Earlier versions stay readable | `Containers-PersistentArray`, `Containers-PersistentQueue` |
 | Points and rectangles | `Containers-KDTree`, `Containers-RTree` |
 
+A JavaScript program imports the classes by name and calls them with `E`. Where two methods share a
+first keyword, as `at:put:` and `at:ifAbsent:` do, name the whole selector:
+
+```js
+import { CTBPlusTree } from '@rhovision-org/js2rho/smalltalk/Containers-BPlusTree';
+const map = await E(CTBPlusTree).new();
+await E(map)['at:put:']('b', 2);
+```
+
 `node tools/vendor-smalltalk.js` copies them from the commits in `test/smalltalk/libraries.json`.
 
 ## Libraries that run unmodified
