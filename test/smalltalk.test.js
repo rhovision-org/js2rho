@@ -12,7 +12,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { compileImage, compileSmalltalk, newImage, readSource } from '../lib/smalltalk/index.js';
+import { compileImage, compileSmalltalk, newImage, readPath, readSource } from '../lib/smalltalk/index.js';
 import { Parser, parseMethod } from '../lib/smalltalk/parser.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -47,6 +47,41 @@ for (const name of names) {
     else assert.equal(actual, fs.readFileSync(outFile, 'utf-8'));
   });
 }
+
+const vendored = path.join(here, '../smalltalk');
+
+test('the libraries in smalltalk/ work together, unchanged', () => {
+  const image = newImage();
+  for (const n of fs.readdirSync(vendored).sort()) if (fs.statSync(path.join(vendored, n)).isDirectory()) readPath(image, path.join(vendored, n));
+  readSource(image, `| queue tree deque map treap sums grid |
+queue := CTPriorityQueue new: 4. #(5 1 3) do: [ :x | queue add: x ].
+tree := CTRedBlackTree new. #(4 2 9 7) do: [ :x | tree add: x ].
+deque := CTDeque new. deque addLast: 1; addLast: 2; addFirst: 0.
+map := CTBPlusTree new. #(3 1 2) do: [ :x | map at: x put: x * x ].
+treap := CTTreap new. #(#b #a) doWithIndex: [ :k :i | treap at: k put: i ].
+sums := CTBinaryIndexedTree new: 5. 1 to: 5 do: [ :i | sums add: i at: i ].
+grid := CTArray2D width: 2 height: 2. grid atColumn: 1 atRow: 2 put: #x.
+{ queue removeFirst. queue removeFirst.
+  tree asArray. (tree elementsFrom: 3 to: 8) asArray.
+  deque removeLast. deque asArray.
+  map at: 3. map size.
+  treap asArray.
+  sums rangeSumFrom: 2 to: 4.
+  (grid atColumn: 1 atRow: 2) }`);
+  const { rholang, warnings } = compileImage(image);
+  assert.deepEqual(warnings.filter((w) => !/random numbers without a seed/.test(w)), []);
+  if (RHOCHECK) assert.equal(run('containers', rholang), 'deployId: [1, 3, [2, 4, 7, 9], [4, 7], 2, [0, 1], 9, 3, [2, 1], 9, "x"]\n');
+});
+
+test('random numbers without a seed get a warning', () => {
+  const seeds = (/** @type {string} */ src) => compileSmalltalk(src).warnings.filter((w) => /without a seed/.test(w)).length;
+  assert.equal(seeds('Random new next'), 1);
+  assert.equal(seeds('#(1 2 3) shuffled'), 1);
+  assert.equal(seeds('10 atRandom'), 1);
+  assert.equal(seeds('(Random seed: 7) next'), 0);
+  assert.equal(seeds('Random new seed: 7; next'), 0);
+  assert.equal(seeds('#(1 2 3) shuffledBy: (Random seed: 7)'), 0);
+});
 
 /**
  * Put a compiled program next to other Rholang, and send its answer to `result` instead.

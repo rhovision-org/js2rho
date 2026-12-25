@@ -60,12 +60,18 @@ later would take. None is final.
 | 15 | Integers grow without limit | As in Smalltalk. rholo switches to `BigInt` by itself | |
 | 16 | A Set or Dictionary is ordered by its keys | It is a Rholang map underneath. Smalltalk promises no order | `OrderedDictionary` keeps insertion order |
 | 17 | `do:` goes through a copy of the elements | One read of the state instead of one for each element | Code that adds to a collection while looping sees the difference |
-| 18 | `now` is the block's time; random numbers raise an error | Every validator must compute the same result | `Random` with a given seed could be added |
+| 18 | `now` is the block's time; for random numbers see 32 | Every validator must compute the same result | |
 | 19 | Names that are not defined read as `nil`, with a warning | As Pharo does, so a library loads when an optional part is missing | |
 | 20 | `initialize` on the class side runs at start, superclasses first | Loading a package in Pharo does this | |
 | 21 | Missing: `become:`, `thisContext`, compiling at run time | They need an image or access to the stack | `become:` could be done with one more indirection for each object. PetitParser's `PPUnresolvedParser` needs it |
 | 22 | The base library is our own code, following Pharo's behaviour | Pharo's kernel relies on virtual machine primitives | Methods that are missing raise `MessageNotUnderstood` and are easy to add in `lib/smalltalk/kernel` |
 | 23 | A line break inside a literal string is a carriage return | Pharo converts line endings when it loads a file, and libraries compare such literals with what `cr` writes | Text for the outside may want `withUnixLineEndings` |
+| 32 | `Random` always starts from a seed. `Random new`, `atRandom` and `shuffled` take one from a count, and the compiler warns that anyone can predict them | SkipList and Treap need random numbers to stay balanced, and many tests use them; the same program gives the same numbers on every validator | A source of real randomness, such as a commit and reveal contract or a value from the block, would be a separate class, so that a lottery cannot use this one by mistake |
+| 33 | A class with indexed slots (`variableSubclass:`) keeps them in a list, and storing one element copies the list | A heap or a B-tree node is such a list. It is simple, and the nodes are small | Large arrays that change often would do better as a Rholang map |
+| 34 | `Float32Array` holds the same 17-digit floats as any other collection | See 14 | Rounding to 24 bits would match Pharo's results |
+| 35 | Container libraries are copied into `smalltalk/`, unchanged, at the commits in `libraries.json` | A program can import them without a network, and the copy that is tested is the copy that is used. `tools/vendor-smalltalk.js` updates it and `--check` compares | Fetching them at build time, or a package of their own |
+| 36 | Only libraries with a licence file are copied. Grid, LinkedList, SkipList and OrderedMultiMap have just an MIT badge, so they are tested but not copied | The MIT licence asks that its text goes with the code | Their authors could add the file |
+| 37 | Weak collections, such as `CTWeakHashSet`, keep what they hold | Rholang does not tell when an object is no longer used | |
 
 ## What was learned about rholo
 

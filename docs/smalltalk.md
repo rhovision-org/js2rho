@@ -72,6 +72,44 @@ Others can call an exported object by the whole selector, `purse!("deposit:from:
 or by its first keyword, `purse!("deposit", 5, me, *r)`. Arrays, dictionaries, strings and
 numbers cross as Rholang data.
 
+## Data structures
+
+The base library has `Array`, `OrderedCollection`, `SortedCollection`, `Set`, `Bag`, `Dictionary`,
+`OrderedDictionary` and more. [smalltalk/](../smalltalk) adds 26 published container libraries, unchanged.
+Name the ones a program needs:
+
+```bash
+node bin/smalltalk2rho.js smalltalk/Containers-PriorityQueue -e '| q | q := CTPriorityQueue new. q add: 5; add: 1. q removeFirst'
+```
+
+| For | Use |
+|---|---|
+| First in, first out; both ends | `Containers-Queue`, `Containers-Deque`, `Containers-Buffer` (fixed size) |
+| Last in, first out | `Containers-Stack` |
+| Smallest first | `Containers-PriorityQueue` |
+| Keys in order, ranges of keys | `Containers-BPlusTree`, `Containers-BTree`, `Containers-Treap` (also by rank) |
+| Sorted elements | `Containers-RedBlackTree`, `Containers-AVLTree`, `Containers-BinarySearchTree` |
+| Hashing | `Containers-HashTable` (tables, sets and bags) |
+| Order of insertion | `Containers-OrderedSet`, `Containers-SmallOrderedSet`, `Containers-UniqueOrdered`, `Containers-OrderPreservingDictionary` |
+| Text by prefix | `Containers-Trie` |
+| Lookup in a parent | `Containers-ChainedDictionary`, `Containers-KeyedTree` |
+| Tables | `Containers-Array2D` |
+| Runs of equal values | `Containers-RunArray` |
+| Sums over ranges | `Containers-BinaryIndexedTree` |
+| Earlier versions stay readable | `Containers-PersistentArray`, `Containers-PersistentQueue` |
+| Points and rectangles | `Containers-KDTree`, `Containers-RTree` |
+
+A JavaScript program imports the classes by name and calls them with `E`. Where two methods share a
+first keyword, as `at:put:` and `at:ifAbsent:` do, name the whole selector:
+
+```js
+import { CTBPlusTree } from '@rhovision-org/js2rho/smalltalk/Containers-BPlusTree';
+const map = await E(CTBPlusTree).new();
+await E(map)['at:put:']('b', 2);
+```
+
+`node tools/vendor-smalltalk.js` copies them from the commits in `test/smalltalk/libraries.json`.
+
 ## Libraries that run unmodified
 
 `node tools/sunit.js PATH...` runs a project's own SUnit tests on rholo, each in a program of its
@@ -85,13 +123,42 @@ own. `node tools/sunit.js --library NAME` does it for the published libraries in
 | Containers-OrderedSet | 86 | 86 | 1 slow |
 | Containers-Trie | 41 | 41 | |
 | Containers-KeyedTree | 30 | 30 | |
+| Containers-AVLTree | 49 | 49 | 2 slow |
+| Containers-Array2D | 137 | 137 |  |
+| Containers-BPlusTree | 12 | 12 | 13 slow |
+| Containers-BTree | 25 | 25 | 15 slow |
+| Containers-BinaryIndexedTree | 12 | 12 |  |
+| Containers-BinarySearchTree | 32 | 32 |  |
+| Containers-Buffer | 54 | 54 |  |
+| Containers-ChainedDictionary | 41 | 41 |  |
+| Containers-Deque | 45 | 45 |  |
+| Containers-Grid | 67 | 67 |  |
+| Containers-HashTable | 18 | 18 | 45 slow, 7 expect equal strings not to be identical, 3 wait for garbage collection, 2 change a literal string |
+| Containers-KDTree | 32 | 32 | 9 slow, 1 skips itself unless PolyMath is loaded |
+| Containers-LinkedList | 57 | 57 | 2 should fail in Pharo too, 1 expect equal strings not to be identical, 1 slow |
+| Containers-OrderPreservingDictionary | 69 | 69 | 8 expect equal strings not to be identical, 7 slow |
+| Containers-OrderedMultiMap | 25 | 25 | 1 slow |
+| Containers-PersistentArray | 17 | 17 |  |
+| Containers-PersistentQueue | 15 | 15 |  |
+| Containers-PriorityQueue | 29 | 29 | 1 slow |
+| Containers-RTree | 15 | 15 | 6 slow |
+| Containers-RedBlackTree | 32 | 32 |  |
+| Containers-RunArray | 72 | 72 | 6 use Pharo's text styles, 1 compiles code while it runs |
+| Containers-SkipList | 13 | 13 |  |
+| Containers-SmallOrderedSet | 12 | 12 |  |
+| Containers-Treap | 10 | 10 | 2 slow |
+| Containers-UniqueOrdered | 20 | 20 |  |
 | NeoCSV | 66 | 66 | |
 | NeoJSON | 88 | 88 | 6 slow, 2 with characters Rholang cannot make |
 | PetitParser | 204 of 246 | 170 | 30 took more than 120 to 200 seconds, 3 need `become:`, 1 expects equal strings not to be identical, 42 not tried |
 
+Many container tests insert hundreds of elements to measure speed, and those are the slow ones left out.
+Containers-HashTable loses most of its tests that way: with 12 elements in place of 100, all 19 tests of
+`CTHashTableTest` pass.
+
 PetitParser's own parsers work, but a test that builds a whole grammar takes about 90 seconds or
-more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs the first seven
-libraries and not PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
+more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs all
+libraries except PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
 
 The tests left out, and why, are listed in `libraries.json`.
 
@@ -102,7 +169,7 @@ The tests left out, and why, are listed in `libraries.json`.
   with NeoCSV takes under 2,000 of them. Loading the base library
   takes about a second.
 - **No images.** `become:`, `thisContext`, method compilation at run time, processes with
-  priorities, files, sockets and random numbers are not there. `fork` runs a block in parallel.
+  priorities, files and sockets are not there. `fork` runs a block in parallel.
 - **Characters** can be made from a number for Latin, Greek, Cyrillic and Japanese kana, common
   punctuation, currency signs and arrows. Any character can appear in source.
 - **Literal strings are values.** `at:put:` works on `String new: 5` and on copies made by it, not
@@ -110,3 +177,5 @@ The tests left out, and why, are listed in `libraries.json`.
 - **Floats** are decimal with 17 digits, not IEEE binary, because Rholang has no fractional
   numbers.
 - `now` and `today` are the time of the block.
+- **Random numbers** come from a seed, `Random seed: 42`. Without one they still work, and the compiler
+  warns, because anyone can predict them: do not decide anything of value with them.

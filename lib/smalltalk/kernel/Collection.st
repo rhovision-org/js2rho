@@ -19,6 +19,7 @@ Collection >> removeAll: aCollection [ aCollection do: [ :e | self remove: e ]. 
 Collection >> removeAllFoundIn: aCollection [ aCollection do: [ :e | self remove: e ifAbsent: [ ] ]. ^ aCollection ]
 Collection >> removeAllSuchThat: aBlock [ self copy do: [ :e | (aBlock value: e) ifTrue: [ self remove: e ] ] ]
 Collection >> size [ | n | n := 0. self do: [ :e | n := n + 1 ]. ^ n ]
+Collection >> contents [ ^ self ]
 Collection >> capacity [ ^ self size ]
 Collection >> isEmpty [ ^ self size = 0 ]
 Collection >> notEmpty [ ^ self isEmpty not ]
@@ -209,10 +210,10 @@ SequenceableCollection >> collect: aBlock from: a to: b [ ^ (self copyFrom: a to
 SequenceableCollection >> at: i ifAbsent: aBlock [ ^ (i isInteger and: [ i between: 1 and: self size ]) ifTrue: [ self at: i ] ifFalse: [ aBlock value ] ]
 SequenceableCollection >> at: i ifPresent: aBlock [ ^ (i between: 1 and: self size) ifTrue: [ aBlock cull: (self at: i) ] ifFalse: [ nil ] ]
 SequenceableCollection >> atWrap: i [ ^ self at: i - 1 \\ self size + 1 ]
+SequenceableCollection >> atWrap: i put: x [ ^ self at: i - 1 \\ self size + 1 put: x ]
 SequenceableCollection >> atAll: indexes [ ^ self species withAll: (indexes collect: [ :i | self at: i ]) ]
 SequenceableCollection >> atAllPut: x [ 1 to: self size do: [ :i | self at: i put: x ] ]
 SequenceableCollection >> atAll: indexes put: x [ indexes do: [ :i | self at: i put: x ]. ^ x ]
-SequenceableCollection >> atRandom [ ^ self error: 'there is no randomness on a blockchain' ]
 SequenceableCollection >> first [ | n | n := self size. ^ n = 0 ifTrue: [ self errorEmptyCollection ] ifFalse: [ self at: 1 ] ]
 SequenceableCollection >> second [ ^ self at: 2 ]
 SequenceableCollection >> third [ ^ self at: 3 ]
@@ -227,6 +228,18 @@ SequenceableCollection >> takeFirst: n [ ^ self first: (n min: self size) ]
 SequenceableCollection >> takeLast: n [ ^ self last: (n min: self size) ]
 SequenceableCollection >> detectIndex: aBlock [ ^ self findFirst: aBlock ]
 SequenceableCollection >> detectIndex: aBlock ifNone: none [ | i | i := self findFirst: aBlock. ^ i = 0 ifTrue: [ none value ] ifFalse: [ i ] ]
+SequenceableCollection >> + other [ ^ self arithmetic: #+ with: other ]
+SequenceableCollection >> - other [ ^ self arithmetic: #- with: other ]
+SequenceableCollection >> * other [ ^ self arithmetic: #* with: other ]
+SequenceableCollection >> / other [ ^ self arithmetic: #/ with: other ]
+SequenceableCollection >> arithmetic: aSymbol with: other [
+	^ (other isCollection and: [ other isSequenceable ])
+		ifTrue: [ self with: other collect: [ :a :b | a perform: aSymbol with: b ] ]
+		ifFalse: [ self collect: [ :a | a perform: aSymbol with: other ] ]
+]
+SequenceableCollection >> abs [ ^ self collect: [ :e | e abs ] ]
+SequenceableCollection >> negated [ ^ self collect: [ :e | e negated ] ]
+SequenceableCollection >> adaptToNumber: aNumber andSend: aSymbol [ ^ self collect: [ :e | aNumber perform: aSymbol with: e ] ]
 SequenceableCollection >> asIntegerArray [ ^ IntegerArray withAll: self ]
 SequenceableCollection >> anyOne [ ^ self first ]
 SequenceableCollection >> first: n [ ^ self copyFrom: 1 to: n ]
@@ -236,6 +249,7 @@ SequenceableCollection >> allButFirst: n [ ^ self copyFrom: n + 1 to: self size 
 SequenceableCollection >> allButLast [ ^ self allButLast: 1 ]
 SequenceableCollection >> allButLast: n [ ^ self copyFrom: 1 to: self size - n ]
 SequenceableCollection >> middle [ ^ self at: self size // 2 + 1 ]
+SequenceableCollection >> includes: x [ ^ (self indexOf: x) > 0 ]
 SequenceableCollection >> indexOf: x [ ^ self indexOf: x startingAt: 1 ifAbsent: [ 0 ] ]
 SequenceableCollection >> indexOf: x ifAbsent: aBlock [ ^ self indexOf: x startingAt: 1 ifAbsent: aBlock ]
 SequenceableCollection >> indexOf: x startingAt: start [ ^ self indexOf: x startingAt: start ifAbsent: [ 0 ] ]
@@ -258,9 +272,14 @@ SequenceableCollection >> , other [ ^ self species fromRaw: (self rawAppend: sel
 SequenceableCollection >> copyWith: x [ ^ self species fromRaw: (self rawAppend: self rawList to: { x } rawList) ]
 SequenceableCollection >> copyWithFirst: x [ ^ self species fromRaw: (self rawAppend: { x } rawList to: self rawList) ]
 SequenceableCollection >> copyWithoutFirst [ ^ self allButFirst ]
+SequenceableCollection >> copyWithoutIndex: i [ ^ self copyReplaceFrom: i to: i with: self copyEmpty ]
+SequenceableCollection >> errorOutOfBounds [ ^ SubscriptOutOfBounds new signal: 'Indices are out of bounds' ]
+SequenceableCollection >> gather: aBlock [ | c | c := OrderedCollection new. self do: [ :e | c addAll: (aBlock value: e) ]. ^ c asArray ]
+SequenceableCollection >> asFloatArray [ ^ FloatArray withAll: self ]
 SequenceableCollection >> copyAfter: x [ ^ self copyFrom: (self indexOf: x ifAbsent: [ ^ self copyEmpty ]) + 1 to: self size ]
 SequenceableCollection >> copyUpTo: x [ ^ self copyFrom: 1 to: (self indexOf: x ifAbsent: [ ^ self copy ]) - 1 ]
 SequenceableCollection >> copyAfterLast: x [ | i | i := self lastIndexOf: x. ^ i = 0 ifTrue: [ self copyEmpty ] ifFalse: [ self copyFrom: i + 1 to: self size ] ]
+SequenceableCollection >> copyUpThrough: x [ ^ self copyFrom: 1 to: (self indexOf: x ifAbsent: [ ^ self copy ]) ]
 SequenceableCollection >> copyUpToLast: x [ | i | i := self lastIndexOf: x. ^ i = 0 ifTrue: [ self copy ] ifFalse: [ self copyFrom: 1 to: i - 1 ] ]
 SequenceableCollection >> copyReplaceFrom: a to: b with: c [ ^ (self copyFrom: 1 to: a - 1) , c , (self copyFrom: b + 1 to: self size) ]
 SequenceableCollection >> copyReplaceAll: old with: new [ | out i |
@@ -280,6 +299,7 @@ SequenceableCollection >> replaceFrom: a to: b with: other startingAt: s [ | src
 	src := other copyFrom: s to: s + b - a.
 	a to: b do: [ :i | self at: i put: (src at: i - a + 1) ]
 ]
+SequenceableCollection >> replace: aBlock [ 1 to: self size do: [ :i | self at: i put: (aBlock value: (self at: i)) ] ]
 SequenceableCollection >> replaceAll: old with: new [ 1 to: self size do: [ :i | (self at: i) = old ifTrue: [ self at: i put: new ] ] ]
 SequenceableCollection >> swap: i with: j [ | t | t := self at: i. self at: i put: (self at: j). self at: j put: t ]
 SequenceableCollection >> beginsWith: other [
@@ -333,16 +353,21 @@ SequenceableCollection >> allOccurrencesOf: x [ ^ self select: [ :e | e = x ] ]
 
 Class { #name : 'ArrayedCollection', #superclass : 'SequenceableCollection', #category : 'Collections-Abstract' }
 ArrayedCollection class >> new [ ^ self new: 0 ]
-ArrayedCollection class >> new: n [ ^ self basicNew: n ]
+ArrayedCollection class >> new: n [
+	n < 0 ifTrue: [ ^ self error: 'the size of a collection cannot be negative' ].
+	^ (self basicNew: n) initialize; yourself
+]
 ArrayedCollection class >> basicNew: n [ ^ self new: n withAll: self defaultElement ]
 ArrayedCollection class >> defaultElement [ ^ nil ]
-ArrayedCollection class >> withAll: aCollection [ ^ self fromRaw: aCollection rawList ]
+ArrayedCollection class >> withAll: aCollection [ ^ (self new: aCollection size) rawList: aCollection rawList ]
+ArrayedCollection class >> newFrom: c [ ^ (self new: c size) rawList: c rawList ]
 ArrayedCollection class >> with: a [ ^ self withAll: { a } ]
 ArrayedCollection class >> with: a with: b [ ^ self withAll: { a. b } ]
 ArrayedCollection class >> with: a with: b with: c [ ^ self withAll: { a. b. c } ]
 ArrayedCollection class >> with: a with: b with: c with: d [ ^ self withAll: { a. b. c. d } ]
 ArrayedCollection class >> with: a with: b with: c with: d with: e [ ^ self withAll: { a. b. c. d. e } ]
 ArrayedCollection class >> with: a with: b with: c with: d with: e with: f [ ^ self withAll: { a. b. c. d. e. f } ]
+Behavior >> lookupSelector: aSymbol [ ^ (self canUnderstand: aSymbol) ifTrue: [ aSymbol ] ifFalse: [ nil ] ]
 ArrayedCollection >> size [ ^ self basicSize ]
 ArrayedCollection >> add: x [ ^ self shouldNotImplement ]
 ArrayedCollection >> flatCollect: aBlock [ | c | c := OrderedCollection new. self do: [ :e | c addAll: (aBlock value: e) ]. ^ self species withAll: c ]
@@ -371,6 +396,7 @@ Array >> at: index put: value [
 	^ index isInteger ifTrue: [ self errorSubscriptBounds: index ] ifFalse: [ self errorNonIntegerIndex ]
 ]
 Array >> isArray [ <rholang: 'ret!(true)'> ]
+Array >> isSelfEvaluating [ ^ self allSatisfy: [ :e | e isSelfEvaluating ] ]
 Array >> isLiteral [ ^ self allSatisfy: [ :e | e isLiteral ] ]
 Array >> rawList [ <rholang: 'match self { (_, o) => { for (_, @el <<- $state(o)) { ret!(el) } } }'> ]
 Array >> size [ <rholang: 'match self { (_, o) => { for (_, @el <<- $state(o)) { ret!(el.length()) } } }'> ]
@@ -441,7 +467,7 @@ Interval >> printOn: aStream [ aStream nextPut: $(; print: start; nextPutAll: ' 
 
 Class { #name : 'OrderedCollection', #superclass : 'SequenceableCollection', #category : 'Collections-Sequenceable' }
 OrderedCollection class >> new [ ^ self new: 10 ]
-OrderedCollection class >> new: n [ ^ self basicNew ]
+OrderedCollection class >> new: n [ ^ n < 0 ifTrue: [ self error: 'the size of a collection cannot be negative' ] ifFalse: [ self basicNew ] ]
 OrderedCollection class >> basicNew: n [ ^ self basicNew ]
 OrderedCollection class >> newFrom: c [ ^ self withAll: c ]
 OrderedCollection class >> withAll: aCollection [ ^ (self new: aCollection size) addAll: aCollection; yourself ]
@@ -661,4 +687,12 @@ Bag >> = other [ ^ self class == other class and: [ contents = other valuesAndCo
 Class { #name : 'IntegerArray', #superclass : 'Array', #category : 'Collections-Arrayed' }
 IntegerArray class >> new: n [ ^ self new: n withAll: 0 ]
 Class { #name : 'WordArray', #superclass : 'IntegerArray', #category : 'Collections-Arrayed' }
-Class { #name : 'FloatArray', #superclass : 'IntegerArray', #category : 'Collections-Arrayed' }
+Class { #name : 'FloatArray', #superclass : 'Array', #category : 'Collections-Arrayed' }
+FloatArray class >> defaultElement [ ^ 0.0 ]
+FloatArray class >> withAll: aCollection [ ^ super withAll: (aCollection asArray collect: [ :e | e asFloat ]) ]
+FloatArray class >> newFrom: c [ ^ self withAll: c ]
+FloatArray >> at: i put: x [ ^ super at: i put: x asFloat ]
+FloatArray >> asFloatArray [ ^ self ]
+"The elements are as exact as any other Float here."
+Class { #name : 'Float32Array', #superclass : 'FloatArray', #category : 'Collections-Arrayed' }
+Class { #name : 'Float64Array', #superclass : 'FloatArray', #category : 'Collections-Arrayed' }

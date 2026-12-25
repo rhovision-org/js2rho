@@ -49,7 +49,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        library: [Containers-Stack, Containers-Queue, Containers-OrderedSet, Containers-Trie, Containers-KeyedTree, NeoCSV, NeoJSON]
+        # each entry is one job, which runs the libraries it names one after the other
+        library:
+          - Containers-Stack Containers-Queue
+          - Containers-OrderedSet
+          - Containers-Trie Containers-KeyedTree
+          - NeoCSV
+          - NeoJSON
+          - Containers-Array2D
+          - Containers-Grid Containers-Buffer Containers-SmallOrderedSet
+          - Containers-RunArray Containers-Deque Containers-UniqueOrdered
+          - Containers-LinkedList Containers-ChainedDictionary Containers-SkipList
+          - Containers-HashTable
+          - Containers-OrderPreservingDictionary
+          - Containers-OrderedMultiMap Containers-KDTree Containers-BTree
+          - Containers-AVLTree Containers-BinarySearchTree
+          - Containers-RedBlackTree Containers-BPlusTree Containers-Treap Containers-RTree
+          - Containers-PriorityQueue Containers-PersistentArray Containers-PersistentQueue Containers-BinaryIndexedTree
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,4 +81,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - run: cargo build --release --manifest-path tools/rhocheck/Cargo.toml
       - run: npm ci
-      - run: node tools/sunit.js --timeout 300 --library ${{ matrix.library }}
+      - run: |
+          failed=0
+          for library in ${{ matrix.library }}; do
+            echo "$library"
+            node tools/sunit.js --timeout 300 --library "$library" || failed=1
+          done
+          exit $failed

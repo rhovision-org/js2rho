@@ -115,6 +115,7 @@ KeyNotFound >> messageText [ ^ messageText ifNil: [ 'key ' , object printString 
 KeyNotFound >> description [ ^ 'KeyNotFound: ' , self messageText ]
 Class { #name : 'ValueNotFound', #superclass : 'NotFound', #category : 'Kernel-Exceptions' }
 Class { #name : 'SubscriptOutOfBounds', #superclass : 'Error', #instVars : [ 'subscript' ], #category : 'Kernel-Exceptions' }
+SubscriptOutOfBounds class >> signalFor: i [ ^ self new subscript: i; signal ]
 SubscriptOutOfBounds >> subscript [ ^ subscript ]
 SubscriptOutOfBounds >> subscript: i [ subscript := i ]
 SubscriptOutOfBounds >> messageText [ ^ messageText ifNil: [ 'Index ' , subscript printString , ' out of bounds' ] ]
