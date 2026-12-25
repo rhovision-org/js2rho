@@ -114,7 +114,7 @@ Shop >> log [ ^ log asArray ]`,
           @shop!("waitForOpen", *e) | @shop!("open", *f) |
           for (@o <- e) { for (@p <- f) {
             @shop!("waitWithLimit", *g) | for (@late <- g) {
-              for (@turns <- @"turns") { deployId!([turns, price, log2.slice(4, 8), o, p, late]) }
+              for (@turns <- @"turns") { for (@failed <- h) { deployId!([turns, price, log2.slice(4, 8), o, p, late, failed]) } }
             }
           } }
         }
@@ -125,7 +125,7 @@ Shop >> log [ ^ log asArray ]`,
   );
   const out = run('turns', program);
   // either call may come first, but neither starts inside the other
-  assert.match(out, /^deployId: \[\[(1, -1, 2, -2|2, -2, 1, -1)\], 99, \["ask", 7, -7, 99\], "open", "opened", true\]$/m);
+  assert.match(out, /^deployId: \[\[(1, -1, 2, -2|2, -2, 1, -1)\], 99, \["ask", 7, -7, 99\], "open", "opened", true, \{"js2rho:throw" ?: "Error: no"\}\]$/m);
 });
 
 test('a program without processes does not carry the scheduler', () => {

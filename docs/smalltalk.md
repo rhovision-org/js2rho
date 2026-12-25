@@ -84,8 +84,9 @@ done waitTimeoutSeconds: 60
 - **The clock stops** while an outside object has not yet answered a call, and when the main
   program and all calls from outside have ended. So a service that loops with a `Delay` does not
   keep a program going for ever: wait for the work you need.
-- **Errors.** An error that nobody handles goes to `rho:io:stderr` and ends its process, after its
-  `ensure:` blocks. The other processes go on. If the main program waits for something that can
+- **Errors.** An error that nobody handles ends its process, after its `ensure:` blocks, and the
+  other processes go on. In a call from outside, the error goes back to the caller. In a forked
+  process it goes to `rho:io:stderr`. If the main program waits for something that can
   never come, it answers `{"js2rho:throw": "deadlock: every process is waiting"}`. A program that
   uses the `Rholang` class does not report this, because a message may still come.
 
