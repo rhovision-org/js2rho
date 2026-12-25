@@ -58,6 +58,43 @@ define `+`. The program holds only the classes and methods it can reach.
 collections, streams, exceptions, dates and times, a small SUnit. A method body
 `<rholang: '...'>` is Rholang source.
 
+## Processes
+
+Processes work as in Pharo, with its classes: `Process`, `Processor`, `Semaphore`, `Mutex`,
+`Monitor`, `Delay`, `SharedQueue`, `AtomicSharedQueue`, and variables with a value for each process.
+
+```smalltalk
+| orders done |
+orders := SharedQueue new.
+done := Semaphore new.
+[ 3 timesRepeat: [ Transcript show: orders next printString ]. done signal ] fork.
+1 to: 3 do: [ :i | orders nextPut: i. (Delay forSeconds: 1) wait ].
+done waitTimeoutSeconds: 60
+```
+
+- **One process runs at a time.** It keeps its turn until it waits, yields, ends, or makes a
+  process with a higher priority ready. Code between those points needs no lock, and every node
+  runs the processes in the same order.
+- **Calls from outside take turns too.** Each call to an exported object is a process. While
+  Smalltalk waits for the answer of an outside object, other processes and calls run. So a call
+  can find an object changed after `seller price`, but not in the middle of plain code.
+- **Time is not real.** A block has no time inside, so when every process waits, the clock jumps
+  to the next `Delay` or time limit. Waiting a day takes no time and costs little. `DateAndTime
+  now` moves along with this clock. A `Delay` can't wait for a later block.
+- **The clock stops** while an outside object has not yet answered a call, and when the main
+  program and all calls from outside have ended. So a service that loops with a `Delay` does not
+  keep a program going for ever: wait for the work you need.
+- **Errors.** An error that nobody handles ends its process, after its `ensure:` blocks, and the
+  other processes go on. In a call from outside, the error goes back to the caller. In a forked
+  process it goes to `rho:io:stderr`. If the main program waits for something that can
+  never come, it answers `{"js2rho:throw": "deadlock: every process is waiting"}`. A program that
+  uses the `Rholang` class does not report this, because a message may still come.
+
+For futures, worker pools and services use [TaskIt](https://github.com/pharo-contributions/taskit),
+which runs unmodified. It starts slowly: the first future takes about 5,000 message sends, which
+fits in one deploy but takes some 20 seconds. The classes above cost a few sends each. Of TaskIt,
+stopping a task that is already running does not work, because it edits the stack.
+
 ## Calling between languages
 
 A name from outside answers messages. `counter add: 2 times: 10` becomes
@@ -87,13 +124,13 @@ own. `node tools/sunit.js --library NAME` does it for the published libraries in
 | Containers-KeyedTree | 30 | 30 | |
 | NeoCSV | 66 | 66 | |
 | NeoJSON | 88 | 88 | 6 slow, 2 with characters Rholang cannot make |
+| Pharo's tests of processes | 88 | 88 | 2 slow, 4 need the stack or the virtual machine, 2 of its execution environments |
+| TaskIt | 94 | 94 | 18 wait for garbage collection, 4 slow, 4 use random numbers, 1 stops a running task, 1 expects callbacks earlier than TaskIt promises |
 | PetitParser | 204 of 246 | 170 | 30 took more than 120 to 200 seconds, 3 need `become:`, 1 expects equal strings not to be identical, 42 not tried |
 
 PetitParser's own parsers work, but a test that builds a whole grammar takes about 90 seconds or
-more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs the first seven
-libraries and not PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
-
-The tests left out, and why, are listed in `libraries.json`.
+more, so most of its arithmetic, JSON and CSV grammar tests did not finish. CI runs all but
+PetitParser. `test/smalltalk/libraries.json` names every test left out and why.
 
 ## Limits
 
@@ -101,12 +138,12 @@ The tests left out, and why, are listed in `libraries.json`.
   node is limited to 100,000 reduction steps, about 30,000 message sends. Parsing a small CSV file
   with NeoCSV takes under 2,000 of them. Loading the base library
   takes about a second.
-- **No images.** `become:`, `thisContext`, method compilation at run time, processes with
-  priorities, files, sockets and random numbers are not there. `fork` runs a block in parallel.
+- **No images.** `become:`, `thisContext`, method compilation at run time, files, sockets and
+  random numbers are not there.
 - **Characters** can be made from a number for Latin, Greek, Cyrillic and Japanese kana, common
   punctuation, currency signs and arrows. Any character can appear in source.
 - **Literal strings are values.** `at:put:` works on `String new: 5` and on copies made by it, not
   on a literal.
 - **Floats** are decimal with 17 digits, not IEEE binary, because Rholang has no fractional
   numbers.
-- `now` and `today` are the time of the block.
+- `now` and `today` are the time of the block, plus what the program has waited.

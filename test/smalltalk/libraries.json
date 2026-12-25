@@ -72,6 +72,74 @@
       "NeoJSONWriterTests>>testNonBMPCharacterEncoding": "makes characters outside the table"
     }
   },
+  "Pharo-processes": {
+    "repo": "https://github.com/pharo-project/pharo",
+    "commit": "a2bbf431b9ee660c5e8544f5070edb431fca3cf4",
+    "sparse": true,
+    "paths": [
+      "src/Kernel-Tests/SemaphoreTest.class.st",
+      "src/Kernel-Tests/ProcessTerminateBugTest.class.st",
+      "src/Kernel-Tests/DelayTest.class.st",
+      "src/Kernel-Tests/MonitorTest.class.st",
+      "src/Kernel-Tests/ProcessSpecificTest.class.st",
+      "src/Kernel-Tests/TestLocalVariable.class.st",
+      "src/Kernel-Tests/TestDynamicVariable.class.st",
+      "src/Kernel-Tests/TestInheritableVariable.class.st",
+      "src/Kernel-Extended-Tests/MutexTest.class.st",
+      "src/Kernel-Extended-Tests/ProcessTest.class.st",
+      "src/Collections-Sequenceable-Tests/SharedQueueTest.class.st"
+    ],
+    "skip": {
+      "MonitorTest>>testExample1": "slow: a thousand turns through a monitor",
+      "MonitorTest>>testExample2": "slow: a thousand turns through a monitor",
+      "ProcessSpecificTest>>testExecutionEnvironment": "tests Pharo's execution environments, which are not here",
+      "ProcessSpecificTest>>testInheritingExecutionEnvironment": "tests Pharo's execution environments, which are not here",
+      "ProcessTest>>testIsNotTerminatedWhenItIsInsideLastTerminationMethod": "steps through the stack of a process",
+      "ProcessTest>>testIsNotTerminatedWhenItIsJustStartedByEnteringMainBlock": "steps through the stack of a process",
+      "ProcessTest>>testTerminateInTerminate": "steps through the stack of a process",
+      "ProcessTest>>testStackOverflow": "asks for the version of the virtual machine"
+    }
+  },
+  "TaskIt": {
+    "repo": "https://github.com/pharo-contributions/taskit",
+    "commit": "aaf3fa40578c69a455f874e61a501d24270ad551",
+    "paths": [
+      "TaskIt",
+      "TaskIt-Tests",
+      "TaskItRetry",
+      "TaskItRetry-Tests"
+    ],
+    "skip": {
+      "TKTCommonQueueWorkerPoolTest>>testWorkerPoolWorkersAreStoppedAfterPoolsCollection": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTCommonQueueWorkerPoolTest>>testWorkerPoolWorkersProcessesAreStoppedAfterPoolsCollection": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTCommonQueueWorkerPoolTest>>testWorkerPoolWorkersProcessesAreTerminatedAfterPoolsCollection": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTFutureTest>>testAllFutureFailure": "uses atRandom, which needs a seed here",
+      "TKTFutureTest>>testAllFutureSuccess": "uses atRandom, which needs a seed here",
+      "TKTFutureTest>>testAnyFutureSucceedsWithFailure": "uses atRandom, which needs a seed here",
+      "TKTFutureTest>>testAnyFuturesSuccess": "uses atRandom, which needs a seed here",
+      "TKTWorkerPoolTest>>testWorkerPoolWorkersAreStoppedAfterPoolsCollection": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerPoolTest>>testWorkerPoolWorkersProcessesAreStoppedAfterPoolsCollection": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerPoolTest>>testWorkerPoolWorkersProcessesAreTerminatedAfterPoolsCollection": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerTest>>testWorkerProcessDiesAfterWorkerAndAllFuturesAreCollected": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerTest>>testWorkerProcessDiesAfterWorkerIsCollected": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerTest>>testWorkerProcessIsWorkingUntilAllTasksAreDone": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTCommonQueueWorkerPoolTest>>testWorkerPoolDoesNotExceedPoolSize": "schedules a hundred futures, which takes more than 200 s",
+      "TKTCommonQueueWorkerPoolTest>>testWorkerPoolDoesNotExceedPoolSizeWhenSchedulingTasksInParallel": "schedules a hundred futures, which takes more than 200 s",
+      "TKTWorkerPoolTest>>testWorkerPoolDoesNotExceedPoolSize": "schedules a hundred futures, which takes more than 200 s",
+      "TKTWorkerPoolTest>>testWorkerPoolDoesNotExceedPoolSizeWhenSchedulingTasksInParallel": "schedules a hundred futures, which takes more than 200 s",
+      "TKTServiceMemoryLeakTest>>testServiceInstancesAreCollectedAfterStartingAndStoppingService": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTServiceMemoryLeakTest>>testWorkerInstancesAreCollectedAfterStartingAndStoppingService": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTServiceMemoryLeakTest>>testWorkerPoolInstancesAreCollectedAfterStartingAndStoppingService": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTServiceMemoryLeakTest>>testWorkerProcessInstancesAreCollectedAfterStartingAndStoppingService": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerMemoryLeakTest>>testWorkerInstancesAreCollectedAfterStartingAndStoppingWorker": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerMemoryLeakTest>>testWorkerInstancesAreCollectedAfterStartingAndStoppingWorkerPool": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerMemoryLeakTest>>testWorkerPoolInstancesAreCollectedAfterStartingAndStoppingWorker": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerMemoryLeakTest>>testWorkerProcessInstancesAreCollectedAfterStartingAndStoppingWorker": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTWorkerMemoryLeakTest>>testWorkerProcessInstancesAreCollectedAfterStartingAndStoppingWorkerPool": "waits for garbage collection, which a program cannot see on rholo",
+      "TKTNewProcessTaskRunnerTest>>testNewProcessTaskRunnerRunsInNewProcessEveryTime": "waits for the futures, not for their callbacks, which TaskIt says may run later; here they do",
+      "TKTTaskTimeoutTest>>testTaskTimeoutIfTaskExecutionIsLonger": "cancels a running task by replacing the stack of its process"
+    }
+  },
   "PetitParser": {
     "repo": "https://github.com/moosetechnology/PetitParser",
     "commit": "5bdaf9f36793bf355e863c1accfbcc6162a6b034",
