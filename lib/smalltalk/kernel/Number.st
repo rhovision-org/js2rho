@@ -92,7 +92,9 @@ Number >> asString [ ^ self printString ]
 Number >> displayString [ ^ self printString ]
 Number >> printOn: aStream [ aStream nextPutAll: self printString ]
 Number >> storeOn: aStream [ aStream nextPutAll: self printString ]
-Number >> adaptToInteger: n andSend: aSymbol [ ^ self error: 'unsupported arithmetic' ]
+"What an Integer sends to an argument that is no Integer. So a program without other numbers needs none of their classes."
+Object >> adaptToInteger: n andSend: aSymbol [ ^ self adaptToNumber: n andSend: aSymbol ]
+Number >> adaptToInteger: n andSend: aSymbol [ ^ (n coerceLike: self) perform: aSymbol with: self ]
 Number >> zeroDivide [ ^ ZeroDivide new dividend: self; signal: 'division by zero' ]
 Number >> asDuration [ ^ Duration seconds: self ]
 Number >> seconds [ ^ Duration seconds: self ]
@@ -115,66 +117,62 @@ Integer class >> readFrom: aStringOrStream [ ^ NumberParser parse: aStringOrStre
 Integer >> isInteger [ <rholang: 'ret!(true)'> ]
 Integer >> + n [
 	<rholang: 'match (self, n) { (Int, Int) => { ret!(self + n) } (_, Int) => { $rt("norm")!(self + n, *ret) } (_, BigInt) => { $rt("norm")!(self + n, *ret) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ (self coerceLike: n) + n ] ifFalse: [ n adaptToNumber: self andSend: #+ ]
+	^ n adaptToInteger: self andSend: #+
 ]
 Integer >> - n [
 	<rholang: 'match (self, n) { (Int, Int) => { ret!(self - n) } (_, Int) => { $rt("norm")!(self - n, *ret) } (_, BigInt) => { $rt("norm")!(self - n, *ret) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ (self coerceLike: n) - n ] ifFalse: [ n adaptToNumber: self andSend: #- ]
+	^ n adaptToInteger: self andSend: #-
 ]
 Integer >> * n [
 	<rholang: 'match (self, n) { (Int, Int) => { ret!(self * n) } (_, Int) => { $rt("norm")!(self * n, *ret) } (_, BigInt) => { $rt("norm")!(self * n, *ret) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ (self coerceLike: n) * n ] ifFalse: [ n adaptToNumber: self andSend: #* ]
+	^ n adaptToInteger: self andSend: #*
 ]
 Integer >> < n [
 	<rholang: 'match n { Int => { ret!(self < n) } BigInt => { ret!(self < n) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ (self coerceLike: n) < n ] ifFalse: [ n adaptToNumber: self andSend: #< ]
+	^ n adaptToInteger: self andSend: #<
 ]
 Integer >> > n [
 	<rholang: 'match n { Int => { ret!(self > n) } BigInt => { ret!(self > n) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ n < (self coerceLike: n) ] ifFalse: [ n adaptToNumber: self andSend: #> ]
+	^ n adaptToInteger: self andSend: #>
 ]
 Integer >> <= n [
 	<rholang: 'match n { Int => { ret!(self <= n) } BigInt => { ret!(self <= n) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ (n < (self coerceLike: n)) not ] ifFalse: [ n adaptToNumber: self andSend: #<= ]
+	^ n adaptToInteger: self andSend: #<=
 ]
 Integer >> >= n [
 	<rholang: 'match n { Int => { ret!(self >= n) } BigInt => { ret!(self >= n) } _ => { $fail } }'>
-	^ n isNumber ifTrue: [ ((self coerceLike: n) < n) not ] ifFalse: [ n adaptToNumber: self andSend: #>= ]
+	^ n adaptToInteger: self andSend: #>=
 ]
 Integer >> = n [
-	<rholang: 'match n { Int => { ret!(self == n) } BigInt => { ret!(self == n) } _ => { $fail } }'>
+	<rholang: 'match n { (_, _) => { $fail } _ => { ret!(self == n) } }'>
 	^ n isNumber and: [ (self coerceLike: n) = n ]
 ]
 Integer >> hash [ <rholang: 'ret!(self)'> ]
-Integer >> / n [ | q |
-	n isInteger ifFalse: [ ^ (self coerceLike: n) / n ].
-	n = 0 ifTrue: [ ^ self zeroDivide ].
-	q := self quo: n.
-	^ q * n = self ifTrue: [ q ] ifFalse: [ (Fraction numerator: self denominator: n) reduced ]
+Integer >> / n [
+	<rholang: 'match n { 0 => { $send("zeroDivide")!(self, ctx, *ret) }
+		Int \/ BigInt => { if (self % n == 0) { $rt("norm")!(self / n, *ret) } else { $send("rawFraction:")!(self, n, ctx, *ret) } } _ => { $fail } }'>
+	^ n adaptToInteger: self andSend: #/
 ]
+Integer >> rawFraction: n [ ^ (Fraction numerator: self denominator: n) reduced ]
 Integer >> quo: n [
-	<rholang: 'match (self, n) { (_, 0) => { $fail } (Int, Int) => { ret!(self / n) } (_, Int) => { $rt("norm")!(self / n, *ret) } (_, BigInt) => { $rt("norm")!(self / n, *ret) } _ => { $fail } }'>
-	n = 0 ifTrue: [ ^ self zeroDivide ].
-	^ super quo: n
+	<rholang: 'match (self, n) { (_, 0) => { $send("zeroDivide")!(self, ctx, *ret) } (Int, Int) => { ret!(self / n) } (_, Int) => { $rt("norm")!(self / n, *ret) } (_, BigInt) => { $rt("norm")!(self / n, *ret) } _ => { $fail } }'>
+	^ n adaptToInteger: self andSend: #quo:
 ]
 Integer >> rem: n [
-	<rholang: 'match (self, n) { (_, 0) => { $fail } (Int, Int) => { ret!(self % n) } (_, Int) => { $rt("norm")!(self % n, *ret) } (_, BigInt) => { $rt("norm")!(self % n, *ret) } _ => { $fail } }'>
-	n = 0 ifTrue: [ ^ self zeroDivide ].
-	^ super rem: n
+	<rholang: 'match (self, n) { (_, 0) => { $send("zeroDivide")!(self, ctx, *ret) } (Int, Int) => { ret!(self % n) } (_, Int) => { $rt("norm")!(self % n, *ret) } (_, BigInt) => { $rt("norm")!(self % n, *ret) } _ => { $fail } }'>
+	^ n adaptToInteger: self andSend: #rem:
 ]
 Integer >> // n [
-	<rholang: 'match (self, n) { (_, 0) => { $fail }
+	<rholang: 'match (self, n) { (_, 0) => { $send("zeroDivide")!(self, ctx, *ret) }
 		(Int, Int) => { if (self % n != 0 and (self < 0) != (n < 0)) { ret!(self / n - 1) } else { ret!(self / n) } }
 		(_, Int) => { $rt("norm")!((self - ((self % n) + n) % n) / n, *ret) } (_, BigInt) => { $rt("norm")!((self - ((self % n) + n) % n) / n, *ret) } _ => { $fail } }'>
-	n = 0 ifTrue: [ ^ self zeroDivide ].
-	^ super // n
+	^ n adaptToInteger: self andSend: #//
 ]
 Integer >> \\ n [
-	<rholang: 'match (self, n) { (_, 0) => { $fail }
+	<rholang: 'match (self, n) { (_, 0) => { $send("zeroDivide")!(self, ctx, *ret) }
 		(Int, Int) => { if (self % n != 0 and (self < 0) != (n < 0)) { ret!(self % n + n) } else { ret!(self % n) } }
 		(_, Int) => { $rt("norm")!(((self % n) + n) % n, *ret) } (_, BigInt) => { $rt("norm")!(((self % n) + n) % n, *ret) } _ => { $fail } }'>
-	n = 0 ifTrue: [ ^ self zeroDivide ].
-	^ super \\ n
+	^ n adaptToInteger: self andSend: #\\
 ]
 Integer >> negated [ ^ 0 - self ]
 Integer >> truncated [ ^ self ]
@@ -194,7 +192,7 @@ Integer >> factorial [ | r | self < 0 ifTrue: [ ^ self error: 'Not valid for neg
 Integer >> isPrime [ | i | self < 2 ifTrue: [ ^ false ]. i := 2. [ i * i <= self ] whileTrue: [ self \\ i = 0 ifTrue: [ ^ false ]. i := i + 1 ]. ^ true ]
 Integer >> sqrtFloor [ | x y |
 	self < 2 ifTrue: [ ^ self ].
-	x := self. y := 10 raisedTo: self printString size + 1 // 2.
+	x := self. y := 10 raisedToInteger: self printString size + 1 // 2.
 	[ y < x ] whileTrue: [ x := y. y := (x + (self // x)) // 2 ].
 	^ x
 ]
@@ -305,7 +303,7 @@ Float >> isFinite [ <rholang: 'match self { (_, (String, _)) => { ret!(false) } 
 Float >> mantissa [ <rholang: 'match self { (_, (m, _)) => { ret!(m) } }'> ]
 Float >> exponent10 [ <rholang: 'match self { (_, (_, e)) => { ret!(e) } }'> ]
 Float >> asFloat [ ^ self ]
-Float >> asFraction [ | e | e := self exponent10. ^ e >= 0 ifTrue: [ self mantissa * (10 raisedTo: e) ] ifFalse: [ (Fraction numerator: self mantissa denominator: (10 raisedTo: 0 - e)) reduced ] ]
+Float >> asFraction [ | e | e := self exponent10. ^ e >= 0 ifTrue: [ self mantissa * (10 raisedToInteger: e) ] ifFalse: [ (Fraction numerator: self mantissa denominator: (10 raisedToInteger: 0 - e)) reduced ] ]
 Float >> asExactFraction [ ^ self asFraction ]
 Float >> asTrueFraction [ ^ self asFraction ]
 Float >> asScaledDecimal: scale [ ^ ScaledDecimal newFromNumber: self asFraction scale: scale ]
@@ -352,10 +350,10 @@ Float >> hash [ ^ self mantissa hash bitXor: self exponent10 ]
 Float >> negated [
 	<rholang: 'match self { (_, ("inf", _)) => { ret!(("Float", ("-inf", 0))) } (_, ("-inf", _)) => { ret!(("Float", ("inf", 0))) } (_, ("nan", _)) => { ret!(self) } (_, (m, e)) => { ret!(("Float", (0 - m, e))) } }'>
 ]
-Float >> truncated [ | e | e := self exponent10. ^ e >= 0 ifTrue: [ self mantissa * (10 raisedTo: e) ] ifFalse: [ self mantissa quo: (10 raisedTo: 0 - e) ] ]
+Float >> truncated [ | e | e := self exponent10. ^ e >= 0 ifTrue: [ self mantissa * (10 raisedToInteger: e) ] ifFalse: [ self mantissa quo: (10 raisedToInteger: 0 - e) ] ]
 Float >> sqrt [ | m e |
 	self < 0 ifTrue: [ ^ DomainError new signal: 'sqrt undefined for number less than zero.' ].
-	m := self mantissa * (10 raisedTo: 36). e := self exponent10 - 36.
+	m := self mantissa * (10 raisedToInteger: 36). e := self exponent10 - 36.
 	e odd ifTrue: [ m := m * 10. e := e - 1 ].
 	^ Float mantissa: m sqrtFloor exponent: e // 2
 ]
@@ -391,7 +389,7 @@ NumberParser class >> parse: aStringOrStream [ | s neg n frac scale exp eneg |
 		[ s atEnd not and: [ s peek isDigit ] ] whileTrue: [ exp := exp * 10 + s next digitValue ].
 		eneg ifTrue: [ exp := exp negated ] ].
 	(frac or: [ exp < 0 ]) ifTrue: [ ^ Float mantissa: n exponent: exp - scale ].
-	^ n * (10 raisedTo: exp)
+	^ n * (10 raisedToInteger: exp)
 ]
 
 "The payload of a ScaledDecimal is (numerator, denominator, scale)."
@@ -416,7 +414,7 @@ ScaledDecimal >> hash [ ^ self asFraction hash ]
 ScaledDecimal >> negated [ ^ ScaledDecimal numerator: self numerator negated denominator: self denominator scale: self scale ]
 ScaledDecimal >> truncated [ ^ self numerator quo: self denominator ]
 ScaledDecimal >> printStringNoSuffix [ | n s |
-	n := (self asFraction abs * (10 raisedTo: self scale)) rounded printString.
+	n := (self asFraction abs * (10 raisedToInteger: self scale)) rounded printString.
 	s := n padLeftTo: self scale + 1 with: $0.
 	s := self scale = 0 ifTrue: [ s ] ifFalse: [ (s allButLast: self scale) , '.' , (s last: self scale) ].
 	^ self numerator < 0 ifTrue: [ '-' , s ] ifFalse: [ s ]
@@ -484,12 +482,12 @@ FixedPoint class >> ln10 [ ^ 2302585092994045684017991 ]
 FixedPoint class >> pi [ ^ 3141592653589793238462643 ]
 FixedPoint class >> from: aFloat [ | e |
 	e := aFloat exponent10 + 24.
-	^ e >= 0 ifTrue: [ aFloat mantissa * (10 raisedTo: e) ] ifFalse: [ aFloat mantissa // (10 raisedTo: e negated) ]
+	^ e >= 0 ifTrue: [ aFloat mantissa * (10 raisedToInteger: e) ] ifFalse: [ aFloat mantissa // (10 raisedToInteger: e negated) ]
 ]
 FixedPoint class >> toFloat: n [ ^ Float mantissa: n exponent: -24 ]
 FixedPoint class >> ln: aFloat [ | digits x k |
 	digits := aFloat mantissa printString size - 1.
-	x := aFloat mantissa * self one // (10 raisedTo: digits).
+	x := aFloat mantissa * self one // (10 raisedToInteger: digits).
 	k := 0.
 	[ x >= (self one * 2) ] whileTrue: [ x := x // 2. k := k + 1 ].
 	^ self toFloat: 2 * (self arcTanh: x - self one * self one // (x + self one)) + (k * self ln2) + ((aFloat exponent10 + digits) * self ln10)
@@ -504,7 +502,7 @@ FixedPoint class >> exp: aFloat [ | x n r term sum i |
 	n := x // self ln2. r := x \\ self ln2.
 	term := self one. sum := 0. i := 1.
 	[ term = 0 ] whileFalse: [ sum := sum + term. term := term * r // (self one * i). i := i + 1 ].
-	^ n >= 0 ifTrue: [ self toFloat: sum * (2 raisedTo: n) ] ifFalse: [ (sum / (self one * (2 raisedTo: n negated))) asFloat ]
+	^ n >= 0 ifTrue: [ self toFloat: sum * (2 raisedToInteger: n) ] ifFalse: [ (sum / (self one * (2 raisedToInteger: n negated))) asFloat ]
 ]
 FixedPoint class >> sin: aFloat [ | x |
 	x := (self from: aFloat) + self pi \\ (2 * self pi) - self pi.

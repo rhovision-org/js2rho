@@ -54,6 +54,19 @@ test('a program with a Smalltalk class fits in a deploy, or in several smaller o
   assert.equal(execFileSync(RHOCHECK, ['--eval', ...files], { encoding: 'utf-8' }), fs.readFileSync(path.join(dir, 'smalltalk', 'main.out'), 'utf-8'));
 });
 
+test('a JavaScript program that is too big as it is gets shorter, and does the same', () => {
+  const main = path.join(dir, 'issuerkit', 'main.js');
+  const whole = linkFile(main);
+  assert.ok(Buffer.byteLength(whole) > MAX_DEPLOY, `${Buffer.byteLength(whole)} bytes`);
+  const [short, ...more] = linkDeploys(main);
+  assert.equal(more.length, 0);
+  assert.ok(Buffer.byteLength(short) < MAX_DEPLOY, `${Buffer.byteLength(short)} bytes`);
+  if (!RHOCHECK) return;
+  const file = path.join(tmp, 'short.rho');
+  fs.writeFileSync(file, short);
+  assert.equal(execFileSync(RHOCHECK, ['--eval', file], { encoding: 'utf-8' }), fs.readFileSync(path.join(dir, 'issuerkit', 'main.out'), 'utf-8'));
+});
+
 test('a module imported by two others is compiled once', () => {
   const rho = compileProgram(path.join(dir, 'shop', 'main.js'), readModule);
   assert.equal((rho.match(/contract @\{\[\*js2rho_vat, \*makeCounter_\d+\]\}\(/g) || []).length, 1);

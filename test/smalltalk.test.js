@@ -63,7 +63,7 @@ function beside(sources, rest) {
   const image = newImage();
   for (const src of sources) readSource(image, src);
   const { rholang } = compileImage(image);
-  const inner = rholang.replace(', deployId(`rho:rchain:deployId`)', '').replace(/\bdeployId!/g, 'result!');
+  const inner = rholang.replace(/, ?deployId\(`rho:rchain:deployId`\)/, '').replace(/\bdeployId!/g, 'result!');
   return `new deployId(\`rho:rchain:deployId\`), result in {\n${inner}\n|\n${rest}\n}`;
 }
 
@@ -185,6 +185,28 @@ test('short names mean the same as the readable ones', { skip: !RHOCHECK }, () =
   const { rholang } = compileImage(image, { readable: true });
   assert.match(rholang, /^ +contract @\(\*st, "/m);
   assert.equal(run('readable', rholang), fs.readFileSync(path.join(dir, 'classes.out'), 'utf-8'));
+});
+
+test('class variables start as nil, and those that a program uses are kept', { skip: !RHOCHECK }, () => {
+  const image = newImage();
+  readSource(image, `Class { #name : 'Ticket', #superclass : 'Object', #classVars : [ 'Count', 'Unused' ] }
+Ticket class >> next [ Count := (Count ifNil: [ 0 ]) + 1. ^ Count ]`);
+  readSource(image, 'Ticket next. Ticket next');
+  const { rholang } = compileImage(image, { readable: true });
+  assert.doesNotMatch(rholang, /Unused/);
+  assert.equal(run('ticket', rholang), 'deployId: 2\n');
+});
+
+test('arithmetic on integers alone brings in no other numbers', () => {
+  const image = newImage();
+  readSource(image, `Class { #name : 'Grid', #superclass : 'Object', #instVars : [ 'width' ] }
+Grid >> width: n [ width := n ]
+Grid >> row: i [ ^ (i - 1) // width + 1 ]
+Grid >> index: x y: y [ ^ (y - 1) * width + x ]`);
+  readSource(image, 'Rholang export: Grid new');
+  const { rholang, warnings } = compileImage(image);
+  assert.deepEqual(warnings, []);
+  assert.doesNotMatch(rholang, /"Fraction"|"Float"|"ScaledDecimal"/);
 });
 
 test('a selector made at run time finds its method, but not the internal ones', { skip: !RHOCHECK }, () => {

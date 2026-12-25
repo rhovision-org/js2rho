@@ -63,13 +63,14 @@ collections, streams, exceptions, dates and times, a small SUnit. A method body
 ## Size, and several deploys
 
 A rholo node accepts at most 128 KiB (131,072 bytes) of Rholang in a deploy. The compiler follows
-which values can get where, and leaves out all code that cannot run:
+which values can get where, and leaves out all code that cannot run. Then it writes calls in Rholang's short form,
+`for (@x <- f!?(a)) { … }`, and gives everything short names:
 
 | Program | Size |
 |---|---|
-| `3 + 4` | 330 bytes |
-| JavaScript with a small stack class (`test/linked/smalltalk`) | 58 KB |
-| The tests of this compiler, such as `test/smalltalk/collections.st` | 4 to 56 KB |
+| `3 + 4` | 309 bytes |
+| JavaScript with a small stack class (`test/linked/smalltalk`) | 48 KB |
+| The tests of this compiler, such as `test/smalltalk/collections.st` | 3 to 45 KB |
 
 A program that is still too big is written as several deploys with `-o`:
 
@@ -81,6 +82,9 @@ node bin/js2rho.js main.js -o main.rho                           # also for Java
 Deploy them in that order, signed with the same key. All but the last install code, and the last
 one runs the program and gives the answer. The private names go from one to the next on a channel that only
 that key can use. Only Smalltalk code can move to another deploy, not JavaScript.
+
+A class whose methods JavaScript can call with any argument needs more than one that only the program itself uses.
+Numbers are an example: integers alone need no other number classes, but `/` or `0.5` brings in `Fraction` or `Float`.
 
 What makes programs big is code that sends a selector made at run time, as `perform:` with a string that was
 put together: any method with that many arguments can answer. When a program is too big to follow, or a primitive

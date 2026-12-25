@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Usage: js2rho [-o FILE.rho] FILE.js > FILE.rho
 // FILE.js and the modules it imports are linked into one Rholang program; see docs/subset.md. With
-// -o, a program that is too big for one deploy goes to FILE-1.rho, FILE-2.rho and so on.
+// -o, a program that is too big for one deploy is written with short names and no spaces, and one that
+// is still too big goes to FILE-1.rho, FILE-2.rho and so on.
 import { linkDeploys, linkFile } from '../lib/link.js';
 import { tooBig, writeDeploys } from '../lib/output.js';
 
