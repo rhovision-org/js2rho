@@ -12,7 +12,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { compileModule, compileProgram } from '../lib/js2rho.js';
-import { linkFile } from '../lib/link.js';
+import { linkDeploys, linkFile } from '../lib/link.js';
+import { MAX_DEPLOY } from '../lib/rho.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(here, 'linked');
@@ -37,6 +38,34 @@ for (const name of fs.readdirSync(dir).sort()) {
     assert.equal(actual, fs.readFileSync(outFile, 'utf-8'));
   });
 }
+
+test('a program with a Smalltalk class fits in a deploy, or in several smaller ones', () => {
+  const main = path.join(dir, 'smalltalk', 'main.js');
+  const one = linkDeploys(main);
+  assert.deepEqual(one, [linkFile(main)]);
+  assert.ok(Buffer.byteLength(one[0]) < MAX_DEPLOY / 2, `${Buffer.byteLength(one[0])} bytes`);
+  const max = 30000;
+  const parts = linkDeploys(main, max);
+  assert.ok(parts.length > 1);
+  for (const p of parts) assert.ok(Buffer.byteLength(p) <= max, `${Buffer.byteLength(p)} bytes`);
+  if (!RHOCHECK) return;
+  const files = parts.map((p, i) => path.join(tmp, `part-${i}.rho`));
+  files.forEach((f, i) => fs.writeFileSync(f, parts[i]));
+  assert.equal(execFileSync(RHOCHECK, ['--eval', ...files], { encoding: 'utf-8' }), fs.readFileSync(path.join(dir, 'smalltalk', 'main.out'), 'utf-8'));
+});
+
+test('a JavaScript program that is too big as it is gets shorter, and does the same', () => {
+  const main = path.join(dir, 'issuerkit', 'main.js');
+  const whole = linkFile(main);
+  assert.ok(Buffer.byteLength(whole) > MAX_DEPLOY, `${Buffer.byteLength(whole)} bytes`);
+  const [short, ...more] = linkDeploys(main);
+  assert.equal(more.length, 0);
+  assert.ok(Buffer.byteLength(short) < MAX_DEPLOY, `${Buffer.byteLength(short)} bytes`);
+  if (!RHOCHECK) return;
+  const file = path.join(tmp, 'short.rho');
+  fs.writeFileSync(file, short);
+  assert.equal(execFileSync(RHOCHECK, ['--eval', file], { encoding: 'utf-8' }), fs.readFileSync(path.join(dir, 'issuerkit', 'main.out'), 'utf-8'));
+});
 
 test('a module imported by two others is compiled once', () => {
   const rho = compileProgram(path.join(dir, 'shop', 'main.js'), readModule);

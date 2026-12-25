@@ -1,8 +1,9 @@
 //! rhocheck: check Rholang files with rholo's own front end, and optionally run them.
 //!
 //!   rhocheck FILE...         parse and normalize each file
-//!   rhocheck --eval FILE     also run it on a fresh in-memory rholo runtime and print what it
-//!                            sent to stdout, stderr and deployId, as JSON-ish lines
+//!   rhocheck --eval FILE...  also run it on a fresh in-memory rholo runtime and print what it
+//!                            sent to stdout, stderr and deployId, as JSON-ish lines. Several
+//!                            files are deploys that run one after the other, by one signer
 //!
 //! Options for --eval, given after FILE:
 //!
@@ -12,7 +13,8 @@
 //!
 //! For --eval, the system names `rho:io:stdout`, `rho:io:stderr` and `rho:rchain:deployId`
 //! declared on the file's first line (as js2rho emits them) are replaced by private names whose
-//! messages are forwarded to public channels the harness reads after the run.
+//! messages are forwarded to public channels the harness reads after the run. A deploy's
+//! `rho:rchain:deployerId` is replaced by a string, the same for all files.
 use rchain_crypto::hash::blake2b512_random::Blake2b512Random;
 use rchain_models::par_ops::from_expr;
 use rchain_models::sorted::SortedProc;
@@ -21,9 +23,11 @@ use rchain_models::ast::Expr;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--eval") {
-        let path = args.get(1).expect("usage: rhocheck --eval FILE [--relaxed] [--steps N] [--cost]");
-        let src = std::fs::read_to_string(path).expect("read");
-        let opts = Options::parse(&args[2..]);
+        let files = args[1..].iter().take_while(|a| !a.starts_with("--")).count();
+        assert!(files > 0, "usage: rhocheck --eval FILE... [--relaxed] [--steps N] [--cost]");
+        let sources: Vec<String> =
+            args[1..=files].iter().map(|p| std::fs::read_to_string(p).expect("read")).collect();
+        let opts = Options::parse(&args[files + 1..]);
         let code = std::thread::Builder::new()
             .stack_size(64 << 20)
             .spawn(move || {
@@ -32,7 +36,7 @@ fn main() {
                     .enable_all()
                     .build()
                     .expect("tokio runtime")
-                    .block_on(eval(&src, &opts))
+                    .block_on(eval(&sources, &opts))
             })
             .expect("spawn")
             .join()
@@ -83,7 +87,49 @@ const TAPS: &[(&str, &str)] = &[
     ("deployId", "rho:rchain:deployId"),
 ];
 
-async fn eval(src: &str, opts: &Options) -> i32 {
+async fn eval(sources: &[String], opts: &Options) -> i32 {
+    let rt = runtime().await;
+    if opts.relaxed {
+        rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
+    }
+    if let Some(steps) = opts.steps {
+        rt.set_max_reduce_steps(steps);
+    }
+    let mut code = 0;
+    let mut costs = Vec::new();
+    let mut tapped = Vec::new();
+    for (i, src) in sources.iter().enumerate() {
+        let (term, taps) = tap(src);
+        tapped.extend(taps);
+        let rand = Blake2b512Random::from_init(&[i as u8; 32]);
+        let res = match rt.evaluate(&term, &rand).await {
+            Ok(r) => r,
+            Err(e) => {
+                println!("error: {e:?}");
+                return 1;
+            }
+        };
+        if !res.errors.is_empty() {
+            println!("errors: {:?}", res.errors);
+            code = 1;
+        }
+        costs.push(res.cost.value.to_string());
+    }
+    for (n, _) in TAPS.iter().filter(|(n, _)| tapped.contains(n)) {
+        let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{n}"))));
+        let data = rt.get_data_par(&chan).await.expect("get_data_par");
+        for d in data {
+            println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
+        }
+    }
+    if opts.cost {
+        println!("cost: {}", costs.join(" "));
+    }
+    code
+}
+
+/// The term to run for a file, and the system names it declares that the harness reads.
+fn tap(src: &str) -> (String, Vec<&'static str>) {
     let (first, rest) = src.split_once('\n').unwrap_or((src, ""));
     let mut first = first.to_string();
     let mut taps = Vec::new();
@@ -98,37 +144,15 @@ async fn eval(src: &str, opts: &Options) -> i32 {
         .iter()
         .map(|n| format!("for (@x <= {n}) {{ @\"tap:{n}\"!(x) }} |\n"))
         .collect();
-    let term = format!("{first}\n{forwards}{rest}");
-
-    let rt = runtime().await;
-    if opts.relaxed {
-        rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
+    let mut term = format!("{first}\n{forwards}{rest}");
+    const DEPLOYER: &str = "(`rho:rchain:deployerId`)";
+    while let Some(at) = term.find(DEPLOYER) {
+        let start = term[..at].rfind(|c: char| !(c.is_alphanumeric() || c == '_')).map_or(0, |i| i + 1);
+        let name = term[start..at].to_string();
+        term.replace_range(at..at + DEPLOYER.len(), "");
+        term = term.replace(&format!("*{name}"), "\"the signer\"");
     }
-    if let Some(steps) = opts.steps {
-        rt.set_max_reduce_steps(steps);
-    }
-    let rand = Blake2b512Random::from_init(&[0u8; 32]);
-    let res = match rt.evaluate(&term, &rand).await {
-        Ok(r) => r,
-        Err(e) => {
-            println!("error: {e:?}");
-            return 1;
-        }
-    };
-    if !res.errors.is_empty() {
-        println!("errors: {:?}", res.errors);
-    }
-    for n in &taps {
-        let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{n}"))));
-        let data = rt.get_data_par(&chan).await.expect("get_data_par");
-        for d in data {
-            println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
-        }
-    }
-    if opts.cost {
-        println!("cost: {}", res.cost.value);
-    }
-    if res.errors.is_empty() { 0 } else { 1 }
+    (term, taps)
 }
 
 async fn runtime() -> rchain_rholang::runtime::RhoRuntime {

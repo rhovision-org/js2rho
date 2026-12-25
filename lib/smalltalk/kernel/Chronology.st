@@ -249,7 +249,7 @@ DateAndTime class >> fromUnixTime: n [ ^ self utc: n offset: Duration zero ]
 DateAndTime class >> fromSeconds: n [ ^ self utc: n offset: Duration zero ]
 "Milliseconds since 1970, from the block this runs in."
 DateAndTime class >> blockTime [
-	<rholang: 'new r, b in { $rt("uri")!("rho:block:data", ctx, *r) | for (@u <- r) { @u!(*b) | for (_, _, @t <- b) { ret!(t) } } }'>
+	<rholang: 'new r, b in { $rt("uri")!("rho:block:data", ctx, *r) | for (@u <- r) { @u!(*b) | for (_, _, @t <- b) { match t { Int => { ret!(t) } } } } }'>
 	^ 'rho:block:data'
 ]
 DateAndTime class >> now [ ^ self utc: self blockTime / 1000 offset: Duration zero ]
