@@ -240,22 +240,22 @@ BlockClosure >> isClosure [ <rholang: 'ret!(true)'> ]
 BlockClosure >> numArgs [ <rholang: 'match self { (_, (_, n, _)) => { ret!(n) } }'> ]
 BlockClosure >> argumentCount [ <rholang: 'match self { (_, (_, n, _)) => { ret!(n) } }'> ]
 BlockClosure >> value [
-	<rholang: 'match self { (_, (id, 0, caps)) => { @(*st, id)!(caps, ctx, *ret) } _ => { $send("numArgsError:")!(self, 0, ctx, *ret) } }'>
+	<rholang: 'match self { (_, (id, 0, caps)) => { @(*st, "b", id)!(caps, ctx, *ret) } _ => { $send("numArgsError:")!(self, 0, ctx, *ret) } }'>
 ]
 BlockClosure >> value: a [
-	<rholang: 'match self { (_, (id, 1, caps)) => { @(*st, id)!(caps, a, ctx, *ret) } _ => { $send("numArgsError:")!(self, 1, ctx, *ret) } }'>
+	<rholang: 'match self { (_, (id, 1, caps)) => { @(*st, "b", id)!(caps, a, ctx, *ret) } _ => { $send("numArgsError:")!(self, 1, ctx, *ret) } }'>
 ]
 BlockClosure >> value: a value: b [
-	<rholang: 'match self { (_, (id, 2, caps)) => { @(*st, id)!(caps, a, b, ctx, *ret) } _ => { $send("numArgsError:")!(self, 2, ctx, *ret) } }'>
+	<rholang: 'match self { (_, (id, 2, caps)) => { @(*st, "b", id)!(caps, a, b, ctx, *ret) } _ => { $send("numArgsError:")!(self, 2, ctx, *ret) } }'>
 ]
 BlockClosure >> value: a value: b value: c [
-	<rholang: 'match self { (_, (id, 3, caps)) => { @(*st, id)!(caps, a, b, c, ctx, *ret) } _ => { $send("numArgsError:")!(self, 3, ctx, *ret) } }'>
+	<rholang: 'match self { (_, (id, 3, caps)) => { @(*st, "b", id)!(caps, a, b, c, ctx, *ret) } _ => { $send("numArgsError:")!(self, 3, ctx, *ret) } }'>
 ]
 BlockClosure >> value: a value: b value: c value: d [
-	<rholang: 'match self { (_, (id, 4, caps)) => { @(*st, id)!(caps, a, b, c, d, ctx, *ret) } _ => { $send("numArgsError:")!(self, 4, ctx, *ret) } }'>
+	<rholang: 'match self { (_, (id, 4, caps)) => { @(*st, "b", id)!(caps, a, b, c, d, ctx, *ret) } _ => { $send("numArgsError:")!(self, 4, ctx, *ret) } }'>
 ]
 BlockClosure >> cull: a [
-	<rholang: 'match self { (_, (id, 0, caps)) => { @(*st, id)!(caps, ctx, *ret) } (_, (id, 1, caps)) => { @(*st, id)!(caps, a, ctx, *ret) } _ => { $send("numArgsError:")!(self, 1, ctx, *ret) } }'>
+	<rholang: 'match self { (_, (id, 0, caps)) => { @(*st, "b", id)!(caps, ctx, *ret) } (_, (id, 1, caps)) => { @(*st, "b", id)!(caps, a, ctx, *ret) } _ => { $send("numArgsError:")!(self, 1, ctx, *ret) } }'>
 ]
 BlockClosure >> cull: a cull: b [ ^ self numArgs < 2 ifTrue: [ self cull: a ] ifFalse: [ self value: a value: b ] ]
 BlockClosure >> cull: a cull: b cull: c [ ^ self numArgs < 3 ifTrue: [ self cull: a cull: b ] ifFalse: [ self value: a value: b value: c ] ]

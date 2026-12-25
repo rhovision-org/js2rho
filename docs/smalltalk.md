@@ -9,6 +9,7 @@ projects keep in git, so a library compiles as it is, with no edits.
 node bin/smalltalk2rho.js -e '3 + 4' > sum.rho
 node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' > program.rho
 node bin/smalltalk2rho.js < program.st > program.rho
+node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' -o program.rho
 ```
 
 ```js
@@ -49,7 +50,8 @@ Everything lives under one private name, `st`.
 
 Each selector has a dispatcher, which finds the method by the receiver's class. `3 + 4` and
 comparisons are done in place when both sides are integers, and sent otherwise, so classes can
-define `+`. The program holds only the classes and methods it can reach.
+define `+`. The program holds only the classes and methods it can reach. The output has short names
+and no spaces; `--readable` shows it as in this table.
 
 **Exceptions** behave as in Smalltalk: the handler runs before the stack unwinds, so `resume:`,
 `retry`, `pass`, `outer`, `return:` and `ensure:` work, and so does `^` from inside a block.
@@ -57,6 +59,33 @@ define `+`. The program holds only the classes and methods it can reach.
 **Base library**: `lib/smalltalk/kernel/*.st` is written in Smalltalk: numbers, strings,
 collections, streams, exceptions, dates and times, a small SUnit. A method body
 `<rholang: '...'>` is Rholang source.
+
+## Size, and several deploys
+
+A rholo node accepts at most 128 KiB (131,072 bytes) of Rholang in a deploy. The compiler follows
+which values can get where, and leaves out all code that cannot run:
+
+| Program | Size |
+|---|---|
+| `3 + 4` | 330 bytes |
+| JavaScript with a small stack class (`test/linked/smalltalk`) | 58 KB |
+| The tests of this compiler, such as `test/smalltalk/collections.st` | 4 to 56 KB |
+
+A program that is still too big is written as several deploys with `-o`:
+
+```bash
+node bin/smalltalk2rho.js big/src -e 'Big new run' -o big.rho    # big.rho, or big-1.rho, big-2.rho ...
+node bin/js2rho.js main.js -o main.rho                           # also for JavaScript that imports Smalltalk
+```
+
+Deploy them in that order, signed with the same key. All but the last install code, and the last
+one runs the program and gives the answer. The private names go from one to the next on a channel that only
+that key can use. Only Smalltalk code can move to another deploy, not JavaScript.
+
+What makes programs big is code that sends a selector made at run time, as `perform:` with a string that was
+put together: any method with that many arguments can answer. When a program is too big to follow, or a primitive
+uses Rholang that the compiler does not read, it keeps everything that might be needed and says so in a
+warning.
 
 ## Calling between languages
 
@@ -99,8 +128,7 @@ The tests left out, and why, are listed in `libraries.json`.
 
 - **Speed.** rholo does about a thousand messages a second on such programs, and one deploy on a
   node is limited to 100,000 reduction steps, about 30,000 message sends. Parsing a small CSV file
-  with NeoCSV takes under 2,000 of them. Loading the base library
-  takes about a second.
+  with NeoCSV takes under 2,000 of them.
 - **No images.** `become:`, `thisContext`, method compilation at run time, processes with
   priorities, files, sockets and random numbers are not there. `fork` runs a block in parallel.
 - **Characters** can be made from a number for Latin, Greek, Cyrillic and Japanese kana, common

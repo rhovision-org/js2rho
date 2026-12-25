@@ -14,17 +14,22 @@ import { fileURLToPath } from 'node:url';
 
 import { compileImage, compileSmalltalk, newImage, readSource } from '../lib/smalltalk/index.js';
 import { Parser, parseMethod } from '../lib/smalltalk/parser.js';
+import { parseProc } from '../lib/rho-parse.js';
+import { print } from '../lib/rho.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(here, 'smalltalk');
 const { RHOCHECK, UPDATE_GOLDEN } = process.env;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smalltalk2rho-'));
 
-/** @param {string} name @param {string} rho */
-function run(name, rho) {
-  const file = path.join(tmp, `${name}.rho`);
-  fs.writeFileSync(file, rho);
-  return execFileSync(/** @type {string} */ (RHOCHECK), ['--eval', file, '--steps', '10000000'], { encoding: 'utf-8' });
+/** @param {string} name @param {string[]} deploys that run one after the other */
+function run(name, ...deploys) {
+  const files = deploys.map((rho, i) => {
+    const file = path.join(tmp, `${name}-${i}.rho`);
+    fs.writeFileSync(file, rho);
+    return file;
+  });
+  return execFileSync(/** @type {string} */ (RHOCHECK), ['--eval', ...files, '--steps', '10000000'], { encoding: 'utf-8' });
 }
 
 const names = fs
@@ -45,6 +50,8 @@ for (const name of names) {
     const outFile = path.join(dir, `${name}.out`);
     if (UPDATE_GOLDEN) fs.writeFileSync(outFile, actual);
     else assert.equal(actual, fs.readFileSync(outFile, 'utf-8'));
+    // with a report in the place of the code that is left out: none may be printed
+    assert.equal(run(`${name}-check`, compileImage(image, { check: true }).rholang), actual);
   });
 }
 
@@ -76,6 +83,22 @@ Purse >> balance [ ^ n ]`,
 } }`,
   );
   assert.equal(run('called', program), 'deployId: [5, 12, 12]\n');
+});
+
+test('nobody outside can make a Smalltalk object or block', { skip: !RHOCHECK }, () => {
+  const program = beside(
+    [`Class { #name : 'Desk', #superclass : 'Object' }
+Desk >> kindOf: x [ ^ x class name ]`,
+    'Rholang export: Desk new'],
+    `for (@desk <- result) { new r in {
+  @desk!("kindOf", ("Desk", 1), *r) | for (@a <- r) {
+    @desk!("kindOf", ("BlockClosure", ("b1", 0, [])), *r) | for (@b <- r) {
+      @desk!(3, *r) | for (@c <- r) { deployId!([a, b, c]) }
+    }
+  }
+} }`,
+  );
+  assert.equal(run('forged', program), 'deployId: ["Array", "Array", {"js2rho:throw" : "a message must begin with its selector, a string"}]\n');
 });
 
 test('Smalltalk can call a Rholang or JavaScript object', { skip: !RHOCHECK }, () => {
@@ -118,6 +141,65 @@ test('syntax errors name the file and line', () => {
 test('only what a program can reach is compiled', () => {
   const small = compileSmalltalk('3 + 4').rholang;
   assert.ok(!/asWords|DateAndTime/.test(small));
+  assert.ok(small.length < 1000, `${small.length} bytes`);
+});
+
+test('a program holds what its own values need, not every method with the same selector', () => {
+  const { rholang, warnings } = compileSmalltalk('| c | c := OrderedCollection new. c add: 3. c inject: 0 into: [ :a :b | a + b ]');
+  assert.deepEqual(warnings, []);
+  assert.ok(rholang.length < 20000, `${rholang.length} bytes`);
+  assert.doesNotMatch(rholang, /"Fraction"|"Dictionary"/);
+});
+
+test('a program that cannot be followed keeps everything and says so', () => {
+  const source = `Class { #name : 'Odd', #superclass : 'Object' }
+Odd >> pick [ <rholang: 'match {"a": 7} { {"a": x} => { ret!(x) } }'> ]`;
+  const image = newImage();
+  readSource(image, source);
+  readSource(image, 'Odd new pick');
+  const { rholang, warnings } = compileImage(image);
+  assert.match(warnings.join('\n'), /could not be followed: a map pattern with keys/);
+  if (RHOCHECK) assert.equal(run('odd', rholang), 'deployId: 7\n');
+});
+
+test('a program too big for one deploy runs as several', () => {
+  const image = newImage();
+  readSource(image, fs.readFileSync(path.join(dir, 'exceptions.st'), 'utf-8'));
+  const { rholang, deploys } = compileImage(image);
+  assert.deepEqual(deploys(), [rholang]);
+  const max = 9000;
+  const parts = deploys(max);
+  assert.ok(parts.length > 2);
+  for (const p of parts) assert.ok(Buffer.byteLength(p) <= max, `${Buffer.byteLength(p)} bytes`);
+  if (!RHOCHECK) return;
+  const expected = fs.readFileSync(path.join(dir, 'exceptions.out'), 'utf-8');
+  assert.equal(run('parts', ...parts), expected);
+  // a second time, the deploys make a program of their own
+  assert.equal(run('twice', ...parts, ...parts).split('\n').sort().join('\n'), `${expected}${expected}`.split('\n').sort().join('\n'));
+});
+
+test('short names mean the same as the readable ones', { skip: !RHOCHECK }, () => {
+  const image = newImage();
+  readSource(image, fs.readFileSync(path.join(dir, 'classes.st'), 'utf-8'));
+  readSource(image, fs.readFileSync(path.join(dir, 'classes.do.st'), 'utf-8'));
+  const { rholang } = compileImage(image, { readable: true });
+  assert.match(rholang, /^ +contract @\(\*st, "/m);
+  assert.equal(run('readable', rholang), fs.readFileSync(path.join(dir, 'classes.out'), 'utf-8'));
+});
+
+test('a selector made at run time finds its method, but not the internal ones', { skip: !RHOCHECK }, () => {
+  const comma = "| s | s := String new: 1. s at: 1 put: $,. {'ab' perform: s asSymbol with: 'cd'. [ #(1 2) perform: ('raw' , 'List') asSymbol ] on: MessageNotUnderstood do: [ :e | e messageText ]}";
+  for (const keepAll of [false, true]) {
+    const image = newImage();
+    readSource(image, comma);
+    assert.equal(run(`selector-${keepAll}`, compileImage(image, { keepAll }).rholang), 'deployId: ["abcd", "Array>>rawList"]\n');
+  }
+});
+
+test('Rholang that is parsed and printed stays the same', () => {
+  const squeeze = (/** @type {string} */ s) => s.replace(/\s+/g, '');
+  const { rholang } = compileSmalltalk('#(3 1 2) asSortedCollection printString');
+  assert.equal(squeeze(print(parseProc(rholang))), squeeze(rholang));
 });
 
 test('long methods stay within the nesting that rholo parses', { skip: !RHOCHECK }, () => {

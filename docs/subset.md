@@ -197,7 +197,10 @@ await E(s).push(1);
 All the Smalltalk a program imports is one part that runs beside the vat, not in its turns. So every
 call takes `E`, and calls without `await` may arrive in another order. JS calls a method by the
 first keyword of its selector, or by all of it: `E(map)['at:put:'](k, v)`.
-An error that Smalltalk doesn't handle is thrown at the caller, as text. Importing Smalltalk adds its base library to the program, several hundred kilobytes of Rholang.
+An error that Smalltalk doesn't handle is thrown at the caller, as text. Importing Smalltalk
+adds what the imported classes need of its base library, about 50 KB of Rholang for a small class.
+`js2rho -o main.rho main.js` writes a program of more than 128 KiB, the most a node accepts, as
+[several deploys](smalltalk.md#size-and-several-deploys).
 
 `compileModule`, for one source in memory, refuses these imports and named exports.
 `compileProgram(entry, readModule, { findPrimitive, compileSmalltalk })` in `lib/js2rho.js` reads no
