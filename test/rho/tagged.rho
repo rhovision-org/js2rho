@@ -1,0 +1,16 @@
+// Exercises jessie-lib/tagged.rho and passStyle.rho together; a record shaped like a tagged
+// value is still a copyRecord.
+new t, r1, r2, r3, r4, r5, r6 in {
+  makeTagged!("copyBag", [["a", 1]], *t) |
+  for (@tagged <- t) {
+    getTag!(tagged, *r1) | getPayload!(tagged, *r2) | passStyleOf!(tagged, *r3) |
+    passStyleOf!({"tag": "copyBag", "payload": []}, *r4) | isTagged!(tagged, *r5) |
+    getTag!({"tag": "copyBag"}, *r6) |
+    for (@a <- r1 & @b <- r2 & @c <- r3 & @d <- r4 & @e <- r5 & @f <- r6) {
+      match f {
+        (=*js2rhoThrow, why) => { stdout!([a, b, c, d, e, why]) }
+        _ => { stdout!([a, b, c, d, e, "getTag answered", f]) }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+// Exercises jessie-lib/recordKeys.rho; test/jessie-lib-rho.test.js puts the two in parallel.
+new r1, r2 in {
+  recordKeys!({"b": 1, "a": 2}, *r1) | recordKeys!({}, *r2) |
+  for (@a <- r1 & @b <- r2) { stdout!([a, b]) }
+}

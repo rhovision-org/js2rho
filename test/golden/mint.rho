@@ -1,4 +1,4 @@
-new js2rho_vat, js2rho_turn, js2rho_next, js2rho_settle, js2rho_promise, js2rho_ours, rest_58, rest_59 in {
+new js2rho_vat, js2rho_turn, js2rho_next, js2rho_settle, js2rho_promise, js2rho_answer, js2rho_remote, js2rho_ours, js2rhoThrow, rest_58, rest_59 in {
 new loop in {
   contract loop(_) = {
     for (@go <- js2rho_next) { for (_ <- js2rho_turn) { @go!(Nil) | loop!(Nil) } }
@@ -17,43 +17,49 @@ contract js2rho_settle(@v, ret) = {
 contract js2rho_promise(r, p) = {
   for (@v <- r) { contract p(ret) = { js2rho_settle!(v, *ret) } }
 }
+|
+contract js2rho_remote(r, p) = {
+  for (@v <- r) {
+    match v {
+      {"js2rho:throw": e} => { contract p(ret) = { ret!((*js2rhoThrow, e)) } }
+      _ => { contract p(ret) = { js2rho_settle!(v, *ret) } }
+    }
+  }
+}
+|
+contract js2rho_answer(@v, ret) = {
+  new r in {
+    js2rho_settle!(v, *r) |
+    for (@x <- r) {
+      match x {
+        (=*js2rhoThrow, e) => { ret!({"js2rho:throw": e}) }
+        _ => { ret!(x) }
+      }
+    }
+  }
+}
   |
   js2rho_ours!({})
   |
-  contract rest_58(mStore_2, @amount, @v_25, outcome_23, balanceCell_9) = {
-    for (@m_30 <<- mStore_2) {
-      match (amount) {
-        nat_31 => {
-          if (nat_31 >= 0) {
-            match (m_30.getOrElse(v_25, Nil)) {
-              f_33 => {
-                for (@ours_32 <<- js2rho_ours) {
-                  if (ours_32.getOrElse(f_33, Set()).contains([1])) {
-                    new r_34 in {
-                      @{[*js2rho_vat, f_33]}!(nat_31, *r_34)
-                      |
-                      for (@v_35 <- r_34) {
-                        match v_35 {
-                          {"js2rho:throw": err_36} => {
-                            outcome_23!({"js2rho:throw": err_36})
-                            |
-                            js2rho_turn!(Nil)
-                          }
-                          _ => {
-                            for (@balance_37 <- balanceCell_9) {
-                              balanceCell_9!((balance_37 + amount))
-                              |
-                              outcome_23!(Nil)
-                              |
-                              js2rho_turn!(Nil)
-                            }
-                          }
-                        }
-                      }
-                    }
-                  } else {
-                    // no such call
-                    outcome_23!({"js2rho:throw": {"name": "TypeError", "message": "this value is not a function of this vat that takes 1 argument; for a remote object, use E"}})
+  contract rest_58(@m_30, @v_25, @nat_31, r_34, outcome_23, balanceCell_9, @amount) = {
+    match (m_30.getOrElse(v_25, Nil)) {
+      f_33 => {
+        for (@ours_32 <<- js2rho_ours) {
+          if (ours_32.getOrElse(f_33, Set()).contains([1])) {
+            @{[*js2rho_vat, f_33]}!(nat_31, *r_34)
+            |
+            for (@v_35 <- r_34) {
+              match v_35 {
+                (=*js2rhoThrow, err_36) => {
+                  outcome_23!((*js2rhoThrow, err_36))
+                  |
+                  js2rho_turn!(Nil)
+                }
+                _ => {
+                  for (@balance_37 <- balanceCell_9) {
+                    balanceCell_9!((balance_37 + amount))
+                    |
+                    outcome_23!(Nil)
                     |
                     js2rho_turn!(Nil)
                   }
@@ -61,8 +67,8 @@ contract js2rho_promise(r, p) = {
               }
             }
           } else {
-            // Nat: not a natural number
-            outcome_23!({"js2rho:throw": ["not a natural number", nat_31]})
+            // no such call
+            outcome_23!((*js2rhoThrow, {"name": "TypeError", "message": "this value is not a function of this vat that takes 1 argument; for a remote object, use E"}))
             |
             js2rho_turn!(Nil)
           }
@@ -71,20 +77,20 @@ contract js2rho_promise(r, p) = {
     }
   }
   |
-  contract rest_59(outcome_23, @nat_29) = {
+  contract rest_59(outcome_23, @nat_31) = {
     // Nat: not a natural number
-    outcome_23!({"js2rho:throw": ["not a natural number", nat_29]})
+    outcome_23!((*js2rhoThrow, ["not a natural number", nat_31]))
     |
     js2rho_turn!(Nil)
   }
   |
   new Mint in {
     contract @{[*js2rho_vat, *Mint]}(@"make", ret_1) = {
-      new makePurse, mint in {
-        for (@ours_57 <- js2rho_ours) {
-          js2rho_ours!(ours_57.union({*mint: Set([1])}))
-          |
-          new mStore_2 in {
+      new mStore_2 in {
+        new makePurse, mint in {
+          for (@ours_57 <- js2rho_ours) {
+            js2rho_ours!(ours_57.union({*mint: Set([1])}))
+            |
             mStore_2!({})
             |
             contract @{[*js2rho_vat, *makePurse]}(ret_3) = {
@@ -93,8 +99,8 @@ contract js2rho_promise(r, p) = {
                 |
                 for (@v_5 <- r_4) {
                   match v_5 {
-                    {"js2rho:throw": err_6} => {
-                      ret_3!({"js2rho:throw": err_6})
+                    (=*js2rhoThrow, err_6) => {
+                      ret_3!((*js2rhoThrow, err_6))
                     }
                     _ => {
                       ret_3!(v_5)
@@ -108,9 +114,9 @@ contract js2rho_promise(r, p) = {
               new balanceCell_9 in {
                 balanceCell_9!(balance_10)
                 |
-                new purse, decr in {
+                new decr, purse in {
                   for (@ours_56 <- js2rho_ours) {
-                    js2rho_ours!(ours_56.union({*purse: Set(["getBalance", 0], ["makePurse", 0], ["deposit", 2]), *decr: Set([1])}))
+                    js2rho_ours!(ours_56.union({*decr: Set([1]), *purse: Set(["getBalance", 0], ["makePurse", 0], ["deposit", 2])}))
                     |
                     contract @{[*js2rho_vat, *purse]}(@"getBalance", ret_11) = {
                       for (@v_12 <<- balanceCell_9) {
@@ -119,18 +125,16 @@ contract js2rho_promise(r, p) = {
                     }
                     |
                     contract purse(@"getBalance", ret_13) = {
-                      new go_16 in {
+                      new go_16, r_14 in {
                         js2rho_next!(*go_16)
                         |
                         for (_ <- go_16) {
-                          new r_14 in {
-                            @{[*js2rho_vat, *purse]}!("getBalance", *r_14)
+                          @{[*js2rho_vat, *purse]}!("getBalance", *r_14)
+                          |
+                          for (@v_15 <- r_14) {
+                            js2rho_turn!(Nil)
                             |
-                            for (@v_15 <- r_14) {
-                              js2rho_turn!(Nil)
-                              |
-                              js2rho_settle!(v_15, *ret_13)
-                            }
+                            js2rho_answer!(v_15, *ret_13)
                           }
                         }
                       }
@@ -141,53 +145,60 @@ contract js2rho_promise(r, p) = {
                     }
                     |
                     contract purse(@"makePurse", ret_17) = {
-                      new go_20 in {
+                      new go_20, r_18 in {
                         js2rho_next!(*go_20)
                         |
                         for (_ <- go_20) {
-                          new r_18 in {
-                            @{[*js2rho_vat, *makePurse]}!(*r_18)
+                          @{[*js2rho_vat, *makePurse]}!(*r_18)
+                          |
+                          for (@v_19 <- r_18) {
+                            js2rho_turn!(Nil)
                             |
-                            for (@v_19 <- r_18) {
-                              js2rho_turn!(Nil)
-                              |
-                              js2rho_settle!(v_19, *ret_17)
-                            }
+                            js2rho_answer!(v_19, *ret_17)
                           }
                         }
                       }
                     }
                     |
                     contract @{[*js2rho_vat, *purse]}(@"deposit", @amount, @srcP, ret_21) = {
-                      new outcome_23, p_22 in {
+                      new outcome_23, p_22, r_24, go_26, r_34 in {
                         js2rho_promise!(*outcome_23, *p_22)
                         |
-                        new r_24 in {
-                          js2rho_settle!(srcP, *r_24)
+                        js2rho_settle!(srcP, *r_24)
+                        |
+                        ret_21!({"js2rho:promise": *p_22})
+                        |
+                        for (@v_25 <- r_24) {
+                          js2rho_next!(*go_26)
                           |
-                          ret_21!({"js2rho:promise": *p_22})
-                          |
-                          for (@v_25 <- r_24) {
-                            new go_26 in {
-                              js2rho_next!(*go_26)
-                              |
-                              for (_ <- go_26) {
-                                match v_25 {
-                                  {"js2rho:throw": err_27} => {
-                                    outcome_23!({"js2rho:throw": err_27})
-                                    |
-                                    js2rho_turn!(Nil)
-                                  }
-                                  _ => {
-                                    for (@v_28 <<- balanceCell_9) {
-                                      match (v_28 + amount) {
-                                        nat_29 => {
-                                          if (nat_29 >= 0) {
-                                            rest_58!(*mStore_2, amount, v_25, *outcome_23, *balanceCell_9)
-                                          } else {
-                                            rest_59!(*outcome_23, nat_29)
+                          for (_ <- go_26) {
+                            match v_25 {
+                              (=*js2rhoThrow, err_27) => {
+                                outcome_23!((*js2rhoThrow, err_27))
+                                |
+                                js2rho_turn!(Nil)
+                              }
+                              _ => {
+                                for (@v_28 <<- balanceCell_9) {
+                                  match (v_28 + amount) {
+                                    nat_29 => {
+                                      if (nat_29 >= 0) {
+                                        for (@m_30 <<- mStore_2) {
+                                          match (amount) {
+                                            nat_31 => {
+                                              if (nat_31 >= 0) {
+                                                rest_58!(m_30, v_25, nat_31, *r_34, *outcome_23, *balanceCell_9, amount)
+                                              } else {
+                                                rest_59!(*outcome_23, nat_31)
+                                              }
+                                            }
                                           }
                                         }
+                                      } else {
+                                        // Nat: not a natural number
+                                        outcome_23!((*js2rhoThrow, ["not a natural number", nat_29]))
+                                        |
+                                        js2rho_turn!(Nil)
                                       }
                                     }
                                   }
@@ -200,18 +211,16 @@ contract js2rho_promise(r, p) = {
                     }
                     |
                     contract purse(@"deposit", @a_38, @a_39, ret_40) = {
-                      new go_43 in {
+                      new go_43, r_41 in {
                         js2rho_next!(*go_43)
                         |
                         for (_ <- go_43) {
-                          new r_41 in {
-                            @{[*js2rho_vat, *purse]}!("deposit", a_38, a_39, *r_41)
+                          @{[*js2rho_vat, *purse]}!("deposit", a_38, a_39, *r_41)
+                          |
+                          for (@v_42 <- r_41) {
+                            js2rho_turn!(Nil)
                             |
-                            for (@v_42 <- r_41) {
-                              js2rho_turn!(Nil)
-                              |
-                              js2rho_settle!(v_42, *ret_40)
-                            }
+                            js2rho_answer!(v_42, *ret_40)
                           }
                         }
                       }
@@ -229,7 +238,7 @@ contract js2rho_promise(r, p) = {
                               // Nat: not a natural number
                               balanceCell_9!(balance_45)
                               |
-                              ret_44!({"js2rho:throw": ["not a natural number", nat_46]})
+                              ret_44!((*js2rhoThrow, ["not a natural number", nat_46]))
                             }
                           }
                         }
@@ -253,18 +262,16 @@ contract js2rho_promise(r, p) = {
     }
     |
     contract Mint(@"make", ret_52) = {
-      new go_55 in {
+      new go_55, r_53 in {
         js2rho_next!(*go_55)
         |
         for (_ <- go_55) {
-          new r_53 in {
-            @{[*js2rho_vat, *Mint]}!("make", *r_53)
+          @{[*js2rho_vat, *Mint]}!("make", *r_53)
+          |
+          for (@v_54 <- r_53) {
+            js2rho_turn!(Nil)
             |
-            for (@v_54 <- r_53) {
-              js2rho_turn!(Nil)
-              |
-              js2rho_settle!(v_54, *ret_52)
-            }
+            js2rho_answer!(v_54, *ret_52)
           }
         }
       }

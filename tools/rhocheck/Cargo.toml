@@ -7,11 +7,11 @@ publish = false
 
 # Pinned so a check names the exact rholo it used. Bump all five revs together.
 [dependencies]
-rchain-rholang = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
-rchain-models = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
-rchain-rspace = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
-rchain-shared = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
-rchain-crypto = { git = "https://github.com/rhovision-org/rholo", rev = "bf6a71fff5d2db5fa389308ad95b0922cc74b457" }
+rchain-rholang = { git = "https://github.com/rhovision-org/rholo", rev = "5832ef10b5bf4efd97422ed07a69b1652edde062" }
+rchain-models = { git = "https://github.com/rhovision-org/rholo", rev = "5832ef10b5bf4efd97422ed07a69b1652edde062" }
+rchain-rspace = { git = "https://github.com/rhovision-org/rholo", rev = "5832ef10b5bf4efd97422ed07a69b1652edde062" }
+rchain-shared = { git = "https://github.com/rhovision-org/rholo", rev = "5832ef10b5bf4efd97422ed07a69b1652edde062" }
+rchain-crypto = { git = "https://github.com/rhovision-org/rholo", rev = "5832ef10b5bf4efd97422ed07a69b1652edde062" }
 tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
 
 [workspace]
