@@ -28,23 +28,35 @@ const refused = [
   ['a guard from elsewhere', exo('m() {}', `(1 ? M : M)`), /not M\.interface/],
   ['a zone that is not defined', `const make = nowhere.exoClass('X', undefined, () => ({}), {});`, /unknown identifier nowhere/],
 ];
-const needsE = /without E: it can come from another vat/;
 /** @param {string} body */
 const main = (body) => `import { E, Far } from '@endo/far'; import lookup from 'rho:registry:lookup';
   export default async function main() { ${body} }`;
 refused.push(
-  ['calling an argument of an exo method', exo('m(x) { x.go(); }'), needsE],
-  ['calling part of an argument', exo('m({ a }) { a.go(); }'), needsE],
-  ['calling an argument kept in the state', exo('go() { this.state.n.go(); }, set(x) { this.state.n = x; }'), needsE],
-  ['calling an argument of a Far method', main(`const f = Far('f', { m(cb) { return cb(); } }); return f;`), needsE],
-  ['calling the answer to a message', main(`const x = await E(lookup)('rho:x'); return x.m();`), needsE],
   ['a method that one of our objects does not have', main(`const f = Far('f', { m() { return 1; } }); return f.n();`), /calling f\.n with 0 arguments/],
   ['a call with too few arguments', main(`const f = (a, b) => a; return f(1);`), /calling f with 1 arguments/],
   ['an array method it does not know', `const xs = []; xs.push(1);`, /the method push on an array/],
-  ['calling the answer directly', main(`return (await lookup('rho:x')).m();`), needsE],
 );
 for (const [what, src, message] of refused) {
   test(`refuses ${what}`, () => assert.throws(() => compileModule(src), message));
+}
+
+/** Calls to values that may be another vat's, or may be our own: which, only running it tells. */
+const warned = [
+  ['calling an argument of an exo method', exo('m(x) { x.go(); }')],
+  ['calling part of an argument', exo('m({ a }) { a.go(); }')],
+  ['calling an argument kept in the state', exo('go() { this.state.n.go(); }, set(x) { this.state.n = x; }')],
+  ['calling an argument of a Far method', main(`const f = Far('f', { m(cb) { return cb(); } }); return f;`)],
+  ['calling the answer to a message', main(`const x = await E(lookup)('rho:x'); return x.m();`)],
+  ['calling the answer directly', main(`return (await lookup('rho:x')).m();`)],
+];
+for (const [what, src] of warned) {
+  test(`warns of ${what} without E`, () => {
+    /** @type {string[]} */
+    const warnings = [];
+    compileModule(src, { warn: (m) => warnings.push(m) });
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /^\d+:\d+: calling .* without E: if it comes from another vat/);
+  });
 }
 
 test('a method that only reads its state peeks; one that writes takes and puts back', () => {
