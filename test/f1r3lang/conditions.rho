@@ -1,0 +1,36 @@
+// theories: signal.theory parcel.theory
+// Conditions on terms: templates, connectives, steps of the rewrites.
+new stdout(`rho:io:stdout`), a : Signal, b : Signal, c : Signal, d : Signal, e : Signal,
+    f : Signal, g : Signal, h : Signal, post : Parcel in {
+  // some step, in a context
+  a!( Signal:Sig`lo` ) | a!( Signal:Sig`lo~` ) |
+  for (@Signal:Sig`${p}` <= a where p matches (<|Signal:Run`eval(${[]},end)`|> true)) {
+    match p { Signal:Sig`lo` => { stdout!("lo steps") } Signal:Sig`lo~` => { stdout!("lo~ steps") } }
+  } |
+  // its own step, under connectives
+  b!( Signal:Run`boxed(done(yes))` ) | b!( Signal:Run`done(no)` ) |
+  for (@Signal:Run`${p}` <= b where p matches (<||> Signal:Run`done(yes)` and not Signal:Run`done(${_})`)) { stdout!("opened") } |
+  for (@Signal:Run`${p}` <= b where p matches not <||> true) { stdout!("stuck") } |
+  // a rewrite with a premise
+  c!( Signal:Run`boxed(eval(hi,end))` ) |
+  for (@Signal:Run`${p}` <- c where p matches <||> Signal:Run`boxed(ret(yes,end))`) { stdout!("inside") } |
+  // two steps
+  d!( Signal:Run`eval(hi,end)` ) |
+  for (@Signal:Run`${p}` <- d where p matches (<||> <||> Signal:Run`done(yes)`)) { stdout!("two steps") } |
+  // a value the receive binds, by its name in a template
+  e!( Signal:Sig`hi`, Signal:Cont`then(lo,end)` ) | e!( Signal:Sig`lo`, Signal:Cont`end` ) |
+  for (@Signal:Sig`${p}`, @Signal:Cont`${k}` <= e
+       where p matches (<|Signal:Run`eval(${[]},${k})`|> Signal:Run`ret(yes,${k})`)) { stdout!("rest kept") } |
+  // one of several steps is enough
+  f!( Signal:Run`coin` ) |
+  for (@Signal:Run`${p}` <- f where p matches (<||> Signal:Run`done(no)`)) { stdout!("tails is possible") } |
+  // implication and disjunction, and a variable of the template
+  g!( Signal:Sig`hi` ) |
+  for (@Signal:Sig`${p}` <- g where p matches (Signal:Sig`${q:Sig}~` implies Signal:Sig`lo`)) { stdout!("implies") } |
+  h!( Signal:Sig`hi` ) |
+  for (@Signal:Sig`${p}` <- h where p matches (Signal:Sig`lo` or Signal:Sig`hi`)) { stdout!("or") } |
+  post!( Parcel:Item`pack(fancy,coal)` ) | post!( Parcel:Item`pack(fancy,ring)` ) |
+  for (@Parcel:Item`${x}` <- post where x matches (<|Parcel:Result`open(${[]})`|> Parcel:Result`joy`)) {
+    match x { Parcel:Item`pack(${w:Wrap},ring)` => { stdout!("ring") } Parcel:Item`pack(${w:Wrap},coal)` => { stdout!("coal") } }
+  }
+}

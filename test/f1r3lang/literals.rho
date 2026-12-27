@@ -1,0 +1,12 @@
+// theories: literals.theory
+// Values of ground types inside terms, negative and large numbers, and a process in a term.
+new s : Lits, t : Lits, stdout(`rho:io:stdout`), big, all in {
+  s!(Lits:E`num(-7)`) | s!(Lits:E`str("a b", true)`) |
+  for (@Lits:E`num(-7)` <- s) { stdout!("num") } |
+  for (@Lits:E`str(${x}, true)` <- s) { stdout!(x) } |
+  match 4 { n => { t!(Lits:E`num(${n})`) } } |
+  for (@Lits:E`num(${m})` <- t) { stdout!(m + 1) } |
+  big!(-9223372036854775808, 115792089237316195423570985008687907853n) |
+  for (@x, @y <- big where x == -9223372036854775808) { stdout!((x, y > 5n)) } |
+  all!(1, 2, 3) | for (@a ...@rest <- all) { stdout!((a, rest)) }
+}

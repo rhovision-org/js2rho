@@ -1,0 +1,6 @@
+// options: --drop-seals
+// Cost membranes on a process, a receive, its guard and its body.
+new stdout(`rho:io:stdout`), d, c in {
+  {% c!(1) %}[d] |
+  {% for (@v <- c where {% v > 0 %}[d]) {% stdout!(("paid", v)) %}[d] %}[d (*) d]
+}

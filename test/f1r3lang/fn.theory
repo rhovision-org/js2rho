@@ -1,0 +1,9 @@
+-- Functions of one argument: a theory with a binder.
+Theory Fn() {
+  Types { Term; }
+  Exports { Term; }
+  Terms {
+    Fun  . ^x.body:[Term -> Term] |- "(" "fn" x "." body ")" : Term;
+    Call . f:Term, a:Term         |- "(" f "of" a ")"        : Term;
+  }
+}

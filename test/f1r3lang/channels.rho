@@ -1,0 +1,23 @@
+// Guarded channels that travel: through contracts, other channels and collections.
+new stdout(`rho:io:stdout`), sink, pass, box, listen, cell in {
+  // the receive is in a contract, the channel comes from its caller
+  contract listen(c, @least) = { for (@x <- c where x >= least) { stdout!(("listen", x)) } } |
+  new mine in { listen!(*mine, 10) | mine!(9) | mine!(11) } |
+  // the channel is sent on another channel, and in a list
+  new mine in { pass!([1, *mine]) | for (@[_, c] <- pass) { @c!(20) } | for (@x <- mine where x > 19) { stdout!(("passed", x)) } } |
+  // a reply channel
+  contract sink(@x, ret) = { ret!(x * 2) } |
+  new r in { sink!(21, *r) | for (@x <- r where x == 42 and x > 0) { stdout!(("reply", x)) } } |
+  // synchronous sends
+  contract box(ret, @x) = { ret!(x) } |
+  for (@x <- box!?(5) where x > 4) { stdout!(("sync", x)) } |
+  box!?(1); stdout!("after") |
+  // a pattern that hides the name of its channel
+  new c in { c!(1) | c!(2) | for (@c <- c where c > 1) { stdout!(("hidden", c)) } } |
+  // a guarded and an unguarded receive share a cell
+  cell!(0) |
+  new up in {
+    contract up(@n) = { if (n > 0) { for (@v <- cell) { cell!(v + 1) | up!(n - 1) } } else { Nil } } |
+    up!(5) | for (@v <- cell where v >= 5) { stdout!(("cell", v)) }
+  }
+}

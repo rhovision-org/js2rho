@@ -1,0 +1,7 @@
+stdout: "b"
+stdout: "different"
+stdout: "equal"
+stdout: "first"
+stdout: "repeated"
+stdout: "ring"
+stdout: "same up to renaming"

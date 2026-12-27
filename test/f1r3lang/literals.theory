@@ -1,0 +1,5 @@
+Theory Lits() { Types { E; } Exports { E; } Terms {
+  Num . n:Int |- "num(" n ")" : E;
+  Str . s:String, b:Bool |- "str(" s "," b ")" : E;
+  Prc . p:F1r3langProc |- "prc(" p ")" : E;
+} }

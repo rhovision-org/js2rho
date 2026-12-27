@@ -1,0 +1,11 @@
+// What Rholang already has goes through as it is.
+new stdout(`rho:io:stdout`), acc, x in {
+  contract acc(@{"add"}, @n, ret) = { ret!(n + 1) } |
+  new r in { acc!("add", 41, *r) | for (@v <- r) { stdout!(v) } } |
+  let @a <- 1 ; @b <- a + 1 in { stdout!([a, b]) } |
+  match {"k": [1, 2], "j": Set(3)} { {"k": [h ...t] ..._} => { stdout!((h, t)) } } |
+  x!({"a": 1}.set("b", 2), (1,), "abc".length(), [1, 2, 3].nth(1)) | for (@m, @t, @l, @n <- x) { stdout!((m.get("b"), t, l, n)) } |
+  if (1 < 2 and not false) { stdout!("yes") } else { stdout!("no") } |
+  stdout!((5 matches Int, "a" matches {Int \/ Bool}, -7 / 2, 7 % 3, "a" ++ "b", [1] ++ [2])) |
+  stdout!(5n + 1n)
+}

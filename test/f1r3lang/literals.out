@@ -1,0 +1,5 @@
+stdout: "a b"
+stdout: "num"
+stdout: (-9223372036854775808, true)
+stdout: (1, [2, 3])
+stdout: 5

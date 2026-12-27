@@ -54,6 +54,17 @@ node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' > program.rho
 See [docs/smalltalk.md](docs/smalltalk.md), and [docs/smalltalk-decisions.md](docs/smalltalk-decisions.md)
 for the design choices.
 
+### f1r3lang
+
+`f1r3lang2rho` translates [f1r3lang](https://f1r3lang.ai/), F1R3FLY's successor to Rholang, to
+Rholang that runs on rholo: guards on receives, channels typed by a `Theory`, and conditions on terms.
+
+```bash
+node bin/f1r3lang2rho.js test/f1r3lang/{fn,parcel,signal}.theory test/f1r3lang/terms.rho
+```
+
+See [docs/f1r3lang.md](docs/f1r3lang.md) for what each feature becomes, and what is refused.
+
 ### Libraries
 
 Programs can import the libraries that come with js2rho, and Smalltalk classes. See
