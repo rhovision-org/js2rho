@@ -192,6 +192,35 @@ linked instead of the compiled JS. It defines a contract on each function the JS
 runs in the caller's turn. An object it makes has to be announced with
 `js2rhoOwn!(object, Set(["method", 1]), *done)` before it is answered, so that the vat can call it.
 
+### Sharing the code of a library
+
+A program carries a compiled copy of every module it imports. To have the copy once on the chain
+instead, deploy the modules as a library, and have programs use that:
+
+```bash
+js2rho --library @rhovision-org/js2rho/ertp/issuerKit.js > ertp.rho   # its deploy answers a URI
+js2rho --use rho:id:…=@rhovision-org/js2rho/ertp/issuerKit.js shop.js > shop.rho
+```
+
+The JavaScript stays the same. `--library` takes files or library names, and includes the modules
+they import. `--use` can be given more than once; modules that no library has are linked in.
+
+- **Only code is shared.** Deploying a library runs none of it. Each program sets the modules up in
+  its own vat, so they are called without `E`, and every program has its own instances: its own
+  module variables, and issuers and brands that other programs' are not equal to. To share one
+  running object between programs, deploy it, and call it with `E`.
+- **A program names the exact code.** The library registers each module under a hash of its compiled
+  code. js2rho compiles the module again from your source to find that hash, so if the source or the
+  version of js2rho differs from the library's, the program throws an Error when it starts.
+- **Trust who deployed it.** A library runs inside the program's vat, with all that the vat can do.
+  The hash shows what the deployer says the code is, and nothing on the chain checks that. Use a URI
+  that you deployed or can trace to its deploy.
+- The program gets smaller, about 250 KB to 32 KB for one that uses ERTP. Running it costs about
+  the same, since it still sets the modules up.
+- A library can't import Smalltalk.
+
+`linkLibrary(files)` and `linkFile(entry, { use: [{ uri, files }] })` in `lib/link.js` do the same.
+
 **Smalltalk classes** can be imported too, by name, from a `.st` file or a directory of Tonel files:
 
 ```js
