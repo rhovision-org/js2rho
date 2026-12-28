@@ -94,17 +94,15 @@ rewrite whose left side repeats a variable.
 
 The programs in `test/f1r3lang` were run on both rholo and F1R3FLY's own interpreter
 ([f1r3node-rust](https://github.com/F1R3FLY-io/f1r3node-rust), branch `f1r3lang-ca/integration` at
-`575e9d9`, built with `f1r3lang-ddl`). They print the same, apart from three things:
+`575e9d9`, built with `f1r3lang-ddl`, with the settings of its new protocol). They print the same,
+except that a BigInt prints as `6n` there and `BigInt(6)` on rholo.
 
-- **A receive guard that uses a variable from outside its receive**, such as
-  `for (@x <- a ; @y <- b where y < x)`. F1R3FLY's
-  [documentation](https://github.com/F1R3FLY-io/f1r3node-rust/blob/master/docs/rholang/08-channels-and-concurrency.md)
-  says the guard sees `x`. In that build it never holds unless it is on a `match` case. The
-  translation does what the documentation says. (`listen` in `channels.rho`; `sequence` and `equal`
-  in `guards.rho`.)
-- `seals.rho` was run on rholo only. The stand-alone interpreter accepts a seal only from a signer of
-  the deployment, and it has none.
-- A BigInt prints as `6n` there and `BigInt(6)` on rholo.
+**Nodes on F1R3FLY's older protocol differ on one point.** There, a receive guard that uses a
+variable from outside its receive, such as `for (@x <- a ; @y <- b where y < x)`, never holds.
+F1R3FLY
+[knows this](https://github.com/F1R3FLY-io/f1r3node-rust/blob/575e9d9e98e9786ed273b57335e3a1358b1cdb8c/docs/f1r3lang-ca/decisions/W-2.md#decisions),
+fixed it for the new protocol, and kept the old behaviour for the old one. The translation does what
+the new protocol does. (`listen` in `channels.rho`; `sequence` and `equal` in `guards.rho`.)
 
 The examples published on f1r3lang.ai for receive guards, `match` guards, typed channels and the
 Forage theory were translated and run the same way, and printed the same. They are not copied here
