@@ -37,3 +37,36 @@ export interface CopyBagTools {
   makeCopyBag(entries: Iterable<readonly [Key, bigint]>): CopyBag;
   getCopyBagEntries(bag: CopyBag): readonly (readonly [Key, bigint])[];
 }
+
+/** A store of a {@link Zone}: `init` adds a key, and `get`, `set` and `delete` need one that is there. */
+export interface WeakMapStore<K, V> {
+  has(key: K): boolean;
+  get(key: K): V;
+  init(key: K, value: V): void;
+  set(key: K, value: V): void;
+  delete(key: K): void;
+}
+
+/**
+ * The part of `@agoric/zone`'s Zone that code here uses: where objects and stores are kept. What
+ * is in a durable zone outlasts the code that defined it, and new code takes it over by defining
+ * the same labels again.
+ *
+ * @see https://github.com/Agoric/agoric-sdk/tree/master/packages/zone
+ */
+export interface Zone {
+  exo<M extends object>(label: string, guard: unknown, methods: M & ThisType<{ self: M }>): M;
+  exoClass<A extends unknown[], S extends object, M extends object>(
+    label: string,
+    guard: unknown,
+    init: (...args: A) => S,
+    methods: M & ThisType<{ state: S; self: M }>,
+  ): (...args: A) => M;
+  exoClassKit<A extends unknown[], S extends object, F extends Record<string, object>>(
+    label: string,
+    guards: unknown,
+    init: (...args: A) => S,
+    facets: F & { [K in keyof F]: ThisType<{ state: S; facets: F }> },
+  ): (...args: A) => F;
+  weakMapStore<K extends object, V>(label: string): WeakMapStore<K, V>;
+}

@@ -119,12 +119,3 @@ export interface IssuerKit<V> {
   issuer: Issuer<V>;
   mint: Mint<V>;
 }
-
-/** A payment's private facet, sealed in the payment and opened only by its issuer's code. */
-export interface PaymentState<V> {
-  isLive(): boolean;
-  /** Throws once the payment is used up. */
-  getValue(): V;
-  /** Mark the payment used up and return its value; throws if it already is. */
-  useUp(): V;
-}

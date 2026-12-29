@@ -1,0 +1,3 @@
+// makeHeapZone in Rholang: the zone js2rho gives every program, lib/zone.js. Its data lasts as long
+// as the tuple space does; the code of its objects can't be changed once deployed.
+contract makeHeapZone(ret) = { js2rho_makeHeapZone!(*ret) }
