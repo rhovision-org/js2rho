@@ -1,8 +1,16 @@
 {
-  "name": "js2rho",
+  "name": "@rhovision-org/js2rho",
   "version": "0.1.0",
   "description": "JavaScript and Smalltalk to Rholang translator",
   "main": "lib/js2rho.js",
+  "exports": {
+    ".": "./lib/js2rho.js",
+    "./lib/*": "./lib/*",
+    "./ertp/*": "./ertp/*",
+    "./endo/*": "./endo/*",
+    "./jessie-lib/*": "./jessie-lib/*",
+    "./package.json": "./package.json"
+  },
   "type": "module",
   "dependencies": {
     "acorn": "^8.19.2"

@@ -15,11 +15,12 @@ if (!fileName || (at >= 0 && !out)) {
   process.exit(2);
 }
 try {
-  if (out) console.error(writeDeploys(linkDeploys(fileName), out));
+  const warn = (/** @type {string} */ w) => console.error(`${fileName}: warning: ${w}`);
+  if (out) console.error(writeDeploys(linkDeploys(fileName, { warn }), out));
   else {
-    const rho = linkFile(fileName);
+    const rho = linkFile(fileName, { warn });
     const big = tooBig(rho);
-    if (big) console.error(`warning: ${big}`);
+    if (big) warn(big);
     process.stdout.write(rho);
   }
 } catch (err) {

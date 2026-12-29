@@ -9,10 +9,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { compileModule, compileProgram } from '../lib/js2rho.js';
-import { linkDeploys, linkFile } from '../lib/link.js';
+import { compileModule, compileProgram, LIBRARY } from '../lib/js2rho.js';
+import { LIBRARIES, linkDeploys, linkFile } from '../lib/link.js';
 import { MAX_DEPLOY } from '../lib/rho.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -45,7 +45,7 @@ test('a program with a Smalltalk class fits in a deploy, or in several smaller o
   assert.deepEqual(one, [linkFile(main)]);
   assert.ok(Buffer.byteLength(one[0]) < MAX_DEPLOY / 2, `${Buffer.byteLength(one[0])} bytes`);
   const max = 30000;
-  const parts = linkDeploys(main, max);
+  const parts = linkDeploys(main, { max });
   assert.ok(parts.length > 1);
   for (const p of parts) assert.ok(Buffer.byteLength(p) <= max, `${Buffer.byteLength(p)} bytes`);
   if (!RHOCHECK) return;
@@ -65,6 +65,17 @@ test('a JavaScript program that is too big as it is gets shorter, and does the s
   const file = path.join(tmp, 'short.rho');
   fs.writeFileSync(file, short);
   assert.equal(execFileSync(RHOCHECK, ['--eval', file], { encoding: 'utf-8' }), fs.readFileSync(path.join(dir, 'issuerkit', 'main.out'), 'utf-8'));
+});
+
+test('a program that imports libraries by name gives the same answer under Node', async () => {
+  const { default: main } = await import(pathToFileURL(path.join(dir, 'library', 'main.js')).href);
+  assert.deepEqual(await main(), [['A2'], [['pear', 1n], ['apple', 2n]]]);
+});
+
+test('every library a program can import by name is exported by the package', () => {
+  const { name, exports } = JSON.parse(readModule(path.join(here, '..', 'package.json')));
+  assert.equal(LIBRARY, `${name}/`);
+  for (const lib of LIBRARIES.filter((l) => l !== 'smalltalk')) assert.ok(`./${lib}/*` in exports, lib);
 });
 
 test('a module imported by two others is compiled once', () => {
