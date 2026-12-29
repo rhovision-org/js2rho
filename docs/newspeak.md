@@ -24,7 +24,8 @@ const { rholang, warnings } = compileNewspeak([{ src, fileName: 'app.ns' }]);
 
 An application is a class with the factory `packageUsing:` and a method `main:args:`, as in
 Primordial Soup. The factory gets the manifest, which has the other top-level classes in the files.
-`main:args:` gets the platform, which is all the authority there is.
+`main:args:` gets the platform, which is all the authority there is, but for `out`: any object can
+print, as in Primordial Soup.
 
 ```smalltalk
 class Greeter packageUsing: manifest = () (
@@ -76,8 +77,8 @@ See [test/newspeak/actors.ns](../test/newspeak/actors.ns) for a program that run
 | `platform rholang export: object` | a name that code outside can send messages to |
 | `platform rholang tell: name with: {a. b}` | send data to a name that does not answer |
 
-A name from outside takes eventual sends: `purse <-: deposit: 5 from: me` is
-`purse!("deposit", 5, me, *ret)`, the way a JavaScript method `deposit(a, b)` compiled by js2rho is
+A name from outside takes eventual sends: `purse <-: deposit: payment` is
+`purse!("deposit", payment, *ret)`, the way a JavaScript method `deposit(payment)` compiled by js2rho is
 called, and the answer resolves the promise. An exported object answers to its public methods, by the
 full selector and by the first keyword. See [test/newspeak/outside.ns](../test/newspeak/outside.ns).
 
@@ -92,12 +93,12 @@ node tools/minitest.js --library Collections
 | Suite | Tests | Pass | Left out because |
 |---|---|---|---|
 | AccessModifiers | 87 | 87 |  |
-| Actors | 81 | 80 | selector made at run time |
+| Actors | 81 | 78 | 2 wait in a loop for the clock, 1 selector made at run time |
 | Collections | 65 | 63 | loops over 10,000 elements |
 | JSON | 20 | 20 |  |
 | Kernel | 317 | 292 | 16 for decimal floats, 5 fill the heap, 2 for floats in a ByteArray, 1 selector made at run time, 1 slow |
 | Random | 5 | 5 |  |
-| Time | 15 | 13 | nothing on rholo tells the date |
+| Time | 15 | 9 | 4 wait in a loop for the clock, 2 ask for the date |
 
 [test/newspeak/libraries.json](../test/newspeak/libraries.json) names the tests that are left out,
 with the reason for each. CI runs all the others.

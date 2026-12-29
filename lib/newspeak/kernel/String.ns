@@ -1,3 +1,6 @@
+(* Derived from the class library of Primordial Soup, https://github.com/newspeaklanguage/primordialsoup
+   Copyright 2008, the Newspeak project authors. Licensed under the Apache License, Version 2.0; see LICENSE here.
+   Changed for js2rho: rewritten for Rholang. The classes and selectors are theirs, and so are many short methods. *)
 (* Strings, which are sequences of bytes, byte arrays and string builders. *)
 class String = () (
 public , other = (
