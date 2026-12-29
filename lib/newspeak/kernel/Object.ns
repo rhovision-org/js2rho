@@ -1,0 +1,203 @@
+(* The classes that every program uses. The protocol is that of the kernel of Primordial Soup. *)
+class Object = () (
+public = other = (rholang: 'ret!(self == other)')
+public hash = (
+	rholang: 'match self {
+		("Class", String) => { ret!(self.toByteArray().length()) }
+		("Class", c) => { match c.toByteArray() { b => { match b.length() { n => { ret!((b.nth(n - 1) * 256 + b.nth(n - 2)) * 256 + b.nth(n - 3) + 1) } } } } }
+		(_, String) => { ret!(1) }
+		(_, o) => { match o.toByteArray() { b => { match b.length() { n => { ret!((b.nth(n - 1) * 256 + b.nth(n - 2)) * 256 + b.nth(n - 3) + 1) } } } } }
+		_ => { match self.toByteArray() { b => { match b.length() { n => { ret!((b.nth(n - 1) * 256 + b.nth(n / 2)) * 256 + n) } } } } }
+	}'
+)
+public isNil = (rholang: 'ret!(false)')
+public yourself = (^self)
+public out = (self print: self printString)
+private print: string = (rholang: 'stdout!(string) | ret!(self)')
+public printString = (^'instance of ', self class name)
+protected class = (
+	rholang: 'match self { (c, _) => { ret!(("Class", c)) }
+		Int => { ret!(("Class", "Integer")) } BigInt => { ret!(("Class", "Integer")) } String => { ret!(("Class", "String")) }
+		Bool => { ret!(("Class", "Boolean")) } Nil => { ret!(("Class", "UndefinedObject")) } _ => { ret!(("Class", "Outside")) } }'
+)
+protected Array = (^nil)
+protected ByteArray = (^nil)
+protected Exception = (^nil)
+protected Float = (^nil)
+protected Future = (^nil)
+protected Integer = (^nil)
+protected Object = (^nil)
+protected String = (^nil)
+protected doesNotUnderstand: message = (
+	rholang: 'match message { (_, o) => { for (@[sel, (_, a) ..._] <<- $slots(o, "Message")) { for (@args <<- $prim(a)) {
+		if (args == [] and sel.slice(0, 8) == "isKindOf") { ret!(false) } else { $fail } } } } _ => { $fail } }'.
+	^(MessageNotUnderstood receiver: self message: message) signal
+)
+) : ()
+
+class Class = () (
+public name = (rholang: 'match self { (_, c) => { $rt("className")!(c, *ret) } }')
+public printString = (^self name)
+public isKindOfBehavior = (rholang: 'ret!(true)')
+) : ()
+
+class Boolean = () (
+public & other = (rholang: 'if (self) { ret!(other) } else { ret!(false) }')
+public | other = (rholang: 'if (self) { ret!(true) } else { ret!(other) }')
+public and: block = (^self ifTrue: [block value] ifFalse: [false])
+public or: block = (^self ifTrue: [true] ifFalse: [block value])
+public not = (rholang: 'ret!(not self)')
+public ifTrue: block = (^self ifTrue: [block value])
+public ifFalse: block = (^self ifFalse: [block value])
+public ifTrue: yes ifFalse: no = (^self ifTrue: [yes value] ifFalse: [no value])
+public ifFalse: no ifTrue: yes = (^self ifTrue: [yes value] ifFalse: [no value])
+public hash = (^self ifTrue: [1] ifFalse: [2])
+public isKindOfBoolean = (rholang: 'ret!(true)')
+public asString = (rholang: 'ret!(self.toString())')
+public printString = (rholang: 'ret!(self.toString())')
+) : ()
+
+class UndefinedObject = () (
+public isNil = (rholang: 'ret!(true)')
+public hash = (rholang: 'ret!(0)')
+public printString = (rholang: 'ret!("nil")')
+) : ()
+
+(* A closure is ("Closure", (contract, number of arguments, captured values)). *)
+class Closure = () (
+public value = (rholang: 'match self { (_, (id, 0, caps)) => { @(*st, ".b", id)!(caps, ctx, *ret) } _ => { $rt("argumentError")!(self, ctx, *ret) } }')
+public value: a = (rholang: 'match self { (_, (id, 1, caps)) => { @(*st, ".b", id)!(caps, a, ctx, *ret) } _ => { $rt("argumentError")!(self, ctx, *ret) } }')
+public value: a value: b = (rholang: 'match self { (_, (id, 2, caps)) => { @(*st, ".b", id)!(caps, a, b, ctx, *ret) } _ => { $rt("argumentError")!(self, ctx, *ret) } }')
+public value: a value: b value: c = (rholang: 'match self { (_, (id, 3, caps)) => { @(*st, ".b", id)!(caps, a, b, c, ctx, *ret) } _ => { $rt("argumentError")!(self, ctx, *ret) } }')
+public valueWithArguments: arguments = (rholang: 'new r in { $rt("elements")!(arguments, ctx, *r) | for (@xs <- r) { $rt("valueWith")!(self, xs, ctx, *ret) } }')
+public numArgs = (rholang: 'match self { (_, (_, n, _)) => { ret!(n) } }')
+public cull: a = (^0 = self numArgs ifTrue: [self value] ifFalse: [self value: a])
+public cull: a cull: b = (^2 > self numArgs ifTrue: [self cull: a] ifFalse: [self value: a value: b])
+public cull: a cull: b cull: c = (^3 > self numArgs ifTrue: [self cull: a cull: b] ifFalse: [self value: a value: b value: c])
+public ensure: block = (
+	rholang: 'new f, r, q in { @(*st, ".f", *f)!("ensure", block, ctx) | match ctx { (d, _) => { $send("value")!(self, false, (d + 1, *f), *r) |
+		for (@v <- r) { $send("value")!(block, false, ctx, *q) | for (_ <- q) { ret!(v) } } } } }'
+)
+public on: exceptionClass do: handler = (rholang: '$rt("onDo")!(self, exceptionClass, handler, ctx, *ret)')
+public isKindOfClosure = (rholang: 'ret!(true)')
+public printString = (^'[closure]')
+public repeat = (^[self value] repeat)
+public whileTrue = (^[self value] whileTrue)
+public whileFalse = (^[self value] whileFalse)
+public whileTrue: action = (^[self value] whileTrue: [action value])
+public whileFalse: action = (^[self value] whileFalse: [action value])
+) : ()
+
+class Message selector: s arguments: a = (|
+public selector = s.
+public arguments = a.
+|) (
+public sendTo: receiver = (^self send: selector to: receiver with: arguments asArray)
+private send: s to: receiver with: args = (rholang: 'match args { (_, o) => { for (@xs <<- $prim(o)) { $rt("performAny")!(receiver, s, xs, ctx, *ret) } } }')
+public sendToEventual: receiver = (^self sendEventual: selector to: receiver with: arguments asArray)
+private sendEventual: s to: receiver with: args = (rholang: 'match args { (_, o) => { for (@xs <<- $prim(o)) { $rt("eventual")!(receiver, s, xs, ctx, *ret) } } }')
+) : ()
+
+(* An object that answers every message from outside with its doesNotUnderstand:. *)
+class Proxy = () (
+protected = other = (^super = other)
+protected hash = (^super hash)
+protected isNil = (^super isNil)
+protected out = (^super out)
+protected printString = (^super printString)
+protected yourself = (^super yourself)
+) : ()
+
+class Exception = (|
+private signalReturn
+private signalContext
+private handler
+public messageText
+|) (
+public signal = (
+	rholang: 'match self { (_, o) => { for (@[_, _, _, text] <- $slots(o, "Exception")) { $slots(o, "Exception")!([*ret, ctx, Nil, text]) | $rt("raise")!(self, ctx, ctx) } } }'
+)
+public signal: text = (
+	messageText:: text.
+	^self signal
+)
+(* Leave the on:do: that handles this exception with a value. *)
+public return: value = (rholang: '$rt("excReturn")!(self, value, ctx)')
+(* Answer a value to the sender of signal. *)
+public resume: value = (
+	rholang: 'new ok in { $rt("handled")!(self, ctx, *ok, *ret) | for (_ <- ok) { match self { (_, o) => { for (@[back, from, _, text] <- $slots(o, "Exception")) {
+		$slots(o, "Exception")!([Nil, Nil, Nil, text]) | new r in { $rt("unwind")!(ctx, from, *r) | for (_ <- r) { @back!(value) } } } } } } }'
+)
+(* Look for a handler further out. *)
+public pass = (rholang: 'new ok in { $rt("handled")!(self, ctx, *ok, *ret) | for (@(_, outer, _) <- ok) { $rt("raise")!(self, outer, ctx) } }')
+(* Run the protected closure again. *)
+public retry = (
+	rholang: 'new ok in { $rt("handled")!(self, ctx, *ok, *ret) | for (@((cls, handler, blk, back), outer, _) <- ok) {
+		new r in { $rt("unwind")!(ctx, outer, *r) | for (_ <- r) { $rt("onDo")!(blk, cls, handler, outer, back) } } } }'
+)
+public printString = (
+	| text = self messageText. |
+	nil = text ifTrue: [^self class name].
+	^self class name, ': ', text
+)
+public isKindOfException = (rholang: 'ret!(true)')
+) : (
+public signal = (^self new signal)
+public signal: text = (^self new signal: text)
+private text: text = (rholang: 'new r in { $new("Exception", "new")!(Nil, Nil, ctx, *r) | for (@(c, o) <- r) { for (_ <- $slots(o, "Exception")) { $slots(o, "Exception")!([Nil, Nil, Nil, text]) | ret!((c, o)) } } }')
+)
+
+class ArgumentError value: v = Exception (|
+public value = v.
+|) (
+public printString = (^'ArgumentError: ', value printString)
+) : ()
+
+class CannotReturn result: r = Exception (|
+public result = r.
+|) (
+public printString = (^'CannotReturn: ', result printString)
+) : ()
+
+class MessageNotUnderstood receiver: r message: m = Exception (|
+public receiver = r.
+public message = m.
+|) (
+public messageText = (^self printString)
+public printString = (^'MessageNotUnderstood: ', (self nameOfClass: receiver), ' ', message selector)
+private nameOfClass: object = (
+	rholang: 'match object {
+		(c, _) => { $rt("className")!(c, *ret) } Int => { ret!("Integer") } BigInt => { ret!("Integer") } String => { ret!("String") }
+		true => { ret!("True") } false => { ret!("False") } Nil => { ret!("UndefinedObject") } _ => { ret!("Outside") } }'
+)
+) : ()
+
+class NonBooleanReceiver receiver: r = Exception (|
+public receiver = r.
+|) (
+public printString = (^'NonBooleanReceiver: ', receiver printString)
+) : ()
+
+class NotFound element: e = Exception (|
+public element = e.
+|) (
+public printString = (^'NotFound: ', element printString)
+) : ()
+
+(* A value that is computed when it is first needed. *)
+class Future computing: block = Proxy (|
+private blockOrValue ::= block.
+private state ::= 'unresolved'.
+|) (
+protected doesNotUnderstand: message = (^message sendTo: self resolve)
+public isKindOfFuture = (rholang: 'ret!(true)')
+public (* used between futures *) resolve = (
+	state = 'resolving' ifTrue: [^Exception signal: 'Divergent evaluation of a future'].
+	state = 'unresolved' ifTrue: [
+		state:: 'resolving'.
+		blockOrValue:: blockOrValue value.
+		[blockOrValue isKindOfFuture] whileTrue: [blockOrValue:: blockOrValue resolve].
+		state:: 'resolved'].
+	^blockOrValue
+)
+) : ()

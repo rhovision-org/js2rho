@@ -1,0 +1,11 @@
+stdout: "7"
+stdout: "20"
+stdout: "101"
+stdout: "3"
+stdout: "inner"
+stdout: "outer: overdrawn by 20"
+stdout: "1"
+stdout: "searched"
+stdout: "7"
+stderr: ["uncaught", "Exception: last"]
+deployId: {"js2rho:throw" : "Exception: last"}

@@ -66,3 +66,28 @@ jobs:
       - run: cargo build --release --manifest-path tools/rhocheck/Cargo.toml
       - run: npm ci
       - run: node tools/sunit.js --timeout 300 --library ${{ matrix.library }}
+
+  newspeak-libraries:
+    # Newspeak's own tests, unmodified, from Primordial Soup, run on rholo.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        library: [AccessModifiers, Actors, Collections, JSON, Kernel, Random, Time]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/rhocheck/target
+          key: rhocheck-${{ hashFiles('tools/rhocheck/Cargo.toml', 'tools/rhocheck/Cargo.lock', 'tools/rhocheck/rust-toolchain.toml') }}
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: cargo build --release --manifest-path tools/rhocheck/Cargo.toml
+      - run: npm ci
+      - run: node tools/minitest.js --timeout 300 --library ${{ matrix.library }}

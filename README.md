@@ -54,6 +54,20 @@ node bin/smalltalk2rho.js path/to/library/src -e 'MyClass new run' > program.rho
 See [docs/smalltalk.md](docs/smalltalk.md), and [docs/smalltalk-decisions.md](docs/smalltalk-decisions.md)
 for the design choices.
 
+### Newspeak
+
+`newspeak2rho` compiles [Newspeak](https://newspeaklanguage.org/), the dialect of Smalltalk where
+modules get everything they may use as arguments. It reads `.ns` files as they are, checked with
+the tests of Newspeak's own class library.
+
+```bash
+node bin/newspeak2rho.js -e '3 + 4'
+node bin/newspeak2rho.js test/newspeak/actors.ns > program.rho
+```
+
+See [docs/newspeak.md](docs/newspeak.md), and [docs/newspeak-decisions.md](docs/newspeak-decisions.md)
+for the design choices.
+
 ### Libraries
 
 Programs can import the libraries that come with js2rho, and Smalltalk classes. See
@@ -92,6 +106,8 @@ RHOCHECK=tools/rhocheck/target/release/rhocheck npm test
 
 `test/smalltalk/*.st` are Smalltalk programs, checked the same way. To run the tests of a published
 Smalltalk library: `node tools/sunit.js --library NeoCSV`.
+`test/newspeak/*.ns` are Newspeak programs; `node tools/minitest.js --library Collections` runs
+Newspeak's own tests.
 
 CI runs all of these.
 

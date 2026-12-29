@@ -1,0 +1,98 @@
+{
+  "repo": "https://github.com/newspeaklanguage/primordialsoup",
+  "commit": "9ac43beaca8b006dce62ccd237dfb2f3f3c833c5",
+  "suites": {
+    "AccessModifiers": {
+      "files": [
+        "Minitest",
+        "AccessModifierTesting",
+        "AccessModifierTestingConfiguration"
+      ],
+      "skip": {}
+    },
+    "Actors": {
+      "files": [
+        "Minitest",
+        "TestActor",
+        "ActorsTesting",
+        "ActorsTestingConfiguration"
+      ],
+      "skip": {
+        "MessageTests>>testPerformEventualNonSymbol": "the selector is a string made at run time"
+      }
+    },
+    "Collections": {
+      "files": [
+        "Minitest",
+        "CollectionsTesting",
+        "CollectionsTestingConfiguration"
+      ],
+      "skip": {
+        "MapTests>>testMapScalingContiguousHashes": "10,000 elements take more than 100 seconds on rholo",
+        "SetTests>>testSetScalingContiguousHashes": "10,000 elements take more than 100 seconds on rholo"
+      }
+    },
+    "JSON": {
+      "files": [
+        "Minitest",
+        "JSON",
+        "JSONTesting",
+        "JSONTestingConfiguration"
+      ],
+      "skip": {}
+    },
+    "Kernel": {
+      "files": [
+        "Minitest",
+        "KernelTests",
+        "KernelTestsConfiguration"
+      ],
+      "skip": {
+        "FloatTests>>testFloatAsInteger": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatAsLargeInteger": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatAsMediumInteger": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatAsString": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatAsStringExponential": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatAsStringPrecision": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatAsStringFixed": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatCosine": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatMixedAdd": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatMixedDivide": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatMixedSubtract": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatNaturalLogarithm": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatSine": "floats are decimals here (decision 9)",
+        "FloatTests>>testFloatTangent": "floats are decimals here (decision 9)",
+        "FractionTests>>testFractionMixedDivide": "floats are decimals here (decision 9)",
+        "GCTests>>testFragmentation": "fills the heap to test a garbage collector",
+        "GCTests>>testLargeAllocationBytes": "fills the heap to test a garbage collector",
+        "GCTests>>testLargeAllocationPointers": "fills the heap to test a garbage collector",
+        "GCTests>>testMarkStackOverflow": "fills the heap to test a garbage collector",
+        "GCTests>>testRememberedSetOverflow": "fills the heap to test a garbage collector",
+        "IntegerTests>>testIntegerReciprocalModulo": "takes more than 100 seconds on rholo",
+        "IntegerTests>>testLargeIntegerAsFloat": "floats are decimals here (decision 9)",
+        "MessageTests>>testPerformNonSymbol": "the selector is a string made at run time",
+        "TypedDataTests>>testFloat32": "ByteArray has no floats",
+        "TypedDataTests>>testFloat64": "ByteArray has no floats"
+      }
+    },
+    "Random": {
+      "files": [
+        "Minitest",
+        "RandomTests",
+        "RandomTestsConfiguration"
+      ],
+      "skip": {}
+    },
+    "Time": {
+      "files": [
+        "Minitest",
+        "TimeTests",
+        "TimeTestsConfiguration"
+      ],
+      "skip": {
+        "DateTimeTests>>testDateTimeNowLocal": "no clock on rholo tells the date (decision 12)",
+        "DateTimeTests>>testDateTimeNowUtc": "no clock on rholo tells the date (decision 12)"
+      }
+    }
+  }
+}
