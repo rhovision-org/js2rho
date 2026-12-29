@@ -48,7 +48,9 @@ const write = (name, src) => {
   return path.join(tmp, name);
 };
 
-for (const main of [at('shared', 'main.js'), ...fs.readdirSync(at('linked')).filter((d) => d !== 'smalltalk').map((d) => at('linked', d, 'main.js'))]) {
+/** A library can't have Smalltalk in it, imported from a `.st` file or a directory. @param {string} main */
+const importsSmalltalk = (main) => / from '[^']*(\.st|\/smalltalk\/[^']*)'/.test(fs.readFileSync(main, 'utf-8'));
+for (const main of [at('shared', 'main.js'), ...fs.readdirSync(at('linked')).map((d) => at('linked', d, 'main.js')).filter((m) => !importsSmalltalk(m))]) {
   test(`${path.relative(here, main)} gives the same answer when it shares its modules`, { skip }, () => {
     const imports = [...fs.readFileSync(main, 'utf-8').matchAll(/ from '(\.[^']*|@rhovision-org\/js2rho\/[^']*)'/g)]
       .map(([, spec]) => (spec.startsWith('.') ? path.join(path.dirname(main), spec) : spec));
