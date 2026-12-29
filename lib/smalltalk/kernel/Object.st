@@ -386,7 +386,9 @@ Class { #name : 'ClassDescription', #superclass : 'Behavior', #category : 'Kerne
 Class { #name : 'Class', #superclass : 'ClassDescription', #category : 'Kernel-Classes' }
 Class >> initialize [ <rholang: 'ret!(self)'> ]
 Class { #name : 'Metaclass', #superclass : 'ClassDescription', #category : 'Kernel-Classes' }
-Metaclass >> name [ <rholang: 'match self { (n, _) => { ret!(n) } }'> ]
+"The class of a class is an instance of Metaclass, whose payload is its name."
+Behavior >> class [ <rholang: 'match self { (c, _) => { ret!(("Metaclass", c)) } }'> ]
+Metaclass >> class [ ^ Metaclass ]
 
 Class { #name : 'SystemDictionary', #superclass : 'Object', #category : 'Kernel' }
 SystemDictionary >> globals [ ^ self ]

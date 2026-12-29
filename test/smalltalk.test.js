@@ -262,6 +262,17 @@ Ticket class >> next [ Count := (Count ifNil: [ 0 ]) + 1. ^ Count ]`);
   assert.equal(run('ticket', rholang), 'deployId: 2\n');
 });
 
+test('the class of a class answers messages, and finds the pragmas of class methods', { skip: !RHOCHECK }, () => {
+  const image = newImage();
+  readSource(image, `Class { #name : 'Shop', #superclass : 'Object' }
+Shop class >> open [ <menu: 1> ^ 3 ]
+Shop class >> menu [ ^ (Pragma allNamed: #menu: from: self class to: self class) collect: [ :p | self perform: p methodSelector ] ]`);
+  readSource(image, '{ Shop menu. Shop class name. Shop class class name. Shop class = Shop class. Shop class = Object class } printString');
+  const { rholang, warnings } = compileImage(image);
+  assert.deepEqual(warnings, []);
+  assert.equal(run('metaclass', rholang), `deployId: "#(#(3) 'Shop class' 'Metaclass' true false)"\n`);
+});
+
 test('arithmetic on integers alone brings in no other numbers', () => {
   const image = newImage();
   readSource(image, `Class { #name : 'Grid', #superclass : 'Object', #instVars : [ 'width' ] }

@@ -69,7 +69,7 @@ which values can get where, and leaves out all code that cannot run. Then it wri
 | Program | Size |
 |---|---|
 | `3 + 4` | 309 bytes |
-| JavaScript with a small stack class (`test/linked/smalltalk`) | 51 KB |
+| JavaScript with a small stack class (`test/linked/smalltalk`) | 47 KB |
 | The tests of this compiler, such as `test/smalltalk/collections.st` | 3 to 66 KB |
 
 A program that is still too big is written as several deploys with `-o`:
