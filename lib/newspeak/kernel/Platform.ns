@@ -1,248 +1,278 @@
 (* Derived from the class library of Primordial Soup, https://github.com/newspeaklanguage/primordialsoup
    Copyright 2008, the Newspeak project authors. Licensed under the Apache License, Version 2.0; see LICENSE here.
-   Changed for js2rho: rewritten for Rholang. The classes and selectors are theirs, and so are many short methods. *)
-(* The platform object that every program is given, with the modules of Primordial Soup's. *)
-class Platform = () (
-public kernel = (rholang: 'ret!(("KernelModule", 1))')
-public collections = (rholang: 'ret!(("CollectionsModule", 1))')
-public actors = (rholang: 'ret!(("ActorsModule", 1))')
-public time = (rholang: 'ret!(("TimeModule", 1))')
-public random = (rholang: 'ret!(("RandomModule", 1))')
-public mirrors = (rholang: 'ret!(("MirrorsModule", 1))')
-public rholang = (rholang: 'ret!(("RholangModule", 1))')
-public operatingSystem = (^'rholang')
-public numberOfProcessors = (^1)
-) : ()
-
-class KernelModule = () (
-public ArgumentError = (^ArgumentError)
-public CannotReturn = (^CannotReturn)
-public Ephemeron = (^Ephemeron)
-public Exception = (^Exception)
-public Future = (^Future)
-public Message = (^Message)
-public MessageNotUnderstood = (^MessageNotUnderstood)
-public Proxy = (^Proxy)
-public StringBuilder = (^StringBuilder)
-public WeakArray = (^WeakArray)
-public WeakMap = (^WeakMap)
-public garbageCollect = ()
-) : ()
-
-class CollectionsModule = () (
-public Collection = (^Collection)
-public List = (^List)
-public Map = (^Map)
-public NotFound = (^NotFound)
-public Set = (^Set)
-) : ()
-
-class ActorsModule = () (
-public Actor = (^Actor)
-public Promise = (rholang: 'ret!(("PromiseFactories", 1))')
-public Resolver = (^Resolver)
-public Timer = (^Timer)
-) : ()
-
-class TimeModule = () (
-public DateTime = (^DateTime)
-public Stopwatch = (^Stopwatch)
-public Timer = (^Timer)
-) : ()
-
-class RandomModule = () (
-public Random = (^Random)
-) : ()
-
-(* There is no reflection yet. The classes named here have no methods: unit test modules mention them. *)
-class MirrorsModule = () (
-public ClassMirror = (^nil)
-public ObjectMirror = (^nil)
-) : ()
-
-(* Code outside the program. *)
-class RholangModule = () (
-(* A system name such as 'rho:io:stdout', or a name in the registry. *)
-public at: uri = (
-	rholang: 'match ("Outside", uri) { (_, String) => { $rt("uri")!(uri, ctx, *ret) } _ => { $rt("argumentError")!(uri, ctx, *ret) } }'
-)
-(* Send data to a name that answers nothing, such as 'rho:io:stdout'. *)
-public tell: name with: arguments = (
-	rholang: 'new r in { $rt("elements")!(arguments, ctx, *r) | for (@xs <- r) { new q in { $rt("exportAll")!(xs, [], *q) | for (@ys <- q) { match ys {
-		[] => { @name!() | ret!(self) } [a] => { @name!(a) | ret!(self) } [a, b] => { @name!(a, b) | ret!(self) } [a, b, c] => { @name!(a, b, c) | ret!(self) }
-		[a, b, c, d] => { @name!(a, b, c, d) | ret!(self) } _ => { $rt("raiseNew")!("tell:with: takes at most four arguments", ctx, *ret) } } } } } }'
-)
-(* A name through which code outside can send public messages to an object, or call a closure. *)
-public export: object = (rholang: 'match ("Outside", object) { (_, x) => { $rt("export")!(x, *ret) } }')
-) : ()
-
-(* What code outside gave the program: only eventual sends reach it. *)
-class Outside = () (
-public printString = (^'a name outside the program')
-protected doesNotUnderstand: message = (
-	0 = message arguments size ifTrue: [(message selector startsWith: 'isKindOf') ifTrue: [^false]].
-	^Exception signal: 'Cannot immediate-send to an outside name: ', message selector
-)
-) : ()
-
-(* $prim holds its state, see runtime.js. *)
-class Promise = Proxy () (
-protected doesNotUnderstand: message = (rholang: '$rt("promiseSend")!(self, message, ctx, *ret)')
-public isKindOfPromise = (rholang: 'ret!(true)')
-) : ()
+   The original classes, unchanged, from commit 9ac43beaca8b006dce62ccd237dfb2f3f3c833c5, sorted into the files of js2rho. *)
 
 class PromiseFactories = () (
-public broken: problem = (^Resolver new break: problem; promise)
-public fulfilled: resolution = (^Resolver new fulfill: resolution; promise)
-public when: ref broken: onError = (rholang: '$rt("when")!(ref, Nil, onError, *ret)')
-public when: ref fulfilled: onValue = (rholang: '$rt("when")!(ref, onValue, Nil, *ret)')
-public when: ref fulfilled: onValue broken: onError = (rholang: '$rt("when")!(ref, onValue, onError, *ret)')
-) : ()
-
-class Resolver = (|
-public promise = self newPromise.
-|) (
-private newPromise = (rholang: 'new p in { $prim(*p)!(("wait", [])) | ret!(("Promise", *p)) }')
-public break: error = (self break: self promise with: error)
-private break: p with: error = (
-	rholang: 'match p { (_, q) => { for (@s <<- $prim(q)) { match s {
-		("wait", _) => { new d in { for (@actor <<- @(*st, ".actor")) { $rt("resolve")!(q, ("bad", error, actor), *d) } | for (_ <- d) { ret!(self) } } }
-		_ => { $rt("raiseNew")!("Already resolved", ctx, *ret) } } } } }'
+public broken: problem <E> ^<Promise[nil, E]> = (
+	^Resolver new break: problem; promise
 )
-public fulfill: value = (self fulfill: self promise with: value)
-private fulfill: p with: value = (
-	rholang: 'match p { (_, q) => { for (@s <<- $prim(q)) { match s {
-		("wait", _) => { new d in { for (@actor <<- @(*st, ".actor")) { $rt("settle")!(q, value, actor, *d) } | for (_ <- d) { ret!(self) } } }
-		_ => { $rt("raiseNew")!("Already resolved", ctx, *ret) } } } } }'
+public fulfilled: resolution <V> ^<Promise[V, nil]> = (
+	^Resolver new fulfill: resolution; promise
 )
-public isKindOfResolver = (rholang: 'ret!(true)')
-public isResolved = (^self resolved: self promise)
-private resolved: p = (rholang: 'match p { (_, q) => { for (@s <<- $prim(q)) { match s { ("wait", _) => { ret!(false) } _ => { ret!(true) } } } } }')
-) : ()
-
-(* An actor is a name: objects that live in it are far references elsewhere. *)
-class Actor named: debugName = (|
-private name = self newName.
-|) (
-private newName = (rholang: 'new a in { ret!(*a) }')
-public seed: value = (
-	(self isValue: value) ifFalse: [^Exception signal: 'Cannot seed an actor with a non-Value.'].
-	^self refer: value in: name
+public when: ref <Promise[V, E]> broken: onError <[:E | E2 def]> ^<Promise[V, E2]> = (
+	^(asInternalRef: ref) whenFulfilled: [:v | v] whenBroken: onError
 )
-private isValue: x = (
-	rholang: 'match x { ("Class", _) => { ret!(true) } ("Float", _) => { ret!(true) } ("Fraction", _) => { ret!(true) } ("PromiseFactories", _) => { ret!(true) } (_, _) => { ret!(false) } _ => { ret!(true) } }'
+(* Subscribe to notification of a reference being fulfilled. If ref is fulfilled, onValue will run in some turn after the turn that resolves ref, and the returned promise with be resolved with the result of onValue. If ref is broken, the returned promise with be broken with the same error. *)
+public when: ref <Promise[V, E]> fulfilled: onValue <[:V | V2 def]> ^<Promise[V2, E]> = (
+	^(asInternalRef: ref) whenFulfilled: onValue whenBroken: [:e | e signal] (* Should we make this the behavior of a nil catch-clause instead? *)
 )
-private refer: x in: actor = (rholang: 'new p in { $prim(*p)!(("ok", x, actor)) | ret!(("Promise", *p)) }')
-) : ()
-
-(* $prim holds the timer's place in the queue, or nil. *)
-class Timer = () (
-public cancel = (rholang: 'match self { (_, t) => { $rt("cancelTimer")!(t, *ret) } }')
-public isActive = (rholang: 'match self { (_, t) => { for (@key <<- $prim(t)) { ret!(key != Nil) } } }')
-public isKindOfTimer = (rholang: 'ret!(true)')
+(* Subscribe to notification of a reference being fulfilled or broken. onValue or onError respectively will run in some turn after the turn that resolves ref., and the returned promise with be resolved with the result of the callback. *)
+public when: ref <Promise[V, E]> fulfilled: onValue <[:V | V2 def]> broken: onError <[:E | E2 def]> ^<Promise[V2, E2]> = (
+	^(asInternalRef: ref) whenFulfilled: onValue whenBroken: onError
+)
 ) : (
-public after: duration do: callback = (rholang: 'match duration { Int => { $rt("timer")!(duration, callback, false, *ret) } _ => { $rt("argumentError")!(duration, ctx, *ret) } }')
-public every: duration do: callback = (rholang: 'match duration { Int => { $rt("timer")!(duration, callback, true, *ret) } _ => { $rt("argumentError")!(duration, ctx, *ret) } }')
 )
 
-class Stopwatch = (|
-private total ::= 0.
-private started
+public class Resolver = (
+|
+	private (* N.B. We must not leak access to an InternalResolver via subobjects. *) internalResolver = InternalLocalPromise new.
+	public promise <Promise[V, E]> = internalResolver externalRef.
 |) (
-private now = (rholang: '$rt("now")!(*ret)')
-public start = (nil = started ifTrue: [started:: self now])
+public break: error <E> = (
+	internalResolver internalResolve: (InternalBrokenRef problem: error).
+)
+public fulfill: value <V> = (
+	internalResolver internalResolve: (asInternalRef: value).
+)
+public isKindOfResolver ^<Boolean> = (
+	^true
+)
+public isResolved ^<Boolean> = (
+	^internalResolver isResolved
+)
+) : (
+)
+
+public class Actor named: debugName <String> = (|
+private (* N.B. Do not leak to subinstances. *) internalActor = InternalActor named: debugName.
+|) (
+public seed: value <Value> ^<FarReference[Value]> = (
+	(* Creating a far reference to a PassByCopy is questionable. It may be that this should be seed: receiver perform: selector with: argument. *)
+	(isValueObject: value) ifFalse: [^Exception signal: 'Cannot seed an actor with a non-Value.'].
+	^createFarReferenceTo: value in: internalActor for: currentActor.
+)
+) : (
+)
+
+public class Timer wrapping: i = (|
+	private internalTimer = i.
+|) (
+public cancel = (
+	internalTimer cancel.
+)
+public isActive ^<Boolean> = (
+	^internalTimer isActive
+)
+public isKindOfTimer ^<Boolean> = (
+	^true
+)
+) : (
+public after: duration do: callback <[]> ^<Timer> = (
+	^Timer wrapping: (InternalTimer new after: duration do: callback)
+)
+public every: duration do: callback <[:Timer]> ^<Timer> = (
+	| internal external |
+	internal:: InternalTimer new every: duration do: callback.
+	external:: Timer wrapping: internal.
+	internal externalTimer: external.
+	^external
+)
+)
+
+public class Stopwatch = (
+|
+private cumulativeNanos ::= 0.
+private startNanos
+|) (
+public elapsedMicroseconds ^<Integer> = (
+	^elapsedNanoseconds quo: 1000
+)
+public elapsedMilliseconds ^<Integer> = (
+	^elapsedNanoseconds quo: 1000000
+)
+public elapsedNanoseconds ^<Integer> = (
+	nil = startNanos ifTrue: [^cumulativeNanos].
+	^cumulativeNanos + (currentMonotonicNanos - startNanos)
+)
+public start = (
+	nil = startNanos ifFalse: [^self (* Already running. *)].
+	startNanos:: currentMonotonicNanos.
+)
 public stop = (
-	nil = started ifTrue: [^self].
-	total:: total + (self now - started).
-	started:: nil
+	nil = startNanos ifTrue: [^self (* Already stopped. *)].
+	cumulativeNanos:: cumulativeNanos + (currentMonotonicNanos - startNanos).
+	startNanos:: nil.
 )
-public elapsedMilliseconds = (nil = started ifTrue: [^total]. ^total + (self now - started))
-public elapsedMicroseconds = (^self elapsedMilliseconds * 1000)
-public elapsedNanoseconds = (^self elapsedMilliseconds * 1000000)
-) : ()
+) : (
+)
 
-(* A point in time. There are no time zones other than UTC. *)
-class DateTime nanosecondsSinceEpoch: nanos isUtc: utc = (|
-public nanosecondsSinceEpoch = nanos.
-public isUtc = utc.
-private date_
-|) (
-public = other = (
+public class DateTime nanosecondsSinceEpoch: nanos <Integer> isUtc: local <Boolean> = (
+	|
+	public nanosecondsSinceEpoch <Integer> = nanos.
+	public isUtc <Boolean> = local.
+	private parts_
+	|
+) (
+public = other <Object> = (
 	other isKindOfDateTime ifFalse: [^false].
-	^nanosecondsSinceEpoch = other nanosecondsSinceEpoch and: [isUtc = other isUtc]
+	nanosecondsSinceEpoch = other nanosecondsSinceEpoch ifFalse: [^false].
+	^isUtc = other isUtc
 )
-public hash = (^nanosecondsSinceEpoch hash)
-public isKindOfDateTime = (rholang: 'ret!(true)')
-private seconds = (^nanosecondsSinceEpoch // 1000000000)
-private days = (^self seconds // 86400)
-(* {year. month. day}, by counting in 400-year cycles that begin on March 1st. *)
-private date = (
-	| z era doe yoe doy mp month |
-	nil = date_ ifFalse: [^date_].
-	z:: self days + 719468.
-	era:: z // 146097.
-	doe:: z - (era * 146097).
-	yoe:: doe - (doe // 1460) + (doe // 36524) - (doe // 146096) // 365.
-	doy:: doe - (365 * yoe + (yoe // 4) - (yoe // 100)).
-	mp:: 5 * doy + 2 // 153.
-	month:: mp < 10 ifTrue: [mp + 3] ifFalse: [mp - 9].
-	date_:: {yoe + (era * 400) + (month <= 2 ifTrue: [1] ifFalse: [0]). month. doy - (153 * mp + 2 // 5) + 1}.
-	^date_
-)
-public year = (^self date at: 1)
-public month = (^self date at: 2)
-public day = (^self date at: 3)
-public hour = (^self seconds // 3600 \\ 24)
-public minute = (^self seconds // 60 \\ 60)
-public second = (^self seconds \\ 60)
-public weekday = (^self days + 3 \\ 7 + 1)
-public timeZoneName = (^'UTC')
-private pad: n = (^n < 10 ifTrue: ['0', n asString] ifFalse: [n asString])
-private pad3: n = (^n < 100 ifTrue: ['0', (self pad: n)] ifFalse: [n asString])
 public asString = (
-	^({'Mon'. 'Tue'. 'Wed'. 'Thu'. 'Fri'. 'Sat'. 'Sun'} at: self weekday), ' ', self year asString, '-', (self pad: self month), '-', (self pad: self day),
-		' ', (self pad: self hour), ':', (self pad: self minute), ':', (self pad: self second), ' ', self timeZoneName
+	| s = StringBuilder new: 32. |
+	s add: ({'Mon'. 'Tue'. 'Wed'. 'Thu'. 'Fri'. 'Sat'. 'Sun'} at: weekday).
+	s add: ' '.
+	s add: year asString.
+	s add: '-'.
+	on: s pad2: month.
+	s add: '-'.
+	on: s pad2: day.
+	s add: ' '.
+	on: s pad2: hour.
+	s add: ':'.
+	on: s pad2: minute.
+	s add: ':'.
+	on: s pad2: second.
+	s add: ' '.
+	s add: timeZoneName.
+	^s asString
 )
 public asStringIso8601 = (
-	^self year asString, '-', (self pad: self month), '-', (self pad: self day), 'T', (self pad: self hour), ':', (self pad: self minute), ':', (self pad: self second),
-		'.', (self pad3: nanosecondsSinceEpoch // 1000000 \\ 1000), (isUtc ifTrue: ['Z'] ifFalse: [''])
+	| s = StringBuilder new: 32. |
+	s add: year asString.
+	s add: '-'.
+	on: s pad2: month.
+	s add: '-'.
+	on: s pad2: day.
+	s add: 'T'.
+	on: s pad2: hour.
+	s add: ':'.
+	on: s pad2: minute.
+	s add: ':'.
+	on: s pad2: (second \\ 60). (* No leap seconds *)
+	s add: '.'.
+	on: s pad3: (nanosecondsSinceEpoch // 1000000 \\ 1000).
+	isUtc ifTrue: [s add: 'Z'].
+	^s asString
 )
-public printString = (^self asString)
-) : (
-public nanosecondsSinceEpoch: nanos = (^self nanosecondsSinceEpoch: nanos isUtc: true)
-public nowUtc = (^Exception signal: 'there is no clock that tells the date')
-public nowLocal = (^self nowUtc)
+(* The day of the month in [1, 31]. *)
+public day ^<Integer> = ( ^parts at: 4 )
+public hash ^<Boolean> = (
+	^nanosecondsSinceEpoch bitXor: class hash
 )
+(* The hour of the day in [0, 23]. *)
+public hour ^<Integer> = ( ^parts at: 3 )
+public isKindOfDateTime ^<Boolean> = (
+	^true
+)
+private localtime: nanos parts: parts = (
+	(* :pragma: primitive: 266 *)
+	panic.
+)
+(* The minute of the hour in [0, 59]. *)
+public minute ^<Integer> = ( ^parts at: 2 )
+(* The month in [1, 12]. *)
+public month ^<Integer> = ( ^parts at: 5 )
+private on: s pad2: num = (
+	s addByte: ('0123456789' at: num // 10 + 1).
+	s addByte: ('0123456789' at: num \\ 10 + 1).
+)
+private on: s pad3: num = (
+	s addByte: ('0123456789' at: num // 100 + 1).
+	s addByte: ('0123456789' at: num // 10 \\ 10 + 1).
+	s addByte: ('0123456789' at: num \\ 10 + 1).
+)
+private parts = (
+	nil = parts_ ifTrue:
+		[| seconds parts status |
+		 seconds:: nanosecondsSinceEpoch // 1000000000.
+		 parts:: Array new: 9.
+		 isUtc
+			ifTrue:
+				[parts at: 8 put: 0.
+				 parts at: 9 put: 'UTC']
+			ifFalse:
+				[status:: localtime: seconds parts: parts.
+				 0 = status ifFalse: [^Exception signal: 'localtime: ', status asString]].
+		 split: seconds + (parts at: 8) into: parts.
+		 parts_:: parts].
+	^parts_
+)
+public printString = (
+	^self asString
+)
+(* The second of the minute in [0, 59]. *)
+public second ^<Integer> = ( ^parts at: 1 )
+private split: seconds into: parts = (
+	|
+	DAYS_IN_4_YEARS = 1461.
+	DAYS_IN_100_YEARS = 36524.
+	DAYS_IN_400_YEARS = 146097.
+	DAYS_1970_TO_2000 = 10957.
+	DAYS_OFFSET = (1000 * DAYS_IN_400_YEARS) + (5 * DAYS_IN_400_YEARS) - DAYS_1970_TO_2000.
+	YEARS_OFFSET = 400000.
+	resultYear
+	resultMonth
+	resultDay
+	daysSince1970
+	days
+	yd1
+	yd2
+	yd3
+	isLeap
+	daysUntilMonth
+	|
 
-(* The generator is Sebastiano Vigna's xorshift128+, as in Primordial Soup. *)
-class Random seed: seed = (|
-private a ::= seed & 16rFFFFFFFFFFFFFFFF.
-private b ::= 0.
-|) (
-private next64 = (
-	| x = a. y = b. mask = 16rFFFFFFFFFFFFFFFF. z |
-	a:: y.
-	z:: (x << 23 & mask) bitXor: x.
-	b:: ((z bitXor: y) bitXor: (z >> 18)) bitXor: (y >> 5).
-	^x + y & mask
+	daysSince1970:: seconds // 86400.
+	days:: daysSince1970 + DAYS_OFFSET.
+	resultYear:: 400 * (days quo: DAYS_IN_400_YEARS) - YEARS_OFFSET.
+	days:: (days rem: DAYS_IN_400_YEARS) - 1.
+	yd1:: days quo: DAYS_IN_100_YEARS.
+	days:: (days rem: DAYS_IN_100_YEARS) + 1.
+	resultYear:: 100 * yd1 + resultYear.
+	yd2:: days quo: DAYS_IN_4_YEARS.
+	days:: (days rem: DAYS_IN_4_YEARS) - 1.
+	resultYear:: 4 * yd2 + resultYear.
+	yd3:: days quo: 365.
+	days:: days rem: 365.
+	resultYear:: resultYear + yd3.
+
+	isLeap:: ((yd1 = 0) | (yd2 = 0) not) & (yd3 = 0).
+	isLeap ifTrue: [days:: days + 1].
+
+	daysUntilMonth:: isLeap
+		ifFalse: [{0. 31. 59. 90. 120. 151. 181. 212. 243. 273. 304. 334}]
+		ifTrue: [{0. 31. 60. 91. 121. 152. 182. 213. 244. 274. 305. 335}].
+
+	resultMonth:: 12.
+	[(daysUntilMonth at: resultMonth) > days] whileTrue:
+		[resultMonth:: resultMonth - 1].
+
+	resultDay:: days - (daysUntilMonth at: resultMonth) + 1.
+
+	parts at: 1 put: (seconds \\ 60). (* second *)
+	parts at: 2 put: (seconds // 60 \\ 60). (* minute *)
+	parts at: 3 put: (seconds // 3600 \\ 24). (* hour *)
+	parts at: 4 put: resultDay. (* mday *)
+	parts at: 5 put: resultMonth. (* month *)
+	parts at: 6 put: resultYear. (* year *)
+	parts at: 7 put: daysSince1970 + 3 \\ 7 + 1. (* wday *)
 )
-public nextBoolean = (^self next64 & 1 = 1)
-public nextBytes: count = (
-	| result |
-	count < 0 ifTrue: [^(ArgumentError value: count) signal].
-	result:: ByteArray new: count.
-	1 to: count do: [:i | result at: i put: (self next64 & 255)].
-	^result
-)
-public nextFloat = (^(self next64 & 16rFFFFFFFFFFFFF) / 16r10000000000000 asFloat)
-public nextInteger: max = (
-	| limit value |
-	(max isKindOfInteger and: [max > 0 and: [max < 16rFFFFFFFF]]) ifFalse: [^(ArgumentError value: max) signal].
-	limit:: 16rFFFFFFFF - (16rFFFFFFFF \\ max).
-	[value:: self next64 & 16rFFFFFFFF. value >= limit] whileTrue.
-	^value \\ max
-)
+public timeZoneName ^<String> = ( ^parts at: 9 )
+(* The day of the week in [1, 7]. *)
+public weekday ^<Integer> = ( ^parts at: 7 )
+public year ^<Integer> = ( ^parts at: 6 )
 ) : (
-(* A deploy has no source of randomness, so every `Random new` gives the same numbers. *)
-public new = (^self seed: 1)
+public nanosecondsSinceEpoch: nanos <Integer> ^<DateTime> = (
+	^self nanosecondsSinceEpoch: nanos isUtc: true
+)
+public nowLocal ^<DateTime> = (
+	^self nanosecondsSinceEpoch: currentRealtimeNanos isUtc: false
+)
+public nowUtc ^<DateTime> = (
+	^self nanosecondsSinceEpoch: currentRealtimeNanos isUtc: true
+)
+public parse: iso8601string <String> ^<DateTime> = (
+	panic.
+)
 )
