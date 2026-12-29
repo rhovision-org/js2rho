@@ -89,6 +89,50 @@ test('Smalltalk can call a Rholang or JavaScript object', { skip: !RHOCHECK }, (
   assert.equal(run('calls', program), 'deployId: [20, "total"]\n');
 });
 
+test('calls from outside take turns, and let others in only while they wait', { skip: !RHOCHECK }, () => {
+  const program = beside(
+    [`Class { #name : 'Shop', #superclass : 'Object', #instVars : [ 'log', 'open' ] }
+Shop >> initialize [ log := OrderedCollection new. open := Semaphore new ]
+Shop >> count: n [ log add: n. 1 to: 20 do: [ :i | i printString ]. log add: n negated. ^ n ]
+Shop >> buyFrom: seller [ | price | log add: 'ask'. price := seller price. log add: price. ^ price ]
+Shop >> waitForOpen [ open wait. ^ 'open' ]
+Shop >> waitWithLimit [ ^ open waitTimeoutSeconds: 60 ]
+Shop >> open [ open signal. ^ 'opened' ]
+Shop >> fail [ ^ self error: 'no' ]
+Shop >> log [ ^ log asArray ]`,
+    'Rholang export: Shop new'],
+    `new seller in {
+  // the seller calls the shop back before it answers
+  for (@shop <- result) { new a, b, c, d, e, f, g, h in {
+    contract seller(@"price", ret) = { new r in { @shop!("count", 7, *r) | for (_ <- r) { ret!(99) } } } |
+    @shop!("count", 1, *a) | @shop!("count", 2, *b) | @shop!("fail", *h) |
+    for (@x <- a) { for (@y <- b) {
+      @shop!("log", *c) | for (@log <- c) {
+      @"turns"!(log) |
+      @shop!("buyFrom", *seller, *d) | for (@price <- d) {
+        @shop!("log", *c) | for (@log2 <- c) {
+          @shop!("waitForOpen", *e) | @shop!("open", *f) |
+          for (@o <- e) { for (@p <- f) {
+            @shop!("waitWithLimit", *g) | for (@late <- g) {
+              for (@turns <- @"turns") { for (@failed <- h) { deployId!([turns, price, log2.slice(4, 8), o, p, late, failed]) } }
+            }
+          } }
+        }
+      } }
+    } }
+  } }
+}`,
+  );
+  const out = run('turns', program);
+  // either call may come first, but neither starts inside the other
+  assert.match(out, /^deployId: \[\[(1, -1, 2, -2|2, -2, 1, -1)\], 99, \["ask", 7, -7, 99\], "open", "opened", true, \{"js2rho:throw" ?: "Error: no"\}\]$/m);
+});
+
+test('a program without processes does not carry the scheduler', () => {
+  assert.ok(!/"sched"/.test(compileSmalltalk('[ 3 foo ] ensure: [ 4 ]').rholang));
+  assert.ok(/"sched"/.test(compileSmalltalk('[ 3 foo ] fork').rholang));
+});
+
 test('fileouts are read like Tonel files', () => {
   const image = newImage();
   readSource(

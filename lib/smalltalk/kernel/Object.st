@@ -283,39 +283,23 @@ BlockClosure >> doWhileTrue: conditionBlock [ | r | [ r := self value. condition
 BlockClosure >> repeat [ [ self value ] repeat ]
 BlockClosure >> on: exceptionClass do: handlerBlock [ <rholang: '$rt("onDo")!(self, exceptionClass, handlerBlock, ctx, *ret)'> ]
 BlockClosure >> on: c1 do: h1 on: c2 do: h2 [ ^ [ self on: c1 do: h1 ] on: c2 do: h2 ]
-BlockClosure >> on: exceptionClass fork: handlerBlock [ ^ self on: exceptionClass do: handlerBlock ]
 BlockClosure >> ifError: errorBlock [ ^ self on: Error do: [ :e | errorBlock cull: e ] ]
 BlockClosure >> onErrorDo: errorBlock [ ^ self on: Error do: errorBlock ]
 BlockClosure >> ensure: aBlock [
 	<rholang: 'new f, r, q in {
 		@(*st, "f", *f)!("ensure", aBlock, ctx) | match ctx { (d, _) => { $send("value")!(self, (d + 1, *f), *r) } } |
-		for (@v <- r) { $send("value")!(aBlock, ctx, *q) | for (_ <- q) { ret!(v) } }
+		for (@v <- r) { $rt("runEnsure")!(aBlock, ctx, *q) | for (_ <- q) { ret!(v) } }
 	}'>
 ]
 BlockClosure >> ifCurtailed: aBlock [
 	<rholang: 'new f in { @(*st, "f", *f)!("curtailed", aBlock, ctx) | match ctx { (d, _) => { $send("value")!(self, (d + 1, *f), *ret) } } }'>
 ]
-BlockClosure >> fork [ <rholang: 'new r in { $send("value")!(self, (0, Nil), *r) | ret!(self) }'> ]
-BlockClosure >> newProcess [ ^ Process on: self ]
 BlockClosure >> timeToRun [ self value. ^ Duration seconds: 0 ]
 BlockClosure >> durationToRun [ ^ self timeToRun ]
 BlockClosure >> bench [ ^ self value ]
 BlockClosure >> printOn: aStream [ aStream nextPutAll: '[ a block ]' ]
+BlockClosure >> valueWithExit [ self value: [ ^ nil ] ]
 BlockClosure >> asBlock [ ^ self ]
-
-Class { #name : 'Process', #superclass : 'Object', #instVars : [ 'block' ], #category : 'Kernel' }
-Process class >> on: aBlock [ ^ self new block: aBlock ]
-Process >> block: aBlock [ block := aBlock ]
-Process >> resume [ block fork ]
-
-Class { #name : 'Semaphore', #superclass : 'Object', #category : 'Kernel' }
-Semaphore class >> forMutualExclusion [ ^ self new signal; yourself ]
-Semaphore >> signal [ <rholang: 'match self { (_, o) => { @(*st, "sem", o)!(Nil) | ret!(self) } }'> ]
-Semaphore >> wait [ <rholang: 'match self { (_, o) => { for (_ <- @(*st, "sem", o)) { ret!(self) } } }'> ]
-Semaphore >> critical: aBlock [ self wait. ^ aBlock ensure: [ self signal ] ]
-Class { #name : 'Mutex', #superclass : 'Semaphore', #category : 'Kernel' }
-Mutex class >> new [ ^ super new signal; yourself ]
-Class { #name : 'Monitor', #superclass : 'Mutex', #category : 'Kernel' }
 
 Class { #name : 'Message', #superclass : 'Object', #instVars : [ 'selector', 'arguments' ], #category : 'Kernel' }
 Message class >> selector: aSymbol arguments: anArray [ ^ self new selector: aSymbol arguments: anArray ]
@@ -366,7 +350,7 @@ Behavior >> comment [ ^ self rawMeta: 6 ]
 Behavior >> category [ ^ self rawMeta: 5 ]
 Behavior >> instVarNames [ ^ Array fromRaw: (self rawMeta: 1) ]
 Behavior >> instanceVariableNames [ ^ self instVarNames ]
-Behavior >> allInstVarNames [ ^ self superclass isNil ifTrue: [ self instVarNames ] ifFalse: [ self superclass allInstVarNames , self instVarNames ] ]
+Behavior >> allInstVarNames [ ^ Array fromRaw: (self rawMeta: 7) ]
 Behavior >> instSize [ ^ self allInstVarNames size ]
 Behavior >> selectors [ ^ (Array fromRaw: (self rawMeta: 2)) collect: [ :s | s asSymbol ] ]
 Behavior >> allSelectors [ | set | set := Set new. self withAllSuperclassesDo: [ :c | set addAll: c selectors ]. ^ set ]
@@ -418,6 +402,7 @@ SystemDictionary >> rawAt: aString [ <rholang: 'for (@g <<- @(*st, "globals")) {
 SystemDictionary >> rawAt: aString put: v [ <rholang: 'for (@g <- @(*st, "globals")) { @(*st, "globals")!(g.set(aString, v)) | ret!(v) }'> ]
 SystemDictionary >> garbageCollect [ ]
 SystemDictionary >> vm [ ^ self ]
+SystemDictionary >> processPreemptionYields [ ^ true ]
 SystemDictionary >> version [ ^ 'smalltalk2rho' ]
 
 Class { #name : 'TranscriptStream', #superclass : 'Object', #category : 'Kernel' }
@@ -448,7 +433,7 @@ Rholang class >> sendRaw: xs to: aName [
 		[] => { @aName!() } [a] => { @aName!(a) } [a, b] => { @aName!(a, b) } [a, b, c] => { @aName!(a, b, c) } [a, b, c, d] => { @aName!(a, b, c, d) }
 	} | ret!(self) } }'>
 ]
-Rholang class >> receiveFrom: aName [ <rholang: 'for (@v <- @aName) { $rt("import")!(v, *ret) }'> ]
+Rholang class >> receiveFrom: aName [ <rholang: 'new ack in { $rt("outside")!(0, ctx, aName, *ret, *ack) }'> ]
 Rholang class >> newName [ <rholang: 'new n in { ret!(*n) }'> ]
 
 "How such a name answers the few messages that are not sent on to it."
@@ -481,3 +466,39 @@ OSPlatform >> name [ ^ 'rholo' ]
 Object >> error [ ^ self error: 'Error!' ]
 Object >> becomeForward: other [ ^ self error: 'become: is not supported' ]
 Object >> become: other [ ^ self error: 'become: is not supported' ]
+
+"Nothing is ever collected here, so nothing is finalized."
+Object >> finalize [ ]
+Class { #name : 'WeakRegistry', #superclass : 'Object', #category : 'Kernel' }
+WeakRegistry class >> default [ ^ self ]
+WeakRegistry class >> add: anObject [ ^ anObject ]
+WeakRegistry class >> add: anObject executor: anExecutor [ ^ anObject ]
+WeakRegistry class >> remove: anObject ifAbsent: aBlock [ ^ anObject ]
+Class { #name : 'FinalizationRegistry', #superclass : 'WeakRegistry', #category : 'Kernel' }
+
+"An identifier no other object has. It comes from the block chain, so every node computes the same one."
+Class { #name : 'UUID', #superclass : 'Object', #category : 'Kernel' }
+UUID >> asString [ | s | s := self hex. ^ (s first: 8) , '-' , (s copyFrom: 9 to: 12) , '-' , (s copyFrom: 13 to: 16) , '-' , (s copyFrom: 17 to: 20) , '-' , (s copyFrom: 21 to: 32) ]
+UUID >> hex [ <rholang: 'match self { (_, o) => { match o.toByteArray().bytesToHex() { h => { ret!(h.slice(h.length() - 32, h.length())) } } } }'> ]
+UUID >> printOn: aStream [ aStream nextPutAll: self asString ]
+
+"The annotations of methods, such as <menu: 1>."
+Class { #name : 'Pragma', #superclass : 'Object', #instVars : [ 'selector', 'arguments', 'methodSelector', 'methodClassName' ], #category : 'Kernel' }
+Pragma class >> allNamed: aSymbol from: aClass to: superClass [
+	^ (Array fromRaw: (self rawIn: aClass name)) collect: [ :x | self basicNew fill: x ] thenSelect: [ :p | p selector = aSymbol ]
+]
+Pragma class >> allNamed: aSymbol in: aClass [
+	^ (self allNamed: aSymbol from: aClass to: aClass) select: [ :p | p methodClassName = aClass name ]
+]
+Pragma class >> rawIn: aName [ <rholang: '$rt("pragmas")!(aName, *ret)'> ]
+Pragma >> fill: x [ <rholang: 'match self { (_, o) => { match x { (s, args, m, c) => { new a in { $state(*a)!([], args) |
+	for (_, @el <- $state(o)) { $state(o)!([("Symbol", s), ("Array", *a), ("Symbol", m), c], el) | ret!(self) } } } } } }'> ]
+Pragma >> selector [ ^ selector ]
+Pragma >> arguments [ ^ arguments ]
+Pragma >> argumentAt: i [ ^ arguments at: i ]
+Pragma >> methodSelector [ ^ methodSelector ]
+Pragma >> methodClassName [ ^ methodClassName ]
+Pragma >> method [ ^ CompiledMethod basicNew selector: methodSelector ]
+Class { #name : 'CompiledMethod', #superclass : 'Object', #instVars : [ 'selector' ], #category : 'Kernel' }
+CompiledMethod >> selector [ ^ selector ]
+CompiledMethod >> selector: aSymbol [ selector := aSymbol ]

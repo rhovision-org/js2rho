@@ -60,12 +60,20 @@ later would take. None is final.
 | 15 | Integers grow without limit | As in Smalltalk. rholo switches to `BigInt` by itself | |
 | 16 | A Set or Dictionary is ordered by its keys | It is a Rholang map underneath. Smalltalk promises no order | `OrderedDictionary` keeps insertion order |
 | 17 | `do:` goes through a copy of the elements | One read of the state instead of one for each element | Code that adds to a collection while looping sees the difference |
-| 18 | `now` is the block's time; random numbers raise an error | Every validator must compute the same result | `Random` with a given seed could be added |
+| 18 | `now` is the block's time, plus what the processes have waited (24); random numbers raise an error | Every validator must compute the same result | `Random` with a given seed could be added |
 | 19 | Names that are not defined read as `nil`, with a warning | As Pharo does, so a library loads when an optional part is missing | |
 | 20 | `initialize` on the class side runs at start, superclasses first | Loading a package in Pharo does this | |
 | 21 | Missing: `become:`, `thisContext`, compiling at run time | They need an image or access to the stack | `become:` could be done with one more indirection for each object. PetitParser's `PPUnresolvedParser` needs it |
 | 22 | The base library is our own code, following Pharo's behaviour | Pharo's kernel relies on virtual machine primitives | Methods that are missing raise `MessageNotUnderstood` and are easy to add in `lib/smalltalk/kernel` |
 | 23 | A line break inside a literal string is a carriage return | Pharo converts line endings when it loads a file, and libraries compare such literals with what `cr` writes | Text for the outside may want `withUnixLineEndings` |
+| 24 | One process runs at a time, by priority, and changes only where one waits, yields, ends or wakes a higher one | Pharo's libraries count on it: `n := n + 1` in two processes is safe there. It gives the same order on every node, and it is the rule js2rho has for JavaScript (docs/subset.md, "Turns") | Blocks running in parallel, as `fork` did at first, would suit pure computations. It could be a new message |
+| 25 | A call from outside is a process of priority 40, and starts when no other process is ready | One turn at a time, as in JavaScript. The difference: Smalltalk gives up its turn at every call to an outside object, where JavaScript does so only at `await` | To keep the turn during such calls would block when the other side calls back |
+| 26 | The clock jumps to the next timer when all wait, and a yield with nobody else ready takes a millisecond | Libraries use `Delay` and time limits everywhere, and nodes must agree. The millisecond ends loops that yield until something happens | Real delays need a later block, so someone who sends a deploy to wake the program |
+| 27 | The clock stops when no main program or outside call is left | Otherwise a watchdog such as TaskIt's would run until the deploy has no phlo | A program that wants its services to go on waits for them |
+| 28 | An unhandled error in a forked process ends that process and runs its `ensure:` blocks | In Pharo a debugger opens and the process stays, with its locks held. Nobody can use a debugger here | `Exception>>unhandledErrorAction` |
+| 29 | A process that is terminated after it got a semaphore's signal, but before it ran, gives the signal back | Makes `critical:` safe. Pharo does it for `critical:` only, by looking at the stack | |
+| 30 | Programs without processes or outside names carry no scheduler | It adds about 100 KB of Rholang | |
+| 31 | TaskIt is not part of the base library | It is maintained elsewhere, runs as it is, and is big for one deploy | A small future class of our own would start faster |
 
 ## What was learned about rholo
 
@@ -79,4 +87,6 @@ These shaped the output, and fixing them in rholo would help every compiler that
   16 inside a `new` cut the start from 9 seconds to 1.
 - The event log adds each event at the front of a vector, so long runs slow down as they go.
 - There is no conversion from bytes or a code point to a string.
+- One of several receivers that wait on one channel can be lost (rholo#765). Waiting processes are
+  kept in lists instead, and one receiver takes all messages from outside.
 - Limits met: 512 parts in one `|`, 100,000 reduction steps for a deploy.
