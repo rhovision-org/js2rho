@@ -1,3 +1,4 @@
-// makeHeapZone in Rholang: the zone js2rho gives every program, lib/zone.js. Its data lasts as long
-// as the tuple space does; the code of its objects can't be changed once deployed.
+// makeHeapZone in Rholang: the zone that js2rho has for every program, in lib/zone.js. As in JS, objects
+// in a heap zone can't be upgraded. The `zone` that a vat compiled with `js2rho --vat` is given is the
+// durable one: new code takes over its objects (lib/upgrade.js).
 contract makeHeapZone(ret) = { js2rho_makeHeapZone!(*ret) }

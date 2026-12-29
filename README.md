@@ -65,7 +65,8 @@ import { Stack } from './stack.st';
 ```
 
 A library can also be deployed once, for programs to share:
-[Sharing the code of a library](docs/subset.md#sharing-the-code-of-a-library).
+[Sharing the code of a library](docs/subset.md#sharing-the-code-of-a-library). And the code of a
+vat can be replaced after it is deployed: [Upgrading a vat](docs/subset.md#upgrading-a-vat).
 
 ### Tests
 

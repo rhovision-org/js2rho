@@ -1,7 +1,7 @@
 // Issuer kits in a zone the program gives them. Even two kits in one zone refuse each other's payments.
 import { makeHeapZone } from '@agoric/zone/heap.js';
 import { Far } from '@endo/far';
-import { prepareIssuerKit } from '@rhovision-org/js2rho/ertp/issuerKit.js';
+import { makeIssuerKit } from '@rhovision-org/js2rho/ertp/issuerKit.js';
 
 const attempt = (f) => {
   try { return f(); } catch (e) { return e.message; }
@@ -9,8 +9,8 @@ const attempt = (f) => {
 
 export default async function main() {
   const zone = makeHeapZone();
-  const bucks = prepareIssuerKit(zone, 'Bucks');
-  const seats = prepareIssuerKit(zone, 'Seats', 'set');
+  const bucks = makeIssuerKit('Bucks', 'nat', {}, undefined, { zone });
+  const seats = makeIssuerKit('Seats', 'set', {}, undefined, { zone });
   const amount = harden({ brand: bucks.brand, value: 5n });
   const pmt = bucks.mint.mintPayment(amount);
   const seat = seats.mint.mintPayment(harden({ brand: seats.brand, value: ['1A'] }));

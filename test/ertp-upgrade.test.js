@@ -8,8 +8,8 @@ import { makeDurableZone } from '@agoric/zone/durable.js';
 
 import { makeCopyBagTools } from '../endo/copyBag.js';
 import { comparePrimitiveKeys } from '../jessie-lib/keyOrder.js';
-import { prepareIssuerKit } from '../ertp/issuerKit.js';
-import { prepareIssuerKitOf } from '../ertp/issuerKitOf.js';
+import { makeIssuerKit } from '../ertp/issuerKit.js';
+import { makeIssuerKitOf } from '../ertp/issuerKitOf.js';
 import { natMath } from '../ertp/natMath.js';
 
 /** A vat whose code can be replaced, and whose baggage stays. */
@@ -29,7 +29,7 @@ test('purses, payments and the kit outlast an upgrade', () => {
   const vat = makeVat();
   {
     const baggage = vat.start();
-    const { brand, issuer, mint } = prepareIssuerKit(makeDurableZone(baggage), 'Bucks');
+    const { brand, issuer, mint } = makeIssuerKit('Bucks', 'nat', {}, undefined, { zone: makeDurableZone(baggage) });
     const amount = (/** @type {bigint} */ value) => harden({ brand, value });
     const alice = issuer.makeEmptyPurse();
     alice.deposit(mint.mintPayment(amount(100n)));
@@ -38,7 +38,7 @@ test('purses, payments and the kit outlast an upgrade', () => {
     baggage.init('held', harden({ brand, issuer, mint, alice, facet: alice.getDepositFacet(), pmt: alice.withdraw(amount(30n)), spent }));
   }
   const baggage = vat.start();
-  const { brand, issuer, mint } = prepareIssuerKit(makeDurableZone(baggage), 'Bucks');
+  const { brand, issuer, mint } = makeIssuerKit('Bucks', 'nat', {}, undefined, { zone: makeDurableZone(baggage) });
   const held = baggage.get('held');
   assert.equal(held.brand, brand);
   assert.equal(held.issuer, issuer);
@@ -56,7 +56,7 @@ test('after an upgrade, a purse from before runs the new code', () => {
   const vat = makeVat();
   {
     const baggage = vat.start();
-    const { issuer } = prepareIssuerKitOf(makeDurableZone(baggage), 'Bucks', natMath);
+    const { issuer } = makeIssuerKitOf('Bucks', natMath, makeDurableZone(baggage));
     baggage.init('purse', issuer.makeEmptyPurse());
   }
   const baggage = vat.start();
@@ -68,18 +68,18 @@ test('after an upgrade, a purse from before runs the new code', () => {
       return x + y;
     },
   });
-  const { brand, mint } = prepareIssuerKitOf(makeDurableZone(baggage), 'Bucks', capped);
+  const { brand, mint } = makeIssuerKitOf('Bucks', capped, makeDurableZone(baggage));
   assert.throws(() => baggage.get('purse').deposit(mint.mintPayment(harden({ brand, value: 11n }))), /more than a purse/);
 });
 
-test('sets and copyBags are kept too, and kits in sub-zones stay apart', () => {
+test('sets and copyBags are kept too, and kits of other names in the same zone stay apart', () => {
   const vat = makeVat();
   const { makeCopyBag } = makeCopyBagTools(comparePrimitiveKeys);
   const kits = (/** @type {any} */ baggage) => {
     const zone = makeDurableZone(baggage);
     return {
-      seats: prepareIssuerKit(zone.subZone('Seats'), 'Seats', 'set'),
-      tickets: prepareIssuerKit(zone.subZone('Tickets'), 'Tickets', 'copyBag'),
+      seats: makeIssuerKit('Seats', 'set', {}, undefined, { zone }),
+      tickets: makeIssuerKit('Tickets', 'copyBag', {}, undefined, { zone }),
     };
   };
   {

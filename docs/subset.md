@@ -122,10 +122,8 @@ puts it back before it calls anything, so several uses cost one read and one wri
 
 **Others get `bundle+{*name}`**, which lets them send to an exo, but not listen in its place.
 
-**State lasts, code doesn't change.** An exo's state stays as long as the tuple space does, whichever
-zone it is in. Its code is fixed when it is deployed: there is no counterpart yet to a new
-incarnation of a vat, which takes over the objects of the last one. See
-[Zones and stores](#zones-and-stores).
+**State lasts as long as the tuple space does**, whichever zone it is in. The code can be replaced only
+in a vat compiled for that: see [Upgrading a vat](#upgrading-a-vat).
 
 An instance has contracts of its own for its methods, two for each, which costs storage for each instance.
 Smalltalk objects compiled by this project also keep their state in one cell, but their methods
@@ -154,14 +152,13 @@ stores by label, and the sub-zones by label. A store is a name with contracts an
 holds a map. `exoClass`, `exoClassKit` and `exo` are compiled where they are written and leave no
 trace in the zone. So, compared with Agoric's zones:
 
-| | heap zone in JS | durable zone in JS | any zone in Rholang |
-|---|---|---|---|
-| data outlasts the vat's process | no | yes | yes |
-| new code can take over the objects | no | yes | no |
-| using a label twice | an error | an error | the same store or sub-zone again |
+| | heap zone in JS | durable zone in JS | `makeHeapZone()` in Rholang | `zone` of a vat with `--vat` |
+|---|---|---|---|---|
+| data outlasts the vat's process | no | yes | yes | yes |
+| new code can take over the objects | no | yes | no | yes |
 
-New code can't take over because an instance's methods are persistent contracts on its own name, and
-because the zone's name is known only to the program that made it.
+In Rholang, using the label of a store or sub-zone twice answers the same one again, and so does
+`makeOnce`. In Agoric's zones that is an error.
 
 `x.get(k)`, `set`, `delete` and `keys` are also methods of Rholang's data. js2rho sends a message
 when it can see that `x` is an object, such as a `const` or state field that comes from a store or
@@ -174,6 +171,36 @@ methods such as `find` work the same way.
 A module that exports `buildRootObject({ Far, E, M, zone })` and has no `main` deploys the vat: it
 makes the root object and answers it on `rho:rchain:deployId`. Several of the examples in
 value-games' `packages/toybox` compile this way unchanged.
+
+### Upgrading a vat
+
+```bash
+js2rho --vat counter counter.js > counter.rho            # deploy this first
+js2rho --upgrade counter counter-v2.js > counter-v2.rho  # and this later, with the same key
+```
+
+The JavaScript is as for any vat, and as in Agoric's SwingSet: `buildRootObject({ zone })` runs again,
+with the same `zone`. `exoClass`, `exoClassKit` and `exo` give the objects of that label the new code,
+`makeOnce`, `mapStore` and `subZone` answer what is there, and the objects keep their identity and
+state. What the first deploy answered stays the root object, and passes messages on to the new one.
+
+- **Who can upgrade** is whoever holds the key that deployed the vat. The vat's inner names are on a
+  channel made from `rho:rchain:deployerId` and the vat's name, which no other key can make. A vat
+  compiled without `--vat` can't be upgraded by anyone. Give each vat of a key its own name.
+- **An upgrade that fails changes no code.** That is if `buildRootObject` throws, leaves out a class
+  that the last version defined in `zone`, or gives one other facets. The deploy answers
+  `{"js2rho:throw": e}`. But changes that it made to state and stores stay.
+- **Only what is in `zone` gets new code.** `Far` objects, functions, exos of `makeExo`,
+  `defineExoClass` and `makeHeapZone()`, and methods that wait at an `await` go on with the old code.
+  In SwingSet they would be gone. So don't hand out a `Far` object that has to be fixable.
+- State that the last version made has no new fields until something sets them; they read as `undefined`.
+- Both have to be compiled by versions of js2rho with the same runtime, or the upgrade is refused.
+  If the key has no vat of that name, the deploy answers nothing.
+- A library that such a vat uses is compiled with `--library --upgradable`.
+- The root object takes messages of up to 10 arguments. Smalltalk can't be imported.
+
+An object of such a vat has one contract on its name that never changes. It looks in a cell of the
+object's class for the present code; see [lib/upgrade.js](../lib/upgrade.js).
 
 ## Modules and libraries
 

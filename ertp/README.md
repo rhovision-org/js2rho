@@ -18,21 +18,26 @@ console.log(purse.getCurrentAmount().value); // 100n
 
 - `natMath.js`, `setMath.js`, `copyBagMath.js`: pure math over one kind's values, each an `AmountMath` (`types.d.ts`). Sets add by disjoint union. `makeSetMath(keyEq)` and `makeCopyBagMath(compareKeys)` take how to tell keys apart, and for a bag how to order them; a copyBag is a tagged value, its entries in descending order of key, as in Agoric. `../endo/` has workalikes of the Endo pieces these use: `Nat`, and `makeCopyBag`, `assertCopyBag`, `isCopyBag` and `getCopyBagEntries` over such a comparison. Code in `ertp/` and `endo/` uses no `typeof`: `../jessie-lib/` holds the primitives it stands on instead, `passStyleOf`, `makeTagged` with `getTag` and `getPayload`, `recordKeys`, `comparePrimitiveKeys` and the sealer, each written in JS and, where Rholang lacks it, in Rholang too.
 - `withBrand.js`: lifts any of them to `{ brand, value }` amounts, refusing other brands.
-- `issuerKitOf.js`: `makeIssuerKitOf(name, amountMath)`, which knows only the `AmountMath` interface, and `prepareIssuerKitOf(zone, name, amountMath)`.
-- `issuerKit.js`: `makeIssuerKit(name, assetKind, displayInfo, optShutdownWithFailure, options)` for the three known kinds, its parameters where Agoric has them, and `prepareIssuerKit(zone, …)`, the same in a zone of your own. They refuse display info and a shutdown hook, which they have no use for; `options` may carry `keyEq` and `compareKeys`.
+- `issuerKitOf.js`: `makeIssuerKitOf(name, amountMath, zone)`, which knows only the `AmountMath` interface.
+- `issuerKit.js`: `makeIssuerKit(name, assetKind, displayInfo, optShutdownWithFailure, options)` for the three known kinds, its parameters where Agoric has them. It refuses display info and a shutdown hook, which it has no use for; `options` may carry `keyEq`, `compareKeys` and `zone`.
 
 ## Upgrade
 
-Brand, issuer, mint, purses and payments are exos, and all that a kit has to remember is in its zone: each purse's balance, and what each live payment holds. `makeIssuerKit` makes a heap zone for it. `prepareIssuerKit` takes the zone:
+Brand, issuer, mint, purses and payments are exos, and all that a kit has to remember is in its zone: each purse's balance, and what each live payment holds. Without a `zone`, that is a new heap zone. In a durable one the kit outlasts its code:
 
 ```js
-const zone = makeDurableZone(baggage); // from @agoric/zone/durable.js
-const { brand, issuer, mint } = prepareIssuerKit(zone.subZone('Bucks'), 'Bucks');
+export const buildRootObject = ({ Far, zone }) => {
+  const { brand, issuer, mint } = makeIssuerKit('Bucks', 'nat', {}, undefined, { zone });
+  …
+};
 ```
 
-In a durable zone on Agoric's SwingSet, the kit outlasts its code. The next version calls `prepareIssuerKit` again with the same arguments: the brand, issuer and mint are the same objects, and purses and payments that others hold keep their value and run the new code. `test/ertp-upgrade.test.js` does this. Give each kit a zone of its own.
+The next version of the code makes the same call. It gets the same brand, issuer and mint, and the purses and payments that others hold keep their value and run the new code. This works
 
-Compiled to Rholang, a kit's data lasts, but its code can't be changed after deployment; see [Zones and stores](../docs/subset.md#zones-and-stores).
+- in Rholang, for a vat compiled with `js2rho --vat NAME`: see [Upgrading a vat](../docs/subset.md#upgrading-a-vat) and `test/upgrade.test.js`;
+- in Agoric's durable zone, `makeDurableZone(baggage)`: see `test/ertp-upgrade.test.js`.
+
+Usually a function that defines kinds in a zone is a `prepareX` that returns a `makeX`. `makeIssuerKit` does both at once, as Agoric's does: each kit has its own kinds, labelled with its name, such as `Bucks Purse`. So don't take it as an example for things there are many of, and give a zone only one kit of each name.
 
 ## Forgeries are not in the store
 

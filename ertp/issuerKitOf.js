@@ -11,27 +11,30 @@ import { withBrand } from './withBrand.js';
 const { freeze } = Object;
 
 /**
- * Define an issuer kit in `zone`, whose amounts follow `math`.
+ * Make an issuer kit whose amounts follow `math`.
  *
- * All that the kit must remember is in the zone: a purse's balance in its state, and what each
- * live payment holds in one store. So in a durable zone the kit can be upgraded: the next version
- * of the code calls this again, with the same zone, name and kind of math, and purses, payments
- * and the kit's own identities carry over, with the new code behind them.
+ * All that the kit must remember is in `zone`: a purse's balance in its state, and what each live
+ * payment holds in one store. So in a durable zone the kit can be upgraded: the next version of the
+ * code calls this again with the same zone, name and kind of math, and gets the same kit. Its
+ * purses and payments carry over, with the new code behind them.
  *
- * Give each kit a zone of its own, such as `zone.subZone('Bucks')`.
+ * By Agoric's conventions, a function that defines kinds in a zone is called `prepareX` and returns
+ * a `makeX`, to be called for each instance. This does both at once, as Agoric's `makeIssuerKit`
+ * does: each kit has kinds of its own, labelled with its name. That is all right for things there
+ * are few of, but don't copy it for others. It also means that a zone takes one kit of each name.
  *
  * A payment is live while the store has it. A forged payment, another issuer's, or one that is
  * used up isn't there, and is refused before any purse changes.
  *
  * @template V
- * @param {Zone} zone
  * @param {string} name the alleged name of the brand
  * @param {AmountMath<V>} math
+ * @param {Zone} [zone] by default a new heap zone, which lasts as long as the vat's heap
  * @returns {IssuerKit<V>}
  */
-export const prepareIssuerKitOf = (zone, name, math) => {
+export const makeIssuerKitOf = (name, math, zone = makeHeapZone()) => {
   /** @type {Brand} */
-  const brand = zone.exo('Brand', undefined, {
+  const brand = zone.exo(`${name} Brand`, undefined, {
     getAllegedName() {
       return name;
     },
@@ -42,14 +45,14 @@ export const prepareIssuerKitOf = (zone, name, math) => {
   const amountMath = withBrand(brand, math);
 
   /**
-   * What each live payment holds. The brand is there in case two kits are given one zone, where
-   * some zones would answer the same store to both.
+   * What each live payment holds. The brand is there in case two kits of one name are given one
+   * zone, where some zones would answer the same store to both.
    *
    * @type {import('../endo/types.js').WeakMapStore<object, Amount<V>>}
    */
-  const livePayments = zone.weakMapStore('livePayments');
+  const livePayments = zone.weakMapStore(`${name} live payments`);
 
-  const makePaymentObject = zone.exoClass('Payment', undefined, () => ({}), {
+  const makePayment = zone.exoClass(`${name} Payment`, undefined, () => ({}), {
     getAllegedBrand() {
       return brand;
     },
@@ -59,8 +62,8 @@ export const prepareIssuerKitOf = (zone, name, math) => {
    * @param {V} value
    * @returns {Payment<V>}
    */
-  const makePayment = (value) => {
-    const payment = makePaymentObject();
+  const pay = (value) => {
+    const payment = makePayment();
     livePayments.init(payment, amountMath.make(value));
     return payment;
   };
@@ -84,7 +87,7 @@ export const prepareIssuerKitOf = (zone, name, math) => {
     }
   };
 
-  const makePurseKit = zone.exoClassKit('Purse', undefined, () => ({ balance: math.empty() }), {
+  const makePurseKit = zone.exoClassKit(`${name} Purse`, undefined, () => ({ balance: math.empty() }), {
     purse: {
       getAllegedBrand() {
         return brand;
@@ -109,7 +112,7 @@ export const prepareIssuerKitOf = (zone, name, math) => {
       withdraw(amount) {
         const value = amountMath.getValue(amount);
         this.state.balance = math.subtract(this.state.balance, value);
-        return makePayment(value);
+        return pay(value);
       },
       getDepositFacet() {
         return this.facets.depositFacet;
@@ -127,7 +130,7 @@ export const prepareIssuerKitOf = (zone, name, math) => {
   });
 
   /** @type {Issuer<V>} */
-  const issuer = zone.exo('Issuer', undefined, {
+  const issuer = zone.exo(`${name} Issuer`, undefined, {
     getBrand() {
       return brand;
     },
@@ -162,26 +165,15 @@ export const prepareIssuerKitOf = (zone, name, math) => {
   });
 
   /** @type {Mint<V>} */
-  const mint = zone.exo('Mint', undefined, {
+  const mint = zone.exo(`${name} Mint`, undefined, {
     getIssuer() {
       return issuer;
     },
     /** @param {Amount<V>} amount */
     mintPayment(amount) {
-      return makePayment(amountMath.getValue(amount));
+      return pay(amountMath.getValue(amount));
     },
   });
 
   return freeze({ brand, issuer, mint });
 };
-
-/**
- * Make an issuer kit whose amounts follow `math`, in a heap zone of its own. It lasts as long as
- * the vat's heap; for one that can be upgraded, see {@link prepareIssuerKitOf}.
- *
- * @template V
- * @param {string} name the alleged name of the brand
- * @param {AmountMath<V>} math
- * @returns {IssuerKit<V>}
- */
-export const makeIssuerKitOf = (name, math) => prepareIssuerKitOf(makeHeapZone(), name, math);

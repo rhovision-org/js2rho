@@ -129,7 +129,7 @@ async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str, o
     let mut seed = [0u8; 32];
     seed[..8].copy_from_slice(&(nth as u64).to_le_bytes());
     let rand = Blake2b512Random::from_init(&seed);
-    let res = match rt.evaluate(&term, &rand).await {
+    let res = match rt.evaluate_with_env(&term, &deployer(), &rand).await {
         Ok(r) => r,
         Err(e) => {
             println!("error: {e:?}");
@@ -150,6 +150,12 @@ async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str, o
         println!("cost: {}", res.cost.value);
     }
     if res.errors.is_empty() { 0 } else { 1 }
+}
+
+/// All the programs of a run are deployed with one key.
+fn deployer() -> std::collections::BTreeMap<String, rchain_models::ast::Par> {
+    let id = rchain_models::rholang::RhoType::RhoDeployerId::apply(vec![1; 65]);
+    [(rchain_models::normalizer_env::DEPLOYER_ID_URI.to_string(), id)].into()
 }
 
 async fn runtime() -> rchain_rholang::runtime::RhoRuntime {
