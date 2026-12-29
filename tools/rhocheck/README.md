@@ -13,5 +13,3 @@ rhocheck --eval A.rho B.rho   # run A, then B on the same runtime, as deploys on
 js2rho declares on the first line with private names, and forwards what is sent on them to
 public channels. After the run it prints them, one per line, as `stdout: …`, `stderr: …` and
 `deployId: …`.
-
-`rho:rchain:deployerId` is the same for all the programs of a run, as if one key deployed them.

@@ -26,16 +26,13 @@ console.log(purse.getCurrentAmount().value); // 100n
 Brand, issuer, mint, purses and payments are exos, and all that a kit has to remember is in its zone: each purse's balance, and what each live payment holds. Without a `zone`, that is a new heap zone. In a durable one the kit outlasts its code:
 
 ```js
-export const buildRootObject = ({ Far, zone }) => {
-  const { brand, issuer, mint } = makeIssuerKit('Bucks', 'nat', {}, undefined, { zone });
-  …
-};
+const zone = makeDurableZone(baggage); // from @agoric/zone/durable.js
+const { brand, issuer, mint } = makeIssuerKit('Bucks', 'nat', {}, undefined, { zone });
 ```
 
-The next version of the code makes the same call. It gets the same brand, issuer and mint, and the purses and payments that others hold keep their value and run the new code. This works
+The next version of the code makes the same call. It gets the same brand, issuer and mint, and the purses and payments that others hold keep their value and run the new code. `test/ertp-upgrade.test.js` does this.
 
-- in Rholang, for a vat compiled with `js2rho --vat NAME`: see [Upgrading a vat](../docs/subset.md#upgrading-a-vat) and `test/upgrade.test.js`;
-- in Agoric's durable zone, `makeDurableZone(baggage)`: see `test/ertp-upgrade.test.js`.
+js2rho has no durable zone yet. In Rholang a kit's data lasts, but its code can't be replaced after deployment ([#31](https://github.com/rhovision-org/js2rho/issues/31)).
 
 Usually a function that defines kinds in a zone is a `prepareX` that returns a `makeX`. `makeIssuerKit` does both at once, as Agoric's does: each kit has its own kinds, labelled with its name, such as `Bucks Purse`. So don't take it as an example for things there are many of, and give a zone only one kit of each name.
 
