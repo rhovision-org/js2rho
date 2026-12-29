@@ -52,7 +52,8 @@ unchanged.** None of these choices is final. [newspeak.md](newspeak.md) is the u
 
 - **Chosen:** `lib/newspeak/kernel/*.ns` has the classes and selectors of Primordial Soup's library, with
   bodies written for Rholang. It is a derived work under the Apache License 2.0, which is in that
-  directory. Of its 512 methods, 135 have the same body as the original, most of them one line.
+  directory. 95 methods are the original text. `git log -p` on the directory shows each change: one
+  commit holds the originals, sorted into these files, and the next one our version.
 - **Why:** the original rests on primitives of its virtual machine and on arrays that change in place.
   A Rholang list does the work of `List`, and a Rholang map that of `Map` and `Set`.
 

@@ -1,63 +1,12 @@
 (* Derived from the class library of Primordial Soup, https://github.com/newspeaklanguage/primordialsoup
    Copyright 2008, the Newspeak project authors. Licensed under the Apache License, Version 2.0; see LICENSE here.
-   The original classes, unchanged, from commit 9ac43beaca8b006dce62ccd237dfb2f3f3c833c5, sorted into the files of js2rho. *)
+   Changed for js2rho: rewritten for Rholang. The classes and selectors are theirs, and so are many short methods. *)
+(* Numbers. The protocol is that of the kernel of Primordial Soup; the code is for Rholang.
 
+An integer is a Rholang integer. A fraction is ("Fraction", (numerator, denominator)). Rholang has no
+fractional numbers, so a float is a decimal: ("Float", (mantissa, exponent)), at most 17 digits, with
+"inf", "-inf" or "nan" as mantissa for the values that are not finite. *)
 class Number = () (
-(* Multiplication. *)
-public * other <Number> ^<Number> = (
-	(* :pragma: primitive: 3 *)
-	^other multiplyFromNumber: self
-)
-(* Addition. *)
-public + other <Number> ^<Number> = (
-	(* :pragma: primitive: 1 *)
-	^other addFromNumber: self
-)
-(* Subtraction. *)
-public - other <Number> ^<Number> = (
-	(* :pragma: primitive: 2 *)
-	^other subtractFromNumber: self
-)
-(* Division.
-	 'Exact' division. For integer division see // and quo: *)
-public / other <Number> ^<Number> = (
-	(* :pragma: primitive: 4 *)
-	^other divideFromNumber: self
-)
-(* Integer division, rounded toward negative infinity. The remainder of this division is given by \\ *)
-public // other <Number> ^<Number> = (
-	(* :pragma: primitive: 5 *)
-	^(ArgumentError value: other) signal
-)
-public < other <Number> ^<Boolean> = (
-	(* :pragma: primitive: 13 *)
-	other isKindOfFraction ifTrue: [^other >= self].
-	^(ArgumentError value: other) signal
-)
-public <= other <Number> ^<Boolean> = (
-	(* :pragma: primitive: 15 *)
-	other isKindOfFraction ifTrue: [^other > self].
-	^(ArgumentError value: other) signal
-)
-public = other <Object> ^<Boolean> = (
-	(* :pragma: primitive: 12 *)
-	^(ArgumentError value: other) signal
-)
-public > other <Number> ^<Boolean> = (
-	(* :pragma: primitive: 14 *)
-	other isKindOfFraction ifTrue: [^other <= self].
-	^(ArgumentError value: other) signal
-)
-public >= other <Number> ^<Boolean> = (
-	(* :pragma: primitive: 16 *)
-	other isKindOfFraction ifTrue: [^other < self].
-	^(ArgumentError value: other) signal
-)
-(* Remainder of integer division rounded toward negative infinity.  The quoitent of this division is given by // *)
-public \\ other <Number> ^<Number> = (
-	(* :pragma: primitive: 6 *)
-	^(ArgumentError value: other) signal
-)
 (* Absolute value. *)
 public abs ^<Number> = (
 	self < 0 ifTrue: [^self negated].
@@ -65,19 +14,6 @@ public abs ^<Number> = (
 )
 public acos ^<Float> = (
 	^self asFloat acos
-)
-public asFloat ^<Float> = (
-	(* :pragma: primitive: 18 *)
-	panic.
-)
-(* Round toward zero (truncation). *)
-public asInteger ^<Integer> = (
-	(* :pragma: primitive: 17 *)
-	^(ArgumentError value: self) signal
-)
-public asString ^<String> = (
-	(* :pragma: primitive: 19 *)
-	panic.
 )
 public asin ^<Float> = (
 	^self asFloat asin
@@ -100,18 +36,10 @@ public cos ^<Float> = (
 public exp ^<Float> = (
 	^self asFloat exp
 )
-public isKindOfFloat ^<Boolean> = (
-	^false
-)
-public isKindOfFraction ^<Boolean> = (
-	^false
-)
-public isKindOfInteger ^<Boolean> = (
-	^false
-)
-public isKindOfNumber ^<Boolean> = (
-	^true
-)
+public isKindOfFloat = (rholang: 'ret!(false)')
+public isKindOfFraction = (rholang: 'ret!(false)')
+public isKindOfInteger = (rholang: 'ret!(false)')
+public isKindOfNumber = (rholang: 'ret!(true)')
 (* Natural logarithm. *)
 public ln ^<Float> = (
 	^self asFloat ln
@@ -132,32 +60,19 @@ public negated ^<Number> = (
 public printString ^<String> = (
 	^self asString
 )
-(* Division, rounded toward zero. The remainder of this division is given by rem: *)
-public quo: other <Number> ^<Number> = (
-	(* :pragma: primitive: 7 *)
-	^(ArgumentError value: other) signal
-)
 (* Exponentiation. *)
 public raisedTo: exponent <Number> ^<Number> = (
 	exponent isKindOfInteger ifTrue: [^self raisedToInteger: exponent].
 	^self asFloat raisedTo: exponent
 )
-private raisedToInteger: exponent <Integer> ^<Integer | Fraction> = (
-	| result base e |
+private raisedToInteger: exponent = (
+	| result ::= 1. base ::= self. e ::= exponent. |
 	exponent < 0 ifTrue: [^1 / (self raisedToInteger: 0 - exponent)].
-	result:: 1.
-	base:: self.
-	e:: exponent.
 	[e > 0] whileTrue:
 		[(e bitAnd: 1) = 0 ifFalse: [result:: result * base].
 		 e:: e >> 1.
-		 base:: base * base].
+		 e > 0 ifTrue: [base:: base * base]].
 	^result
-)
-(* Remainder of division rounded toward zero. The quoitent of this division is given by quo: *)
-public rem: other <Number> ^<Number> = (
-	(* :pragma: primitive: 8 *)
-	^(ArgumentError value: other) signal
 )
 (* Sine in radians. *)
 public sin ^<Float> = (
@@ -191,32 +106,67 @@ public to: stop <Number> do: action <[:Number]> = (
 
 	^nil (* To match the inlined version *)
 )
-) : (
-)
+) : ()
 
-class Integer = Number (
-) (
-(* Bitwise and. *)
-public & other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 20 *)
-	^(ArgumentError value: other) signal
+class Integer = Number () (
+public * n = (
+	rholang: 'match (self, n) { (Int, Int) => { ret!(self * n) } (_, Int) => { $rt("norm")!(self * n, *ret) } (_, BigInt) => { $rt("norm")!(self * n, *ret) } _ => { $fail } }'.
+	^n multiplyFromNumber: self
 )
-public / other <Number> ^<Number> = (
-	(* :pragma: primitive: 4 *)
-	other isKindOfInteger ifFalse: [^other divideFromNumber: self].
-	0 = other ifTrue: [^(ArgumentError value: other) signal].
-	^Fraction numerator: self denominator: other
+public + n = (
+	rholang: 'match (self, n) { (Int, Int) => { ret!(self + n) } (_, Int) => { $rt("norm")!(self + n, *ret) } (_, BigInt) => { $rt("norm")!(self + n, *ret) } _ => { $fail } }'.
+	^n addFromNumber: self
 )
-(* Shift left. *)
-public << other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 23 *)
-	^(ArgumentError value: other) signal
+public - n = (
+	rholang: 'match (self, n) { (Int, Int) => { ret!(self - n) } (_, Int) => { $rt("norm")!(self - n, *ret) } (_, BigInt) => { $rt("norm")!(self - n, *ret) } _ => { $fail } }'.
+	^n subtractFromNumber: self
 )
-(* Shift right arithmetic. *)
-public >> other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 24 *)
-	^(ArgumentError value: other) signal
+public / n = (
+	n isKindOfInteger ifFalse: [^n divideFromNumber: self].
+	0 = n ifTrue: [^(ArgumentError value: n) signal].
+	^Fraction numerator: self denominator: n
 )
+public // n = (
+	rholang: 'match (self, n) { (_, 0) => { $fail }
+		(Int, Int) => { if (self % n != 0 and (self < 0) != (n < 0)) { ret!(self / n - 1) } else { ret!(self / n) } }
+		(_, Int) => { $rt("norm")!((self - ((self % n) + n) % n) / n, *ret) } (_, BigInt) => { $rt("norm")!((self - ((self % n) + n) % n) / n, *ret) } _ => { $fail } }'.
+	n isKindOfFloat ifTrue: [^self asFloat // n].
+	^(ArgumentError value: n) signal
+)
+public \\ n = (
+	rholang: 'match (self, n) { (_, 0) => { $fail }
+		(Int, Int) => { if (self % n != 0 and (self < 0) != (n < 0)) { ret!(self % n + n) } else { ret!(self % n) } }
+		(_, Int) => { $rt("norm")!(((self % n) + n) % n, *ret) } (_, BigInt) => { $rt("norm")!(((self % n) + n) % n, *ret) } _ => { $fail } }'.
+	n isKindOfFloat ifTrue: [^self asFloat \\ n].
+	^(ArgumentError value: n) signal
+)
+public quo: n = (
+	rholang: 'match (self, n) { (_, 0) => { $fail } (Int, Int) => { ret!(self / n) } (_, Int) => { $rt("norm")!(self / n, *ret) } (_, BigInt) => { $rt("norm")!(self / n, *ret) } _ => { $fail } }'.
+	n isKindOfFloat ifTrue: [^self asFloat quo: n].
+	^(ArgumentError value: n) signal
+)
+public rem: n = (
+	rholang: 'match (self, n) { (_, 0) => { $fail } (Int, Int) => { ret!(self % n) } (_, Int) => { $rt("norm")!(self % n, *ret) } (_, BigInt) => { $rt("norm")!(self % n, *ret) } _ => { $fail } }'.
+	n isKindOfFloat ifTrue: [^self asFloat rem: n].
+	^(ArgumentError value: n) signal
+)
+public < n = (rholang: 'match n { Int => { ret!(self < n) } BigInt => { ret!(self < n) } _ => { $fail } }'. ^(self comparable: n) > self)
+public > n = (rholang: 'match n { Int => { ret!(self > n) } BigInt => { ret!(self > n) } _ => { $fail } }'. ^(self comparable: n) < self)
+public <= n = (rholang: 'match n { Int => { ret!(self <= n) } BigInt => { ret!(self <= n) } _ => { $fail } }'. ^(self comparable: n) >= self)
+public >= n = (rholang: 'match n { Int => { ret!(self >= n) } BigInt => { ret!(self >= n) } _ => { $fail } }'. ^(self comparable: n) <= self)
+private comparable: n = (
+	n isKindOfNumber ifTrue: [n isKindOfInteger ifFalse: [^n]].
+	^(ArgumentError value: n) signal
+)
+public = n = (
+	rholang: 'match n { (_, _) => { $fail } _ => { ret!(self == n) } }'.
+	^n isKindOfFloat ifTrue: [n = self] ifFalse: [false]
+)
+public & n = (rholang: 'match n { Int => { $rt("norm")!(self.bitAnd(n), *ret) } BigInt => { $rt("norm")!(self.bitAnd(n), *ret) } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
+public | n = (rholang: 'match n { Int => { $rt("norm")!(self.bitOr(n), *ret) } BigInt => { $rt("norm")!(self.bitOr(n), *ret) } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
+public bitAnd: n = (^self & n)
+public bitOr: n = (^self | n)
+public bitXor: n = (rholang: 'match n { Int => { $rt("norm")!(self.bitXor(n), *ret) } BigInt => { $rt("norm")!(self.bitXor(n), *ret) } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
 public addFromFraction: left <Fraction> ^<Number> = (
 	^(left numerator + (self * left denominator)) / left denominator
 )
@@ -224,39 +174,25 @@ public addFromFraction: left <Fraction> ^<Number> = (
 public asInteger ^<Integer> = (
 	^self
 )
-public asStringRadix: radix <Integer> ^<String> = (
-	| value result index |
+public asString = (rholang: 'ret!(self.toString())')
+public asStringRadix: radix = (
+	| value ::= self. result ::= ''. index |
 	10 = radix ifTrue: [^self asString].
 	radix < 2 ifTrue: [^(ArgumentError value: radix) signal].
 	radix > 36 ifTrue: [^(ArgumentError value: radix) signal].
 	self < 0 ifTrue: [^'-', ((0 - self) asStringRadix: radix)].
-	value:: self.
-	result:: ''.
 	[index:: 1 + (value \\ radix).
 	 result:: ('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ' copyFrom: index to: index) , result.
 	 value:: value // radix.
 	 value > 0] whileTrue.
 	^result
 )
-(* Bitwise and. *)
-public bitAnd: other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 20 *)
-	^(ArgumentError value: other) signal
-)
 (* Bitwise complement. *)
 public bitInvert ^<Integer> = (
 	^-1 - self
 )
-(* Bitwise inclusive or. *)
-public bitOr: other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 21 *)
-	^(ArgumentError value: other) signal
-)
-(* Bitwise exclusive or. *)
-public bitXor: other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 22 *)
-	^(ArgumentError value: other) signal
-)
+public << n = (rholang: 'match n { Int => { if (n >= 0) { $rt("norm")!(self.toBigInt().shiftLeft(n), *ret) } else { $rt("argumentError")!(n, ctx, *ret) } } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
+public >> n = (rholang: 'match n { Int => { if (n >= 0) { $rt("norm")!(self.toBigInt().shiftRight(n), *ret) } else { $rt("argumentError")!(n, ctx, *ret) } } BigInt => { if (n > 0) { if (self < 0) { ret!(-1) } else { ret!(0) } } else { $rt("argumentError")!(n, ctx, *ret) } } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
 (* Round toward positive infinity. *)
 public ceiling ^<Integer> = (
 	^self
@@ -264,72 +200,48 @@ public ceiling ^<Integer> = (
 public denominator ^<Integer> = (
 	^1
 )
-(* Answer the index'th digit in base 256. *)
-public digitAt: index <Integer> ^<Integer> = (
-	(* :pragma: primitive: 28 *)
-	^(ArgumentError value: index) signal
+public digitAt: index = (
+	index isKindOfInteger ifFalse: [^(ArgumentError value: index) signal].
+	index <= 0 ifTrue: [^(ArgumentError value: index) signal].
+	index > self digitLength ifTrue: [^(ArgumentError value: index) signal].
+	^self abs >> (index - 1 * 8) & 255
 )
-(* Answer the number of digits in base 256. *)
-public digitLength ^<Integer> = (
-	(* :pragma: primitive: 29 *)
-	panic.
+public digitLength = (
+	| n ::= 0. rest ::= self abs. |
+	[rest > 0] whileTrue: [n:: n + 1. rest:: rest >> 8].
+	^n
 )
+public gcd: n = (rholang: 'match n { Int => { $rt("gcd")!(self, n, *ret) } BigInt => { $rt("gcd")!(self, n, *ret) } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
 public divideFromFraction: left <Fraction> ^<Number> = (
 	^left numerator / (left denominator * self)
 )
+public asFloat = (rholang: '$rt("float")!(self, 0, *ret)')
 (* Round toward negative infinity. *)
 public floor ^<Integer> = (
 	^self
 )
-(* Greatest common divisor *)
-public gcd: other <Integer> ^<Integer> = (
-	(* Euclidean algorithm *)
-	| n m |
-	n:: self.
-	m:: other.
-	[n = 0] whileFalse: [n:: m \\ (m:: n)].
-	^m abs
-)
-public hash ^<Integer> = (
-	^self
-)
-public isKindOfFraction ^<Boolean> = (
-	^true
-)
-public isKindOfInteger ^<Boolean> = (
-	^true
-)
+public hash = (rholang: 'ret!(self)')
+public isKindOfFraction = (rholang: 'ret!(true)')
+public isKindOfInteger = (rholang: 'ret!(true)')
 public multiplyFromFraction: left <Fraction> ^<Number> = (
 	^(left numerator * self) / left denominator
 )
 public numerator ^<Integer> = (
 	^self
 )
-(* Modular exponentiation *)
-public raisedTo: exponent <Integer> modulo: modulus <Integer> ^<Integer | Fraction> = (
-	| result base e |
-	base:: self \\ modulus.
+public raisedTo: exponent modulo: modulus = (
+	| result ::= 1. base ::= self \\ modulus. e ::= exponent. |
 	exponent < 0 ifTrue: [^(base reciprocalModulo: modulus) raisedTo: 0 - exponent modulo: modulus].
-	result:: 1.
-	e:: exponent.
 	[e > 0] whileTrue:
 		[0 = (e & 1) ifFalse: [result:: result * base \\ modulus].
 		 e:: e >> 1.
 		 base:: base * base \\ modulus].
 	^result
 )
-(* Modular multiplicative inverse *)
-public reciprocalModulo: modulus <Integer> ^<Integer> = (
-	(* Extended Euclidean algorithm *)
-	| t newt r newr |
-	t:: 0.
-	newt:: 1.
-	r:: modulus.
-	newr:: self.
+public reciprocalModulo: modulus = (
+	| t ::= 0. newt ::= 1. r ::= modulus. newr ::= self. |
 	[0 = newr] whileFalse:
-		[ | q tmp |
-		 q:: r // newr.
-		 tmp:: newt.
+		[ | q = r // newr. tmp ::= newt. |
 		 newt:: t - (q * newt).
 		 t:: tmp.
 		 tmp:: newr.
@@ -339,9 +251,17 @@ public reciprocalModulo: modulus <Integer> ^<Integer> = (
 	t < 0 ifTrue: [t:: t + modulus].
 	^t
 )
+(* The integer part of the square root. *)
+public sqrtFloor = (
+	| x ::= self. y ::= 10 raisedTo: self asString size + 1 // 2. |
+	self < 2 ifTrue: [^self].
+	[y < x] whileTrue: [x:: y. y:: x + (self // x) // 2].
+	^x
+)
 public rounded ^<Integer> = (
 	^self
 )
+public truncated = (^self)
 public subtractFromFraction: left <Fraction> ^<Number> = (
 	^(left numerator - (self * left denominator)) / left denominator
 )
@@ -353,64 +273,49 @@ public timesRepeat: action <[]> ^<Integer> = (
 
 	^nil (* To match the inlined version *)
 )
-(* Answer the bitwise inclusive or of the receiver and argument in two's complement form. *)
-public | other <Integer> ^<Integer> = (
-	(* :pragma: primitive: 21 *)
-	^(ArgumentError value: other) signal
-)
 ) : (
-private digitValue: byte <Integer> ^<Integer> = (
+public parse: string = (^self parse: string radix: 10)
+public parse: string radix: radix = (
+	| negative start value ::= 0. size = string size. |
+	radix < 2 ifTrue: [^(ArgumentError value: radix) signal].
+	radix > 36 ifTrue: [^(ArgumentError value: radix) signal].
+	size = 0 ifTrue: [^(ArgumentError value: string) signal].
+	negative:: 45 = (string at: 1).
+	start:: negative ifTrue: [2] ifFalse: [1].
+	size < start ifTrue: [^(ArgumentError value: string) signal].
+	start to: size do:
+		[:index | | digit = self digitValue: (string at: index). |
+		 digit >= radix ifTrue: [^(ArgumentError value: string) signal].
+		 value:: value * radix + digit].
+	^negative ifTrue: [0 - value] ifFalse: [value]
+)
+private digitValue: byte = (
 	byte >= 48 ifTrue: [byte <= 57 ifTrue: [^byte - 48]].
 	byte >= 65 ifTrue: [byte <= 90 ifTrue: [^byte - 55]].
 	byte >= 97 ifTrue: [byte <= 122 ifTrue: [^byte - 87]].
 	^37
 )
-public parse: string <String> ^<Integer> = (
-	^self parse: string radix: 10
-)
-public parse: string <String> radix: radix <Integer> ^<Integer> = (
-	| negative start value |
-	radix < 2 ifTrue: [^(ArgumentError value: radix) signal].
-	radix > 36 ifTrue: [^(ArgumentError value: radix) signal].
-	string size = 0 ifTrue: [^(ArgumentError value: string) signal].
-	45 = (string at: 1)
-		ifTrue:
-			[negative:: true.
-			 string size < 2 ifTrue: [^(ArgumentError value: string) signal].
-			 start:: 2]
-		ifFalse:
-			[negative:: false.
-			 start:: 1].
-	value:: 0.
-	start to: string size do:
-		[:index | | digitValue = self digitValue: (string at: index). |
-		digitValue >= radix ifTrue: [^(ArgumentError value: string) signal].
-		value:: value * radix + digitValue].
-	^negative ifTrue: [0 - value] ifFalse: [value]
-)
 )
 
-public class Fraction reducedNumerator: num denominator: denom = Number (
-|
-public numerator <Integer> = num.
-public denominator <Integer> = denom.
-|) (
+class Fraction = Number () (
+public numerator = (rholang: 'match self { (_, (n, _)) => { ret!(n) } }')
+public denominator = (rholang: 'match self { (_, (_, d)) => { ret!(d) } }')
 public * other <Number> ^<Number> = (
 	other isKindOfFraction ifFalse: [^other multiplyFromFraction: self].
 	^Fraction
 		numerator: numerator * other numerator
 		denominator: denominator * other denominator
 )
-public + other <Number> ^<Number> = (
+public + other = (
 	other isKindOfFraction ifFalse: [^other addFromFraction: self].
 	^Fraction
-		numerator: (numerator * other denominator) + (other numerator * denominator)
+		numerator: numerator * other denominator + (other numerator * denominator)
 		denominator: denominator * other denominator
 )
-public - other <Number> ^<Number> = (
+public - other = (
 	other isKindOfFraction ifFalse: [^other subtractFromFraction: self].
 	^Fraction
-		numerator: (numerator * other denominator) - (other numerator * denominator)
+		numerator: numerator * other denominator - (other numerator * denominator)
 		denominator: denominator * other denominator
 )
 public / other <Number> ^<Number> = (
@@ -419,45 +324,25 @@ public / other <Number> ^<Number> = (
 		numerator: numerator * other denominator
 		denominator: denominator * other numerator
 )
-public < other <Number> ^<Boolean> = (
-	other isKindOfInteger ifTrue:
-		[^(numerator) < (other * denominator)].
-	other isKindOfFraction ifTrue:
-		[^(numerator * other denominator) < (other numerator * denominator)].
-	other isKindOfFloat ifTrue:
-		[^self asFloat < other].
+public < other = (
+	other isKindOfFraction ifTrue: [^numerator * other denominator < (other numerator * denominator)].
+	other isKindOfFloat ifTrue: [^self asFloat < other].
 	^(ArgumentError value: other) signal
 )
-public <= other <Number> ^<Boolean> = (
-	other isKindOfInteger ifTrue:
-		[^(numerator) <= (other * denominator)].
-	other isKindOfFraction ifTrue:
-		[^(numerator * other denominator) <= (other numerator * denominator)].
-	other isKindOfFloat ifTrue:
-		[^self asFloat <= other].
+public <= other = (
+	other isKindOfFraction ifTrue: [^numerator * other denominator <= (other numerator * denominator)].
+	other isKindOfFloat ifTrue: [^self asFloat <= other].
 	^(ArgumentError value: other) signal
 )
-public = other ^<Boolean> = (
-	other isKindOfFraction ifFalse: [^false].
-	numerator = other numerator ifFalse: [^false].
-	^denominator = other denominator
-)
-public > other <Number> ^<Boolean> = (
-	other isKindOfInteger ifTrue:
-		[^(numerator) > (other * denominator)].
-	other isKindOfFraction ifTrue:
-		[^(numerator * other denominator) > (other numerator * denominator)].
-	other isKindOfFloat ifTrue:
-		[^self asFloat > other].
+public = other = (rholang: 'ret!(self == other)')
+public > other = (
+	other isKindOfFraction ifTrue: [^numerator * other denominator > (other numerator * denominator)].
+	other isKindOfFloat ifTrue: [^self asFloat > other].
 	^(ArgumentError value: other) signal
 )
-public >= other <Number> ^<Boolean> = (
-	other isKindOfInteger ifTrue:
-		[^(numerator) >= (other * denominator)].
-	other isKindOfFraction ifTrue:
-		[^(numerator * other denominator) >= (other numerator * denominator)].
-	other isKindOfFloat ifTrue:
-		[^self asFloat >= other].
+public >= other = (
+	other isKindOfFraction ifTrue: [^numerator * other denominator >= (other numerator * denominator)].
+	other isKindOfFloat ifTrue: [^self asFloat >= other].
 	^(ArgumentError value: other) signal
 )
 public addFromNumber: left = (
@@ -490,16 +375,14 @@ public hash ^<Integer> = (
 	(* :todo: This is a poor hash. *)
 	^numerator bitXor: denominator
 )
-public isKindOfFraction ^<Boolean> = (
-	^true
-)
+public isKindOfFraction = (rholang: 'ret!(true)')
 public multiplyFromNumber: left = (
 	^(left * numerator) / denominator
 )
-public rounded ^<Integer> = (
+public rounded = (
 	^0 <= numerator
-		ifTrue: [(2 * numerator + denominator) quo: (2 * denominator)]
-		ifFalse: [(2 * numerator - denominator) quo: (2 * denominator)].
+		ifTrue: [2 * numerator + denominator quo: 2 * denominator]
+		ifFalse: [2 * numerator - denominator quo: 2 * denominator]
 )
 public subtractFromNumber: left = (
 	^(left * denominator - numerator) / denominator
@@ -508,148 +391,360 @@ public truncated ^<Integer> = (
 	^numerator quo: denominator
 )
 ) : (
-public numerator: numerator <Integer> denominator: denominator <Integer> ^<Fraction> = (
-	(* Invariant: instances of Fraction must always be in reduced form. *)
-	| gcd numer denom |
-	0 = numerator ifTrue: [^0].
-	gcd:: numerator gcd: denominator.
-	numer:: numerator // gcd.
-	denom:: denominator // gcd.
-	0 > denom ifTrue:
-		[numer:: 0 - numer.
-		 denom:: 0 - denom].
-	1 = denom ifTrue: [^numer].
-	^Fraction reducedNumerator: numer denominator: denom
+public numerator: numerator denominator: denominator = (
+	| divisor n d |
+	0 = numerator ifTrue: [0 = denominator ifFalse: [^0]].
+	0 = denominator ifTrue: [^(ArgumentError value: denominator) signal].
+	divisor:: numerator gcd: denominator.
+	0 > denominator ifTrue: [divisor:: 0 - divisor].
+	n:: numerator quo: divisor.
+	d:: denominator quo: divisor.
+	1 = d ifTrue: [^n].
+	^self reducedNumerator: n denominator: d
 )
+private reducedNumerator: n denominator: d = (rholang: 'ret!(("Fraction", (n, d)))')
 )
 
-public class Float _cannotInstantiate = Number (
-) (
-public acos ^<Float> = (
-	(* :pragma: primitive: 41 *)
-	panic.
+class Float = Number () (
+public * n = (
+	rholang: 'match (self, n) { ((_, (Int /\ x, e)), ("Float", (Int /\ y, f))) => { $rt("float")!(x * y, e + f, *ret) } _ => { $fail } }'.
+	n isKindOfFloat ifFalse: [^n isKindOfInteger ifTrue: [self * n asFloat] ifFalse: [n multiplyFromNumber: self]].
+	^self productSpecial: n rank
+)
+public + n = (
+	rholang: 'match (self, n) { ((_, (Int, _)), ("Float", (Int, _))) => { new a in { $rt("align")!(self, n, *a) | for (@(x, y, e) <- a) { $rt("float")!(x + y, e, *ret) } } } _ => { $fail } }'.
+	n isKindOfFloat ifFalse: [^n isKindOfInteger ifTrue: [self + n asFloat] ifFalse: [n addFromNumber: self]].
+	self isFinite ifTrue: [^n].
+	n isFinite ifTrue: [^self].
+	^self = n ifTrue: [self] ifFalse: [Float nan]
+)
+public - n = (
+	n isKindOfNumber ifFalse: [^n subtractFromNumber: self].
+	^self + n asFloat negated
+)
+public / n = (
+	rholang: 'match (self, n) { (_, ("Float", (0, _))) => { $fail } ((_, (Int /\ x, e)), ("Float", (Int /\ y, f))) => { $rt("float")!(x * 1000000000000000000.toBigInt() * 1000000000000000000 / y, e - f - 36, *ret) } _ => { $fail } }'.
+	n isKindOfFloat ifFalse: [^n isKindOfNumber ifTrue: [self / n asFloat] ifFalse: [n divideFromNumber: self]].
+	n isNaN ifTrue: [^n].
+	0 = n rank ifTrue: [^self productSpecial: 2].
+	self isFinite ifTrue: [^0 asFloat].
+	^n isFinite ifTrue: [self productSpecial: n rank] ifFalse: [Float nan]
+)
+public // n = (^(self / n asFloat) floor)
+public \\ n = (^self - ((self // n) * n asFloat))
+public quo: n = (^(self / n asFloat) truncated)
+public rem: n = (^self - ((self quo: n) * n asFloat))
+public addFromNumber: left = (^left asFloat + self)
+public acos = (
+	self abs > 1 ifTrue: [^Float nan].
+	^(1 asFloat - (self * self)) sqrt atan: self
+)
+(* The receiver, which is positive, as {digits. exponent}: d.ddd * 10^exponent with n + 1 digits. *)
+private digits: n = (
+	| m = mantissa. size = m asString size. e ::= exponent10 + size - 1. drop = size - 1 - n. d |
+	0 = m ifTrue: [^{'0', ('0' _times: n). 0}].
+	drop > 0
+		ifTrue: [d:: m + (5 * (10 raisedTo: drop - 1)) // (10 raisedTo: drop)]
+		ifFalse: [d:: m * (10 raisedTo: 0 - drop)].
+	d asString size > (n + 1) ifTrue: [d:: d // 10. e:: e + 1].
+	^{d asString. e}
+)
+private special = (
+	self isNaN ifTrue: [^'NaN'].
+	self isInfinite ifTrue: [^self > 0 ifTrue: ['Infinity'] ifFalse: ['-Infinity']].
+	^nil
+)
+private exponential: digits exponent: e = (
+	^(digits copyFrom: 1 to: 1), (digits size > 1 ifTrue: ['.', (digits copyFrom: 2 to: digits size)] ifFalse: ['']),
+		(e < 0 ifTrue: ['e-'] ifFalse: ['e+']), e abs asString
+)
+public asString = (
+	| digits e point |
+	nil = self special ifFalse: [^self special].
+	mantissa < 0 ifTrue: [^'-', self negated asString].
+	digits:: mantissa asString.
+	e:: exponent10.
+	(* the last of 17 digits is where rounding shows *)
+	digits size > 16 ifTrue:
+		[ | rounded = mantissa + 5 // 10. |
+		 ^(Float mantissa: rounded exponent: e + 1) asString].
+	point:: digits size + e.
+	point > 21 ifTrue: [^self exponential: digits exponent: point - 1].
+	point < -5 ifTrue: [^self exponential: digits exponent: point - 1].
+	e >= 0 ifTrue: [^digits, ('0' _times: e), '.0'].
+	point <= 0 ifTrue: [^'0.', ('0' _times: 0 - point), digits].
+	^(digits copyFrom: 1 to: point), '.', (digits copyFrom: point + 1 to: digits size)
+)
+private check: digits from: least to: most = (
+	digits isKindOfInteger ifFalse: [^(ArgumentError value: digits) signal].
+	(digits between: least and: most) ifFalse: [^(ArgumentError value: digits) signal].
 )
 public addFromFraction: left <Fraction> ^<Number> = (
 	^left asFloat + self
 )
+public subtractFromNumber: left = (^left asFloat - self)
 public asFloat ^<Float> = (
 	^self
 )
-public asStringExponential: fractionDigits <Integer> ^<String> = (
-	(* :pragma: primitive: 56 *)
-	^(ArgumentError value: fractionDigits) signal
+public mantissa = (rholang: 'match self { (_, (m, _)) => { ret!(m) } }')
+public exponent10 = (rholang: 'match self { (_, (_, e)) => { ret!(e) } }')
+public asStringExponential: fractionDigits = (
+	| parts |
+	self check: fractionDigits from: 0 to: 20.
+	nil = self special ifFalse: [^self special].
+	mantissa < 0 ifTrue: [^'-', (self negated asStringExponential: fractionDigits)].
+	parts:: self digits: fractionDigits.
+	^self exponential: (parts at: 1) exponent: (parts at: 2)
 )
-public asStringFixed: fractionDigits <Integer> ^<String> = (
-	(* :pragma: primitive: 55 *)
-	^(ArgumentError value: fractionDigits) signal
+public asStringFixed: fractionDigits = (
+	| n text |
+	self check: fractionDigits from: 0 to: 20.
+	nil = self special ifFalse: [^self special].
+	mantissa < 0 ifTrue: [^'-', (self negated asStringFixed: fractionDigits)].
+	self >= (10 raisedTo: 21) ifTrue: [^self asString].
+	n:: exponent10 + fractionDigits.
+	n:: n >= 0
+		ifTrue: [mantissa * (10 raisedTo: n)]
+		ifFalse: [mantissa + (5 * (10 raisedTo: -1 - n)) // (10 raisedTo: 0 - n)].
+	text:: n asString.
+	0 = fractionDigits ifTrue: [^text].
+	text size <= fractionDigits ifTrue: [text:: ('0' _times: fractionDigits + 1 - text size), text].
+	^(text copyFrom: 1 to: text size - fractionDigits), '.', (text copyFrom: text size - fractionDigits + 1 to: text size)
 )
-public asStringPrecision: precision <Integer> ^<String> = (
-	(* :pragma: primitive: 57 *)
-	^(ArgumentError value: precision) signal
+public asStringPrecision: precision = (
+	| parts digits e |
+	self check: precision from: 1 to: 21.
+	nil = self special ifFalse: [^self special].
+	mantissa < 0 ifTrue: [^'-', (self negated asStringPrecision: precision)].
+	parts:: self digits: precision - 1.
+	digits:: parts at: 1.
+	e:: parts at: 2.
+	e < -6 ifTrue: [^self exponential: digits exponent: e].
+	e >= precision ifTrue: [^self exponential: digits exponent: e].
+	e < 0 ifTrue: [^'0.', ('0' _times: -1 - e), digits].
+	e + 1 = precision ifTrue: [^digits].
+	^(digits copyFrom: 1 to: e + 1), '.', (digits copyFrom: e + 2 to: digits size)
 )
-public asin ^<Float> = (
-	(* :pragma: primitive: 40 *)
-	panic.
+public asin = (
+	self abs > 1 ifTrue: [^Float nan].
+	^self atan: (1 asFloat - (self * self)) sqrt
 )
-public atan ^<Float> = (
-	(* :pragma: primitive: 42 *)
-	panic.
+public atan = (
+	| x k square term sum n |
+	self isNaN ifTrue: [^self].
+	self isFinite ifFalse: [^self > 0 ifTrue: [self fromScaled: self halfPi] ifFalse: [self fromScaled: 0 - self halfPi]].
+	self abs > 1 ifTrue: [^(self fromScaled: (self > 0 ifTrue: [self halfPi] ifFalse: [0 - self halfPi])) - (1 asFloat / self) atan].
+	(* atan x = 2 atan (x / (1 + sqrt (1 + x^2))), twice *)
+	x:: self scaled.
+	2 timesRepeat: [x:: x * self one quo: self one + (self one * self one + (x * x)) sqrtFloor].
+	square:: 0 - (x * x quo: self one).
+	term:: x. sum:: 0. n:: 1.
+	[0 = term] whileFalse: [sum:: sum + (term quo: n). n:: n + 2. term:: term * square quo: self one].
+	^self fromScaled: 4 * sum
 )
-public atan: y <Number> ^<Float> = (
-	(* :pragma: primitive: 43 *)
-	^atanAgain: y asFloat
+public atan: other = (
+	| x |
+	other isKindOfNumber ifFalse: [^(ArgumentError value: other) signal].
+	x:: other asFloat.
+	0 = x rank ifTrue: [^0 = self rank ifTrue: [0 asFloat] ifFalse: [self fromScaled: (self > 0 ifTrue: [self halfPi] ifFalse: [0 - self halfPi])]].
+	x > 0 ifTrue: [^(self / x) atan].
+	^(self / x) atan + (self fromScaled: (self < 0 ifTrue: [-2 * self halfPi] ifFalse: [2 * self halfPi]))
 )
-private atanAgain: y <Float> ^<Float> = (
-	(* :pragma: primitive: 43 *)
-	^(ArgumentError value: y) signal
+public ceiling = (
+	| t = self truncated. |
+	^t < self ifTrue: [t + 1] ifFalse: [t]
 )
-(* Round toward positive infinity. *)
-public ceiling ^<Float> = (
-	(* :pragma: primitive: 33 *)
-	panic.
-)
-(* Cosine in radians. *)
-public cos ^<Float> = (
-	(* :pragma: primitive: 38 *)
-	panic.
-)
+public cos = (^self sine: 1)
 public divideFromFraction: left <Fraction> ^<Number> = (
 	^left asFloat / self
 )
-(* Answer e raised to the power of the receiver. *)
-public exp ^<Float> = (
-	(* :pragma: primitive: 50 *)
-	panic.
+(* What `*` answers when a factor is not finite. A rank has the sign of its number, and is nil for NaN. *)
+private productSpecial: other = (
+	| sign |
+	nil = self rank ifTrue: [^Float nan].
+	nil = other ifTrue: [^Float nan].
+	sign:: self rank * other.
+	^sign = 0 ifTrue: [Float nan] ifFalse: [sign > 0 ifTrue: [Float infinity] ifFalse: [Float negativeInfinity]]
 )
-(* Round toward negative infinity. *)
-public floor ^<Float> = (
-	(* :pragma: primitive: 32 *)
-	panic.
+public (* for this class only *) rank = (rholang: 'match self { (_, ("inf", _)) => { ret!(2) } (_, ("-inf", _)) => { ret!(-2) } (_, ("nan", _)) => { ret!(Nil) }
+	(_, (m, _)) => { if (m > 0) { ret!(1) } else { if (m < 0) { ret!(-1) } else { ret!(0) } } } }')
+public < n = (
+	| a = self rank. b = (self comparable: n) rank. |
+	rholang: 'match (self, n) { ((_, (Int, _)), ("Float", (Int, _))) => { new a in { $rt("align")!(self, n, *a) | for (@(x, y, _) <- a) { ret!(x < y) } } } _ => { $fail } }'.
+	nil = a ifTrue: [^false].
+	nil = b ifTrue: [^false].
+	^n isKindOfFloat ifTrue: [a < b] ifFalse: [self < n asFloat]
 )
-public hash ^<Integer> = (
-	^self asInteger
+private comparable: n = (
+	n isKindOfNumber ifFalse: [^(ArgumentError value: n) signal].
+	^n asFloat
 )
-public isFinite ^<Boolean> = (
-	(* :pragma: primitive: 58 *)
-	panic.
+public > n = (^(self comparable: n) < self)
+public <= n = (
+	| m = self comparable: n. |
+	^self < m or: [self = m]
 )
-public isInfinite ^<Boolean> = (
-	(* :pragma: primitive: 59 *)
-	panic.
+public >= n = (^(self comparable: n) <= self)
+public = n = (
+	rholang: 'match n { ("Float", _) => { ret!(self == n and self != ("Float", ("nan", 0))) } Int => { $fail } BigInt => { $fail } _ => { ret!(false) } }'.
+	^self = n asFloat
 )
-public isKindOfFloat ^<Boolean> = (
-	^true
+public negated = (rholang: 'match self { (_, ("inf", _)) => { ret!(("Float", ("-inf", 0))) } (_, ("-inf", _)) => { ret!(("Float", ("inf", 0))) } (_, ("nan", _)) => { ret!(self) } (_, (m, e)) => { ret!(("Float", (0 - m, e))) } }')
+public exp = (
+	| k x |
+	self isNaN ifTrue: [^self].
+	self isFinite ifFalse: [^self > 0 ifTrue: [self] ifFalse: [0 asFloat]].
+	self > 710 ifTrue: [^Float infinity].
+	self < -750 ifTrue: [^0 asFloat].
+	(* e^x = 10^k * e^r *)
+	k:: (self / Float ln10) rounded asInteger.
+	x:: self scaled - (k * 2302585092994045684017991454684).
+	^Float mantissa: (self series: self one by: x from: 1 span: 1) exponent: k - 30
 )
-public isNaN ^<Boolean> = (
-	^(self = self) not
+public floor = (
+	| t = self truncated. |
+	^self < t ifTrue: [t - 1] ifFalse: [t]
 )
-(* Answer the natural logarithm of the receiver. *)
-public ln ^<Float> = (
-	(* :pragma: primitive: 51 *)
-	panic.
+public hash = (^self isFinite ifTrue: [self asInteger] ifFalse: [0])
+public isFinite = (rholang: 'match self { (_, (String, _)) => { ret!(false) } _ => { ret!(true) } }')
+public isInfinite = (rholang: 'match self { (_, ("inf", _)) => { ret!(true) } (_, ("-inf", _)) => { ret!(true) } _ => { ret!(false) } }')
+public isKindOfFloat = (rholang: 'ret!(true)')
+public asInteger = (
+	| e = exponent10. |
+	self isFinite ifFalse: [^(ArgumentError value: self) signal].
+	^e >= 0 ifTrue: [mantissa * (10 raisedTo: e)] ifFalse: [mantissa quo: (10 raisedTo: 0 - e)]
 )
-(* Answer the common logarithm of the receiver. *)
-public log ^<Float> = (
-	(* :pragma: primitive: 52 *)
-	panic.
+public truncated = (^self isFinite ifTrue: [self asInteger asFloat] ifFalse: [self])
+public isNaN = (rholang: 'match self { (_, ("nan", _)) => { ret!(true) } _ => { ret!(false) } }')
+public ln = (
+	| digits m k y square term sum n |
+	self isNaN ifTrue: [^self].
+	self < 0 ifTrue: [^Float nan].
+	0 = self rank ifTrue: [^Float negativeInfinity].
+	self isFinite ifFalse: [^self].
+	(* the receiver is m * 10^k with m from 1 to 10, then m = 2^j * m2 with m2 near 1 *)
+	digits:: mantissa asString size.
+	k:: exponent10 + digits - 1.
+	m:: mantissa * (10 raisedTo: 31 - digits).
+	n:: 0.
+	[m * 10 > (self one * 14)] whileTrue: [m:: m // 2. n:: n + 1].
+	y:: m - self one * self one quo: m + self one.
+	square:: y * y quo: self one.
+	term:: y. sum:: 0. digits:: 1.
+	[0 = term] whileFalse: [sum:: sum + (term quo: digits). digits:: digits + 2. term:: term * square quo: self one].
+	^self fromScaled: 2 * sum + (n * 693147180559945309417232121458) + (k * 2302585092994045684017991454684)
+)
+public log = (
+	| e |
+	(* powers of ten are exact *)
+	(1 = mantissa) ifTrue: [^exponent10 asFloat].
+	^self ln / Float ln10
 )
 public multiplyFromFraction: left <Fraction> ^<Number> = (
 	^left asFloat * self
 )
-private pow: exponent <Float> ^<Float> = (
-	(* :pragma: primitive: 54 *)
-	^(ArgumentError value: exponent) signal
+public divideFromNumber: left = (^left asFloat / self)
+public raisedTo: exponent = (
+	| e = exponent asFloat. |
+	0 = e rank ifTrue: [^1 asFloat].
+	0 = self rank ifTrue: [^e > 0 ifTrue: [self] ifFalse: [Float infinity]].
+	e = e rounded ifTrue: [e abs <= 1024 ifTrue: [^self raisedToInteger: e asInteger]].
+	^(self ln * e) exp
 )
-(* Exponentiation. *)
-public raisedTo: exponent <Number> ^<Float> = (
-	^self pow: exponent asFloat
+private raisedToInteger: exponent = (
+	| result ::= 1 asFloat. base ::= self. e ::= exponent. |
+	exponent < 0 ifTrue: [^1 asFloat / (self raisedToInteger: 0 - exponent)].
+	[e > 0] whileTrue:
+		[0 = (e & 1) ifFalse: [result:: result * base].
+		 e:: e >> 1.
+		 e > 0 ifTrue: [base:: base * base]].
+	^result
 )
-(* Answer the receiver rounded to the nearest integer value, ties to max magnitude. *)
-public rounded ^<Float> = (
-	(* :pragma: primitive: 35 *)
-	panic.
+(* sin (x + quarter * pi/2) *)
+private sine: quarter = (
+	| x q r value |
+	self isFinite ifFalse: [^Float nan].
+	x:: self scaled.
+	q:: x + (self halfPi quo: 2) // self halfPi.
+	r:: x - (q * self halfPi).
+	q:: q + quarter \\ 4.
+	value:: 0 = (q & 1)
+		ifTrue: [self series: r by: 0 - (r * r quo: self one) from: 2 span: 2]
+		ifFalse: [self series: self one by: 0 - (r * r quo: self one) from: 1 span: 2].
+	value abs < 10000000000000 ifTrue: [value:: 0].
+	^self fromScaled: (q >= 2 ifTrue: [0 - value] ifFalse: [value])
 )
-(* Answer the sine of the receiver measured in radians. *)
-public sin ^<Float> = (
-	(* :pragma: primitive: 37 *)
-	panic.
+public rounded = (
+	self isFinite ifFalse: [^self].
+	^self < 0 ifTrue: [(self - 0.5) truncated] ifFalse: [(self + 0.5) truncated]
 )
-(* Answer the square root of the receiver. *)
-public sqrt ^<Float> = (
-	(* :pragma: primitive: 53 *)
-	panic.
+(* An integer that is the receiver times 10^30, for the functions below. *)
+private scaled = (
+	| e = exponent10 + 30. |
+	^e >= 0 ifTrue: [mantissa * (10 raisedTo: e)] ifFalse: [mantissa quo: (10 raisedTo: 0 - e)]
+)
+private fromScaled: n = (^Float mantissa: n exponent: -30)
+private one = (^1000000000000000000000000000000)
+private halfPi = (^1570796326794896619231321691640)
+public sin = (^self sine: 0)
+public sqrt = (
+	| m e |
+	self isNaN ifTrue: [^self].
+	self < 0 ifTrue: [^Float nan].
+	self isFinite ifFalse: [^self].
+	m:: mantissa * (10 raisedTo: 36).
+	e:: exponent10 - 36.
+	1 = (e \\ 2) ifTrue: [m:: m * 10. e:: e - 1].
+	^Float mantissa: m sqrtFloor exponent: e // 2
+)
+(* The sum of the terms term0 * x / k1 * x / k2 ... where k is a product of `span` numbers from `start`. *)
+private series: first by: x from: start span: span = (
+	| term ::= first. sum ::= first. k ::= start. |
+	[0 = term] whileFalse:
+		[term:: term * x quo: self one * (span = 1 ifTrue: [k] ifFalse: [k * (k + 1)]).
+		 k:: k + span.
+		 sum:: sum + term].
+	^sum
 )
 public subtractFromFraction: left <Fraction> ^<Number> = (
 	^left asFloat - self
 )
-(* Answer the tangent of the receiver measured in radians. *)
-public tan ^<Float> = (
-	(* :pragma: primitive: 39 *)
-	panic.
-)
+public multiplyFromNumber: left = (^left asFloat * self)
+public tan = (^self sin / self cos)
 ) : (
-public parse: string <String> ^<Float> = (
-	(* :pragma: primitive: 63 *)
-	^(ArgumentError value: string) signal
+(* m * 10^e *)
+public mantissa: m exponent: e = (rholang: '$rt("float")!(m, e, *ret)')
+private special: name = (rholang: 'ret!(("Float", (name, 0)))')
+public nan = (^self special: 'nan')
+public infinity = (^self special: 'inf')
+public negativeInfinity = (^self special: '-inf')
+public ln10 = (^2.302585092994045684 asFloat)
+public parse: string = (
+	| i ::= 1. size = string size. m ::= 0. e ::= 0. digits ::= 0. negative ::= false. bad |
+	bad:: [^(ArgumentError value: string) signal].
+	string isKindOfString ifFalse: [bad value].
+	string = 'NaN' ifTrue: [^self nan].
+	string = 'Infinity' ifTrue: [^self infinity].
+	string = '-Infinity' ifTrue: [^self negativeInfinity].
+	size = 0 ifTrue: [bad value].
+	45 = (string at: 1) ifTrue: [negative:: true. i:: 2].
+	[i <= size and: [(string at: i) between: 48 and: 57]] whileTrue:
+		[m:: m * 10 + (string at: i) - 48. digits:: digits + 1. i:: i + 1].
+	(i <= size and: [46 = (string at: i)]) ifTrue:
+		[i:: i + 1.
+		 [i <= size and: [(string at: i) between: 48 and: 57]] whileTrue:
+			[m:: m * 10 + (string at: i) - 48. digits:: digits + 1. e:: e - 1. i:: i + 1]].
+	digits = 0 ifTrue: [bad value].
+	(i <= size and: [101 = (string at: i) or: [69 = (string at: i)]]) ifTrue:
+		[ | sign ::= 1. x ::= 0. n ::= 0. |
+		 i:: i + 1.
+		 i <= size ifTrue:
+			[45 = (string at: i) ifTrue: [sign:: -1. i:: i + 1] ifFalse: [43 = (string at: i) ifTrue: [i:: i + 1]]].
+		 [i <= size and: [(string at: i) between: 48 and: 57]] whileTrue:
+			[x:: x * 10 + (string at: i) - 48. n:: n + 1. i:: i + 1].
+		 n = 0 ifTrue: [bad value].
+		 e:: e + (sign * x)].
+	i <= size ifTrue: [bad value].
+	^self mantissa: (negative ifTrue: [0 - m] ifFalse: [m]) exponent: e
 )
 )
