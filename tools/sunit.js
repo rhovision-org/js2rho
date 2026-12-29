@@ -143,14 +143,19 @@ function load(paths) {
 
 /** In a thread: compile each test that is asked for. */
 function compiler() {
-  const { paths, check } = workerData;
+  const { paths, check, sizes } = workerData;
+  // It takes long to find out that a program is too big to follow, and rholo takes long to load one
+  // with thousands of short names. After two such programs in a row, the tests of this library are
+  // compiled without trying, and with the readable names, which gives programs that do the same.
+  let tooBig = 0;
   parentPort?.on('message', ({ cls, selector }) => {
     /** @type {Compiled} */
     let answer;
     try {
       const image = load(paths);
       readSource(image, `| t | t := ${cls} selector: #${selector}. t outcomeOf: [ t ${selector} ]`, 'test');
-      const { rholang, warnings } = compileImage(image, { check });
+      const { rholang, warnings } = compileImage(image, { check, shake: tooBig < 2, readable: tooBig === 2 && !sizes });
+      tooBig = tooBig === 2 || warnings.some((w) => /too big to follow/.test(w)) ? Math.min(tooBig + 1, 2) : 0;
       answer = { rholang, warnings };
     } catch (e) {
       answer = { error: /** @type {Error} */ (e).message };
@@ -170,7 +175,7 @@ async function main() {
   const sizes = [];
   let next = 0;
   const worker = async () => {
-    const thread = new Worker(new URL(import.meta.url), { workerData: { paths: opts.paths, check: opts.check } });
+    const thread = new Worker(new URL(import.meta.url), { workerData: { paths: opts.paths, check: opts.check, sizes: opts.sizes } });
     while (next < tests.length) {
       const { cls, selector } = tests[next];
       next += 1;
