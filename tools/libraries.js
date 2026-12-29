@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** @type {Record<string, { repo: string, commit: string, paths: string[], vendor?: boolean, skip: Record<string, string> }>} */
+/** @type {Record<string, { repo: string, commit: string, paths: string[], vendor?: boolean, sparse?: boolean, skip: Record<string, string> }>} */
 export const libraries = JSON.parse(fs.readFileSync(path.join(here, '../test/smalltalk/libraries.json'), 'utf-8'));
 
 /** Fetch a library once, at its commit, and answer its directory. @param {string} name */
@@ -18,7 +18,12 @@ export function fetchLibrary(name) {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
     git('init', '-q');
-    git('fetch', '-q', '--depth', '1', lib.repo, lib.commit);
+    if (lib.sparse) {
+      // a few files of a big repository
+      git('remote', 'add', 'origin', lib.repo);
+      git('sparse-checkout', 'set', '--no-cone', ...lib.paths.map((p) => `/${p}`));
+      git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', lib.commit);
+    } else git('fetch', '-q', '--depth', '1', lib.repo, lib.commit);
     git('checkout', '-q', 'FETCH_HEAD');
   }
   if (git('rev-parse', 'HEAD') !== lib.commit) throw Error(`${dir} is not at ${lib.commit}`);

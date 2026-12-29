@@ -696,3 +696,14 @@ FloatArray >> asFloatArray [ ^ self ]
 "The elements are as exact as any other Float here."
 Class { #name : 'Float32Array', #superclass : 'FloatArray', #category : 'Collections-Arrayed' }
 Class { #name : 'Float64Array', #superclass : 'FloatArray', #category : 'Collections-Arrayed' }
+
+"What `#name ascending` and `[ :x | ... ] descending` answer: a block for sorting."
+BlockClosure >> ascending [ ^ self sortFunction: true ]
+BlockClosure >> descending [ ^ self sortFunction: false ]
+BlockClosure >> sortFunction: up [
+	^ self numArgs = 2
+		ifTrue: [ up ifTrue: [ self ] ifFalse: [ [ :a :b | self value: b value: a ] ] ]
+		ifFalse: [ up ifTrue: [ [ :a :b | (self value: a) <= (self value: b) ] ] ifFalse: [ [ :a :b | (self value: a) >= (self value: b) ] ] ]
+]
+Symbol >> ascending [ ^ [ :x | x perform: self ] ascending ]
+Symbol >> descending [ ^ [ :x | x perform: self ] descending ]

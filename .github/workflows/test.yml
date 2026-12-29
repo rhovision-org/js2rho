@@ -66,6 +66,8 @@ jobs:
           - Containers-AVLTree Containers-BinarySearchTree
           - Containers-RedBlackTree Containers-BPlusTree Containers-Treap Containers-RTree
           - Containers-PriorityQueue Containers-PersistentArray Containers-PersistentQueue Containers-BinaryIndexedTree
+          - Pharo-processes
+          - TaskIt
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

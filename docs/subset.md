@@ -51,10 +51,12 @@ In Rholang, the turn is one message, and one process hands it to whoever is next
   (`js2rho_ours`, see `lib/ours.js`), and a call to a value that js2rho does not know looks there
   first. That costs one peek per such call, and the map grows with each object made: nothing is ever
   taken out. A program that only calls functions and objects by the names it gave them has no map.
-- Where js2rho can see that such a call is a mistake, it is a compile error already. That is so for
-  an argument of an exo's or `Far` object's method, the answer to a message, a part of these, or a
-  state field that holds one. That includes your own objects that arrive this way; use `E` for them
-  too.
+- js2rho warns, on stderr, of a call without `E` to a value that can come from another vat: an
+  argument of an exo's or `Far` object's method, the answer to a message, a part of these, or a
+  state field that holds one. It is no error, because your own objects can arrive this way too, and
+  calling those works, as in JavaScript. `E` works for both.
+- Calling an object made here by its name, with a method it doesn't have or too few arguments, is a
+  compile error.
 - Messages from one sender may be taken in another order than they were sent.
 - Promises work with `await`, `return` and `await Promise.all([…])`. `.then` is a compile error, and
   a promise can't be sent to another program: `await` it first.
@@ -180,6 +182,11 @@ import { passStyleOf } from '@rhovision-org/js2rho/jessie-lib/passStyle.js';
 CopyBags and `Nat`, and `jessie-lib/` has what these stand on: pass styles, tagged values, sealers.
 Only what a program imports becomes part of it.
 
+The name is that of the js2rho package, so the same program also runs under Node once the package is
+installed: `npm install github:rhovision-org/js2rho`. There, as with Endo, what you pass to these
+libraries must be frozen; in Rholang all data is. A program that imports Smalltalk runs only on
+Rholang.
+
 A module with Rholang of its own, a `.rho` file beside the `.js`, is a **primitive**: that Rholang is
 linked instead of the compiled JS. It defines a contract on each function the JS exports, and
 runs in the caller's turn. An object it makes has to be announced with
@@ -196,8 +203,9 @@ await E(s).push(1);
 
 All the Smalltalk a program imports is one part that runs beside the vat, not in its turns. So every
 call takes `E`, and calls without `await` may arrive in another order. JS calls a method by the
-first keyword of its selector, or by all of it: `E(map)['at:put:'](k, v)`.
-An error that Smalltalk doesn't handle is thrown at the caller, as text. Importing Smalltalk adds its base library to the program, several hundred kilobytes of Rholang.
+first keyword of its selector, or by all of it: `E(map)['at:put:'](k, v)`. An error that Smalltalk
+doesn't handle is thrown at the caller, as text. Importing Smalltalk adds its base library to the
+program, several hundred kilobytes of Rholang.
 
 `compileModule`, for one source in memory, refuses these imports and named exports.
 `compileProgram(entry, readModule, { findPrimitive, compileSmalltalk })` in `lib/js2rho.js` reads no
