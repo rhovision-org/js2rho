@@ -212,9 +212,11 @@ they import. `--use` can be given more than once; modules that no library has ar
 - **A program names the exact code.** The library registers each module under a hash of its compiled
   code. js2rho compiles the module again from your source to find that hash, so if the source or the
   version of js2rho differs from the library's, the program throws an Error when it starts.
-- **Trust who deployed it.** A library runs inside the program's vat, with all that the vat can do.
-  The hash shows what the deployer says the code is, and nothing on the chain checks that. Use a URI
-  that you deployed or can trace to its deploy.
+- **You rely on the library for the integrity of your whole vat.** Its code runs inside the vat, with
+  all that the vat can do. And you rely on whoever deployed it for that code being what its hash
+  says, since the [registry](https://github.com/rhovision-org/rholo/blob/5832ef10b5bf4efd97422ed07a69b1652edde062/docs/src/rholang/smart-contracts.md#the-name-registry)
+  stores any value and checks nothing about it. So use a URI that you deployed, or can trace to its
+  deploy.
 - The program gets smaller, about 250 KB to 32 KB for one that uses ERTP. Running it costs about
   the same, since it still sets the modules up.
 - A library can't import Smalltalk.
