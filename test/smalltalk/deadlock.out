@@ -1,0 +1,2 @@
+stderr: ["deadlock", "every process is waiting"]
+deployId: {"js2rho:throw" : "deadlock: every process is waiting"}
