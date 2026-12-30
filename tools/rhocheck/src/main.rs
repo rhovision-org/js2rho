@@ -4,6 +4,9 @@
 //!   rhocheck --eval FILE     also run it on a fresh in-memory rholo runtime and print what it
 //!                            sent to stdout, stderr and deployId, as JSON-ish lines
 //!
+//! With more than one FILE, --eval runs them one after another on the same runtime, as the deploys
+//! of one chain, and prints each one's lines under its name.
+//!
 //! Options for --eval, given after FILE:
 //!
 //!   --relaxed    use rholo's relaxed scheduler. rholo uses it for off-chain (exploratory) runs
@@ -22,9 +25,13 @@ use rchain_models::ast::Expr;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--eval") {
-        let path = args.get(1).expect("usage: rhocheck --eval FILE [--relaxed] [--steps N] [--in-order] [--cost]");
-        let src = std::fs::read_to_string(path).expect("read");
-        let opts = Options::parse(&args[2..]);
+        let count = args[1..].iter().take_while(|a| !a.starts_with("--")).count();
+        assert!(count > 0, "usage: rhocheck --eval FILE... [--relaxed] [--steps N] [--in-order] [--cost]");
+        let srcs: Vec<(String, String)> = args[1..=count]
+            .iter()
+            .map(|path| (path.clone(), std::fs::read_to_string(path).expect("read")))
+            .collect();
+        let opts = Options::parse(&args[count + 1..]);
         let code = std::thread::Builder::new()
             .stack_size(64 << 20)
             .spawn(move || {
@@ -33,7 +40,7 @@ fn main() {
                     .enable_all()
                     .build()
                     .expect("tokio runtime")
-                    .block_on(eval(&src, &opts))
+                    .block_on(eval_all(&srcs, &opts))
             })
             .expect("spawn")
             .join()
@@ -86,7 +93,26 @@ const TAPS: &[(&str, &str)] = &[
     ("deployId", "rho:rchain:deployId"),
 ];
 
-async fn eval(src: &str, opts: &Options) -> i32 {
+async fn eval_all(srcs: &[(String, String)], opts: &Options) -> i32 {
+    let rt = runtime().await;
+    if opts.relaxed {
+        rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
+    }
+    let mut code = 0;
+    for (i, (path, src)) in srcs.iter().enumerate() {
+        if srcs.len() > 1 {
+            println!("== {path}");
+        }
+        if let Some(steps) = opts.steps {
+            rt.set_max_reduce_steps(steps);
+        }
+        code = code.max(eval(&rt, i, src, opts).await);
+    }
+    code
+}
+
+/// Run the `nth` program. The nth decides the unforgeable names it makes, and so its registry URIs.
+async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str, opts: &Options) -> i32 {
     let (first, rest) = src.split_once('\n').unwrap_or((src, ""));
     let mut first = first.to_string();
     let mut taps = Vec::new();
@@ -99,18 +125,13 @@ async fn eval(src: &str, opts: &Options) -> i32 {
     }
     let forwards: String = taps
         .iter()
-        .map(|n| format!("for (@x <= {n}) {{ @\"tap:{n}\"!(x) }} |\n"))
+        .map(|n| format!("for (@x <= {n}) {{ @\"tap:{nth}:{n}\"!(x) }} |\n"))
         .collect();
     let term = format!("{first}\n{forwards}{rest}");
 
-    let rt = runtime().await;
-    if opts.relaxed {
-        rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
-    }
-    if let Some(steps) = opts.steps {
-        rt.set_max_reduce_steps(steps);
-    }
-    let rand = Blake2b512Random::from_init(&[0u8; 32]);
+    let mut seed = [0u8; 32];
+    seed[..8].copy_from_slice(&(nth as u64).to_le_bytes());
+    let rand = Blake2b512Random::from_init(&seed);
     let res = match rt.evaluate(&term, &rand).await {
         Ok(r) => r,
         Err(e) => {
@@ -122,7 +143,7 @@ async fn eval(src: &str, opts: &Options) -> i32 {
         println!("errors: {:?}", res.errors);
     }
     for n in &taps {
-        let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{n}"))));
+        let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{nth}:{n}"))));
         let mut data = rt.get_data_par(&chan).await.expect("get_data_par");
         if opts.in_order {
             data.reverse();
