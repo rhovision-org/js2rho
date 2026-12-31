@@ -1,9 +1,12 @@
 //! rhocheck: check Rholang files with rholo's own front end, and optionally run them.
 //!
 //!   rhocheck FILE...         parse and normalize each file
-//!   rhocheck --eval FILE...  also run it on a fresh in-memory rholo runtime and print what it
-//!                            sent to stdout, stderr and deployId, as JSON-ish lines. Several
-//!                            files are deploys that run one after the other, by one signer
+//!   rhocheck --eval FILE     also run it on a fresh in-memory rholo runtime and print what it
+//!                            sent to stdout, stderr and deployId, as JSON-ish lines
+//!
+//! With more than one FILE, --eval runs them one after another on the same runtime, as the deploys
+//! of one chain and one signer, and prints each one's lines under its name, also those that it only
+//! sent when a later one had run.
 //!
 //! Options for --eval, given after FILE:
 //!
@@ -23,11 +26,13 @@ use rchain_models::ast::Expr;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--eval") {
-        let files = args[1..].iter().take_while(|a| !a.starts_with("--")).count();
-        assert!(files > 0, "usage: rhocheck --eval FILE... [--relaxed] [--steps N] [--cost]");
-        let sources: Vec<String> =
-            args[1..=files].iter().map(|p| std::fs::read_to_string(p).expect("read")).collect();
-        let opts = Options::parse(&args[files + 1..]);
+        let count = args[1..].iter().take_while(|a| !a.starts_with("--")).count();
+        assert!(count > 0, "usage: rhocheck --eval FILE... [--relaxed] [--steps N] [--cost]");
+        let srcs: Vec<(String, String)> = args[1..=count]
+            .iter()
+            .map(|path| (path.clone(), std::fs::read_to_string(path).expect("read")))
+            .collect();
+        let opts = Options::parse(&args[count + 1..]);
         let code = std::thread::Builder::new()
             .stack_size(64 << 20)
             .spawn(move || {
@@ -36,7 +41,7 @@ fn main() {
                     .enable_all()
                     .build()
                     .expect("tokio runtime")
-                    .block_on(eval(&sources, &opts))
+                    .block_on(eval_all(&srcs, &opts))
             })
             .expect("spawn")
             .join()
@@ -87,49 +92,51 @@ const TAPS: &[(&str, &str)] = &[
     ("deployId", "rho:rchain:deployId"),
 ];
 
-async fn eval(sources: &[String], opts: &Options) -> i32 {
+async fn eval_all(srcs: &[(String, String)], opts: &Options) -> i32 {
     let rt = runtime().await;
     if opts.relaxed {
         rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
     }
-    if let Some(steps) = opts.steps {
-        rt.set_max_reduce_steps(steps);
+    let mut runs = Vec::new();
+    for (i, (_, src)) in srcs.iter().enumerate() {
+        if let Some(steps) = opts.steps {
+            rt.set_max_reduce_steps(steps);
+        }
+        runs.push(eval(&rt, i, src).await);
     }
     let mut code = 0;
-    let mut costs = Vec::new();
-    let mut tapped = Vec::new();
-    for (i, src) in sources.iter().enumerate() {
-        let (term, taps) = tap(src);
-        tapped.extend(taps);
-        let rand = Blake2b512Random::from_init(&[i as u8; 32]);
-        let res = match rt.evaluate(&term, &rand).await {
-            Ok(r) => r,
-            Err(e) => {
-                println!("error: {e:?}");
-                return 1;
-            }
-        };
-        if !res.errors.is_empty() {
-            println!("errors: {:?}", res.errors);
+    for (i, ((path, _), run)) in srcs.iter().zip(&runs).enumerate() {
+        if srcs.len() > 1 {
+            println!("== {path}");
+        }
+        if let Some(error) = &run.error {
+            println!("{error}");
             code = 1;
         }
-        costs.push(res.cost.value.to_string());
-    }
-    for (n, _) in TAPS.iter().filter(|(n, _)| tapped.contains(n)) {
-        let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{n}"))));
-        let data = rt.get_data_par(&chan).await.expect("get_data_par");
-        for d in data {
-            println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
+        for n in &run.taps {
+            let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{i}:{n}"))));
+            let data = rt.get_data_par(&chan).await.expect("get_data_par");
+            for d in data {
+                println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
+            }
         }
-    }
-    if opts.cost {
-        println!("cost: {}", costs.join(" "));
+        if let (true, Some(cost)) = (opts.cost, &run.cost) {
+            println!("cost: {cost}");
+        }
     }
     code
 }
 
-/// The term to run for a file, and the system names it declares that the harness reads.
-fn tap(src: &str) -> (String, Vec<&'static str>) {
+/// What came of running a file, but for the messages it sent.
+struct Run {
+    /// the system names it declares that the harness reads
+    taps: Vec<&'static str>,
+    error: Option<String>,
+    cost: Option<String>,
+}
+
+/// Run the `nth` program. The nth decides the unforgeable names it makes, and so its registry URIs.
+async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str) -> Run {
     let (first, rest) = src.split_once('\n').unwrap_or((src, ""));
     let mut first = first.to_string();
     let mut taps = Vec::new();
@@ -142,7 +149,7 @@ fn tap(src: &str) -> (String, Vec<&'static str>) {
     }
     let forwards: String = taps
         .iter()
-        .map(|n| format!("for (@x <= {n}) {{ @\"tap:{n}\"!(x) }} |\n"))
+        .map(|n| format!("for (@x <= {n}) {{ @\"tap:{nth}:{n}\"!(x) }} |\n"))
         .collect();
     let mut term = format!("{first}\n{forwards}{rest}");
     const DEPLOYER: &str = "(`rho:rchain:deployerId`)";
@@ -152,7 +159,18 @@ fn tap(src: &str) -> (String, Vec<&'static str>) {
         term.replace_range(at..at + DEPLOYER.len(), "");
         term = term.replace(&format!("*{name}"), "\"the signer\"");
     }
-    (term, taps)
+
+    let mut seed = [0u8; 32];
+    seed[..8].copy_from_slice(&(nth as u64).to_le_bytes());
+    let rand = Blake2b512Random::from_init(&seed);
+    match rt.evaluate(&term, &rand).await {
+        Ok(res) => Run {
+            taps,
+            error: (!res.errors.is_empty()).then(|| format!("errors: {:?}", res.errors)),
+            cost: Some(res.cost.value.to_string()),
+        },
+        Err(e) => Run { taps, error: Some(format!("error: {e:?}")), cost: None },
+    }
 }
 
 async fn runtime() -> rchain_rholang::runtime::RhoRuntime {

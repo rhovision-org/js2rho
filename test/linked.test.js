@@ -51,7 +51,7 @@ test('a program with a Smalltalk class fits in a deploy, or in several smaller o
   if (!RHOCHECK) return;
   const files = parts.map((p, i) => path.join(tmp, `part-${i}.rho`));
   files.forEach((f, i) => fs.writeFileSync(f, parts[i]));
-  assert.equal(execFileSync(RHOCHECK, ['--eval', ...files], { encoding: 'utf-8' }), fs.readFileSync(path.join(dir, 'smalltalk', 'main.out'), 'utf-8'));
+  assert.equal(execFileSync(RHOCHECK, ['--eval', ...files], { encoding: 'utf-8' }).replace(/^== .*\n/gm, ''), fs.readFileSync(path.join(dir, 'smalltalk', 'main.out'), 'utf-8'));
 });
 
 test('a JavaScript program that is too big as it is gets shorter, and does the same', () => {

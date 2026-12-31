@@ -29,7 +29,7 @@ function run(name, ...deploys) {
     fs.writeFileSync(file, rho);
     return file;
   });
-  return execFileSync(/** @type {string} */ (RHOCHECK), ['--eval', ...files, '--steps', '10000000'], { encoding: 'utf-8' });
+  return execFileSync(/** @type {string} */ (RHOCHECK), ['--eval', ...files, '--steps', '10000000'], { encoding: 'utf-8' }).replace(/^== .*\n/gm, '');
 }
 
 const names = fs
