@@ -9,7 +9,9 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { linkFile, linkLibrary } from '../lib/link.js';
+import { linkDeploys, linkFile, linkLibrary } from '../lib/link.js';
+import { fitting } from '../lib/output.js';
+import { MAX_DEPLOY } from '../lib/rho.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { RHOCHECK = '' } = process.env;
@@ -70,6 +72,15 @@ test('programs that share a library have instances of their own', { skip }, () =
   const library = linkLibrary([lib]);
   const use = [{ uri: uriOf(library), files: [lib] }];
   assert.deepEqual(run(library, linkFile(a, { use }), linkFile(b, { use })).slice(1), ['deployId: 2\n', 'deployId: 1\n']);
+});
+
+test('a library too big for a deploy is written shorter, and works the same', { skip }, () => {
+  const whole = linkLibrary([ISSUER_KIT]);
+  const library = fitting(whole);
+  assert.ok(Buffer.byteLength(whole) > MAX_DEPLOY);
+  assert.ok(Buffer.byteLength(library) < MAX_DEPLOY);
+  const programs = linkDeploys(at('linked', 'library', 'main.js'), { use: [{ uri: uriOf(library), files: [ISSUER_KIT] }] });
+  assert.equal(run(library, ...programs).at(-1), fs.readFileSync(at('linked', 'library', 'main.out'), 'utf-8'));
 });
 
 test('the code of a shared module is not in the program', () => {

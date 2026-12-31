@@ -6,7 +6,7 @@ Checks Rholang with [rholo](https://github.com/rhovision-org/rholo)'s own crates
 ```bash
 rhocheck FILE.rho...       # parse and normalize each file
 rhocheck --eval FILE.rho   # run it on a fresh in-memory runtime
-rhocheck --eval A.rho B.rho   # run A, then B on the same runtime, as deploys on one chain
+rhocheck --eval A.rho B.rho   # run A, then B on the same runtime, as deploys on one chain by one signer
 ```
 
 `--eval` replaces the `rho:io:stdout`, `rho:io:stderr` and `rho:rchain:deployId` names that
