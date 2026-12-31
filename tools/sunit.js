@@ -9,37 +9,23 @@
 // the place of all code that the compiler leaves out as unreachable, and a test that prints one
 // fails. --sizes compiles the tests and does not run them. Needs a build of tools/rhocheck
 // (RHOCHECK names the binary).
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { MAX_DEPLOY, compileImage, newImage, readPath, readSource } from '../lib/smalltalk/index.js';
+import { fetchLibrary, libraries } from './libraries.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RHOCHECK = process.env.RHOCHECK || path.join(here, 'rhocheck/target/release/rhocheck');
 
-/** Fetch a library once. @param {string} name */
+/** @param {string} name */
 function library(name) {
-  const all = JSON.parse(fs.readFileSync(path.join(here, '../test/smalltalk/libraries.json'), 'utf-8'));
-  const lib = all[name];
-  if (!lib) throw Error(`no library ${name}; there are ${Object.keys(all).join(', ')}`);
-  const dir = path.join(process.env.STLIBS || path.join(here, 'stlibs'), name);
-  const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf-8' }).trim();
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-    git('init', '-q');
-    if (lib.sparse) {
-      // a few files of a big repository
-      git('remote', 'add', 'origin', lib.repo);
-      git('sparse-checkout', 'set', '--no-cone', ...lib.paths.map((/** @type {string} */ p) => `/${p}`));
-      git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', lib.commit);
-    } else git('fetch', '-q', '--depth', '1', lib.repo, lib.commit);
-    git('checkout', '-q', 'FETCH_HEAD');
-  }
-  if (git('rev-parse', 'HEAD') !== lib.commit) throw Error(`${dir} is not at ${lib.commit}`);
-  return { paths: lib.paths.map((/** @type {string} */ p) => path.join(dir, p)), skip: lib.skip };
+  const dir = fetchLibrary(name);
+  const lib = libraries[name];
+  return { paths: lib.paths.map((p) => path.join(dir, p)), skip: lib.skip };
 }
 
 /** @param {string[]} argv */
