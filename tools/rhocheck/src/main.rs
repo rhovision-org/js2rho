@@ -5,7 +5,8 @@
 //!                            sent to stdout, stderr and deployId, as JSON-ish lines
 //!
 //! With more than one FILE, --eval runs them one after another on the same runtime, as the deploys
-//! of one chain, and prints each one's lines under its name.
+//! of one chain and one signer, and prints each one's lines under its name, also those that it only
+//! sent when a later one had run.
 //!
 //! Options for --eval, given after FILE:
 //!
@@ -16,7 +17,8 @@
 //!
 //! For --eval, the system names `rho:io:stdout`, `rho:io:stderr` and `rho:rchain:deployId`
 //! declared on the file's first line (as js2rho emits them) are replaced by private names whose
-//! messages are forwarded to public channels the harness reads after the run.
+//! messages are forwarded to public channels the harness reads after the run. A deploy's
+//! `rho:rchain:deployerId` is replaced by a string, the same for all files.
 use rchain_crypto::hash::blake2b512_random::Blake2b512Random;
 use rchain_models::par_ops::from_expr;
 use rchain_models::sorted::SortedProc;
@@ -98,21 +100,49 @@ async fn eval_all(srcs: &[(String, String)], opts: &Options) -> i32 {
     if opts.relaxed {
         rt.set_effect_mode(rchain_rholang::scheduler::EffectMode::Relaxed);
     }
-    let mut code = 0;
-    for (i, (path, src)) in srcs.iter().enumerate() {
-        if srcs.len() > 1 {
-            println!("== {path}");
-        }
+    let mut runs = Vec::new();
+    for (i, (_, src)) in srcs.iter().enumerate() {
         if let Some(steps) = opts.steps {
             rt.set_max_reduce_steps(steps);
         }
-        code = code.max(eval(&rt, i, src, opts).await);
+        runs.push(eval(&rt, i, src).await);
+    }
+    let mut code = 0;
+    for (i, ((path, _), run)) in srcs.iter().zip(&runs).enumerate() {
+        if srcs.len() > 1 {
+            println!("== {path}");
+        }
+        if let Some(error) = &run.error {
+            println!("{error}");
+            code = 1;
+        }
+        for n in &run.taps {
+            let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{i}:{n}"))));
+            let mut data = rt.get_data_par(&chan).await.expect("get_data_par");
+            if opts.in_order {
+                data.reverse();
+            }
+            for d in data {
+                println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
+            }
+        }
+        if let (true, Some(cost)) = (opts.cost, &run.cost) {
+            println!("cost: {cost}");
+        }
     }
     code
 }
 
+/// What came of running a file, but for the messages it sent.
+struct Run {
+    /// the system names it declares that the harness reads
+    taps: Vec<&'static str>,
+    error: Option<String>,
+    cost: Option<String>,
+}
+
 /// Run the `nth` program. The nth decides the unforgeable names it makes, and so its registry URIs.
-async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str, opts: &Options) -> i32 {
+async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str) -> Run {
     let (first, rest) = src.split_once('\n').unwrap_or((src, ""));
     let mut first = first.to_string();
     let mut taps = Vec::new();
@@ -127,35 +157,26 @@ async fn eval(rt: &rchain_rholang::runtime::RhoRuntime, nth: usize, src: &str, o
         .iter()
         .map(|n| format!("for (@x <= {n}) {{ @\"tap:{nth}:{n}\"!(x) }} |\n"))
         .collect();
-    let term = format!("{first}\n{forwards}{rest}");
+    let mut term = format!("{first}\n{forwards}{rest}");
+    const DEPLOYER: &str = "(`rho:rchain:deployerId`)";
+    while let Some(at) = term.find(DEPLOYER) {
+        let start = term[..at].rfind(|c: char| !(c.is_alphanumeric() || c == '_')).map_or(0, |i| i + 1);
+        let name = term[start..at].to_string();
+        term.replace_range(at..at + DEPLOYER.len(), "");
+        term = term.replace(&format!("*{name}"), "\"the signer\"");
+    }
 
     let mut seed = [0u8; 32];
     seed[..8].copy_from_slice(&(nth as u64).to_le_bytes());
     let rand = Blake2b512Random::from_init(&seed);
-    let res = match rt.evaluate(&term, &rand).await {
-        Ok(r) => r,
-        Err(e) => {
-            println!("error: {e:?}");
-            return 1;
-        }
-    };
-    if !res.errors.is_empty() {
-        println!("errors: {:?}", res.errors);
+    match rt.evaluate(&term, &rand).await {
+        Ok(res) => Run {
+            taps,
+            error: (!res.errors.is_empty()).then(|| format!("errors: {:?}", res.errors)),
+            cost: Some(res.cost.value.to_string()),
+        },
+        Err(e) => Run { taps, error: Some(format!("error: {e:?}")), cost: None },
     }
-    for n in &taps {
-        let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{nth}:{n}"))));
-        let mut data = rt.get_data_par(&chan).await.expect("get_data_par");
-        if opts.in_order {
-            data.reverse();
-        }
-        for d in data {
-            println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
-        }
-    }
-    if opts.cost {
-        println!("cost: {}", res.cost.value);
-    }
-    if res.errors.is_empty() { 0 } else { 1 }
 }
 
 async fn runtime() -> rchain_rholang::runtime::RhoRuntime {

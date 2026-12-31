@@ -59,7 +59,7 @@ later would take. None is final.
 | 15 | Integers grow without limit | As in Smalltalk. rholo switches to `BigInt` by itself | |
 | 16 | A Set or Dictionary is ordered by its keys | It is a Rholang map underneath. Smalltalk promises no order | `OrderedDictionary` keeps insertion order |
 | 17 | `do:` goes through a copy of the elements | One read of the state instead of one for each element | Code that adds to a collection while looping sees the difference |
-| 18 | `now` is the block's time, plus what the processes have waited (24); random numbers raise an error | Every validator must compute the same result | `Random` with a given seed could be added |
+| 18 | `now` is the block's time, plus what the processes have waited (24); for random numbers see 32 | Every validator must compute the same result | |
 | 19 | Names that are not defined read as `nil`, with a warning | As Pharo does, so a library loads when an optional part is missing | |
 | 20 | `initialize` on the class side runs at start, superclasses first | Loading a package in Pharo does this | |
 | 21 | Missing: `become:`, `thisContext`, compiling at run time | They need an image or access to the stack | `become:` could be done with one more indirection for each object. PetitParser's `PPUnresolvedParser` needs it |
@@ -71,8 +71,28 @@ later would take. None is final.
 | 27 | The clock stops when no main program or outside call is left | Otherwise a watchdog such as TaskIt's would run until the deploy has no phlo | A program that wants its services to go on waits for them |
 | 28 | An unhandled error in a forked process ends that process and runs its `ensure:` blocks | In Pharo a debugger opens and the process stays, with its locks held. Nobody can use a debugger here | `Exception>>unhandledErrorAction` |
 | 29 | A process that is terminated after it got a semaphore's signal, but before it ran, gives the signal back | Makes `critical:` safe. Pharo does it for `critical:` only, by looking at the stack | |
-| 30 | Programs without processes or outside names carry no scheduler | It adds about 100 KB of Rholang | |
+| 30 | Programs without processes or outside names carry no scheduler | It adds about 16 KB of Rholang | |
 | 31 | TaskIt is not part of the base library | It is maintained elsewhere, runs as it is, and is big for one deploy | A small future class of our own would start faster |
+| 32 | `Random` always starts from a seed. `Random new`, `atRandom` and `shuffled` take one from a count, and the compiler warns that anyone can predict them | SkipList and Treap need random numbers to stay balanced, and many tests use them; the same program gives the same numbers on every validator | A source of real randomness, such as a commit and reveal contract or a value from the block, would be a separate class, so that a lottery cannot use this one by mistake |
+| 33 | A class with indexed slots (`variableSubclass:`) keeps them in a list, and storing one element copies the list | A heap or a B-tree node is such a list. It is simple, and the nodes are small | Large arrays that change often would do better as a Rholang map |
+| 34 | `Float32Array` holds the same 17-digit floats as any other collection | See 14 | Rounding to 24 bits would match Pharo's results |
+| 35 | Container libraries are copied into `smalltalk/`, unchanged, at the commits in `libraries.json` | A program can import them without a network, and the copy that is tested is the copy that is used. `tools/vendor-smalltalk.js` updates it and `--check` compares | Fetching them at build time, or a package of their own |
+| 36 | Only libraries with a licence file are copied. Grid, LinkedList, SkipList and OrderedMultiMap have just an MIT badge, so they are tested but not copied | The MIT licence asks that its text goes with the code | Their authors could add the file |
+| 37 | Weak collections, such as `CTWeakHashSet`, keep what they hold | Rholang does not tell when an object is no longer used | |
+
+## Fitting in a deploy
+
+A rholo node refuses a deploy of more than 128 KiB, and charges for parsing by the byte.
+
+| # | Choice | Why | If it is changed |
+|---|---|---|---|
+| 38 | The compiler follows the whole program (`lib/smalltalk/flow.js`) and leaves out every method, case and branch that no value can reach | The base library is 600 KB, and a selector like `=` or `printOn:` leads to most of it. Following the values, `3 + 4` needs under 1 KB | It must never leave out what is needed: what it does not understand makes it keep everything, with a warning, and `--check` in `tools/sunit.js` reports a mistake |
+| 39 | It follows the generated Rholang, not the Smalltalk | One set of rules covers methods, primitives and the runtime, and new library code needs no annotations | Rholang that a primitive uses and `lib/rho-parse.js` does not read makes the compiler keep everything |
+| 40 | Names are shortened and spaces removed | Halves the size | `--readable` keeps them |
+| 41 | A call is written `for (@x <- f!?(a)) { … }`, so on the program's own channels the reply channel comes first (`lib/smalltalk/compact.js`). Methods that say the same share one contract | Programs are mostly calls. This also needs less nesting, so fewer methods are cut in pieces | The channels are private, so nothing outside depends on the order |
+| 42 | An integer operation with something that is no integer goes to `adaptToInteger:andSend:` of that object. Messages like `isFloat` to something from outside answer false | The analysis knows classes, not what a test like `n isNumber` has shown, so plain integers brought in all number classes: about 40 KB in `CTNewArray2D` | A library that defines its own numbers can define `adaptToInteger:andSend:`, as in Pharo |
+| 43 | A program that is still too big becomes several deploys. Each passes the private names to the next on a channel made from the signer's `rho:rchain:deployerId` | Nobody else can name that channel, and nothing is published | The deploys need one key and one order. A library that stays on the chain for many programs (see 4) could use the same way |
+| 44 | A pair from outside becomes an `Array` | A Smalltalk object is a pair inside the program, so a pair from outside could pass for any object or block | |
 
 ## What was learned about rholo
 
