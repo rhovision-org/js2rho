@@ -122,9 +122,10 @@ puts it back before it calls anything, so several uses cost one read and one wri
 
 **Others get `bundle+{*name}`**, which lets them send to an exo, but not listen in its place.
 
-**State lasts as long as the tuple space.** Any zone's objects are durable once deployed, so which
-zone it is makes no difference to an exo. Changing an exo's code after deployment (a new
-incarnation of a vat) has no counterpart.
+**State lasts, code doesn't change.** An exo's state stays as long as the tuple space does, whichever
+zone it is in. Its code is fixed when it is deployed: there is no counterpart yet to a new
+incarnation of a vat, which takes over the objects of the last one
+([#31](https://github.com/rhovision-org/js2rho/issues/31)). See [Zones and stores](#zones-and-stores).
 
 An instance has contracts of its own for its methods, two for each, which costs storage for each instance.
 Smalltalk objects compiled by this project also keep their state in one cell, but their methods
@@ -146,6 +147,23 @@ compile error. `number`, `bigint` and `nat` all mean Rholang's integers. `remota
 `makeHeapZone()` from `@agoric/zone/heap.js` gives a zone with `makeOnce`, `mapStore`,
 `weakMapStore`, `subZone` and `detached`. A store has `init`, `set`, `get`, `has`, `delete`, `keys`,
 `values`, `entries`, `getSize` and `readOnly`; the listing methods answer lists, ordered by key.
+
+What `makeHeapZone()` builds in Rholang ([lib/zone.js](../lib/zone.js)) is an unforgeable name with a
+contract for each of these methods, and three cells that hold maps: what `makeOnce` made, the
+stores by label, and the sub-zones by label. A store is a name with contracts and one cell that
+holds a map. `exoClass`, `exoClassKit` and `exo` are compiled where they are written and leave no
+trace in the zone. So, compared with Agoric's zones:
+
+| | heap zone in JS | durable zone in JS | any zone in Rholang |
+|---|---|---|---|
+| data outlasts the vat's process | no | yes | yes |
+| new code can take over the objects | no | yes | not yet |
+| using a label twice | an error | an error | the same store or sub-zone again |
+
+A later durable zone is to let new code take over
+([#31](https://github.com/rhovision-org/js2rho/issues/31)); heap zones will stay as they are. For now it
+can't, because an instance's methods are persistent contracts on its own name, and
+because the zone's name is known only to the program that made it.
 
 `x.get(k)`, `set`, `delete` and `keys` are also methods of Rholang's data. js2rho sends a message
 when it can see that `x` is an object, such as a `const` or state field that comes from a store or

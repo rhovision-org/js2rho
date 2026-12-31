@@ -7,7 +7,7 @@
 /** The asset kinds `makeIssuerKit` knows by name. */
 export type AssetKind = 'nat' | 'set' | 'copyBag';
 
-import type { CopyBag, Key, KeyCompare, KeyEq } from '../endo/types.js';
+import type { CopyBag, Key, KeyCompare, KeyEq, Zone } from '../endo/types.js';
 
 export type { Key, KeyCompare, KeyEq };
 
@@ -112,19 +112,12 @@ export interface IssuerOptions {
   keyEq?: KeyEq;
   /** How a `copyBag` kind orders and tells keys apart; by default, primitives only. */
   compareKeys?: KeyCompare;
+  /** Where the kit is kept; by default, a new heap zone. */
+  zone?: Zone;
 }
 
 export interface IssuerKit<V> {
   brand: Brand;
   issuer: Issuer<V>;
   mint: Mint<V>;
-}
-
-/** A payment's private facet, sealed in the payment and opened only by its issuer's code. */
-export interface PaymentState<V> {
-  isLive(): boolean;
-  /** Throws once the payment is used up. */
-  getValue(): V;
-  /** Mark the payment used up and return its value; throws if it already is. */
-  useUp(): V;
 }

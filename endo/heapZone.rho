@@ -1,0 +1,3 @@
+// makeHeapZone in Rholang: the zone that js2rho has for every program, in lib/zone.js. As in JS, objects
+// in a heap zone can't be upgraded.
+contract makeHeapZone(ret) = { js2rho_makeHeapZone!(*ret) }

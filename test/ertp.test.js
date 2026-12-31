@@ -169,12 +169,12 @@ test('a forged payment or another issuer’s is refused before any purse changes
   const purse = kit.issuer.makeEmptyPurse();
 
   const forged = freeze({ getAllegedBrand: () => kit.brand });
-  assert.throws(() => purse.deposit(forged), /not a payment of Bucks/);
+  assert.throws(() => purse.deposit(forged), /not a live payment of Bucks/);
   assert.ok(!kit.issuer.isLive(forged));
-  assert.throws(() => kit.issuer.getAmountOf(forged), /not a payment of Bucks/);
+  assert.throws(() => kit.issuer.getAmountOf(forged), /not a live payment of Bucks/);
 
   const foreign = other.mint.mintPayment(withBrand(other.brand, natMath).make(5n));
-  assert.throws(() => purse.deposit(foreign), /not a payment of Bucks/);
+  assert.throws(() => purse.deposit(foreign), /not a live payment of Bucks/);
   assert.ok(other.issuer.isLive(foreign), 'the foreign payment is untouched');
   assert.deepEqual(purse.getCurrentAmount(), m.make(0n));
 });

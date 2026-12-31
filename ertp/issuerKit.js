@@ -38,7 +38,9 @@ const amountMathOf = (assetKind, options) => {
  * The parameters are in the places Agoric's `makeIssuerKit` has them. This kit stores no
  * display info and has no shutdown hook, so a non-empty `displayInfo` or an
  * `optShutdownWithFailure` is refused rather than dropped. `options` adds how to compare keys of
- * a `set` or `copyBag`.
+ * a `set` or `copyBag`, and the `zone` to keep the kit in. In a durable zone the kit can be
+ * upgraded: the next version of the code calls this again with the same arguments, and gets the
+ * same kit. See {@link makeIssuerKitOf}, also for why this is not a `prepareIssuerKit`.
  *
  * @template {AssetKind} [K='nat']
  * @param {string} name the alleged name of the brand
@@ -59,5 +61,5 @@ export const makeIssuerKit = (
   if (recordKeys(displayInfo).length > 0) throw TypeError('displayInfo is not supported');
   if (optShutdownWithFailure !== undefined) throw TypeError('optShutdownWithFailure is not supported');
   // the switch in amountMathOf picks the math for assetKind, which the type checker can't follow
-  return /** @type {IssuerKit<AssetValue[K]>} */ (makeIssuerKitOf(name, amountMathOf(assetKind, options)));
+  return /** @type {IssuerKit<AssetValue[K]>} */ (makeIssuerKitOf(name, amountMathOf(assetKind, options), options.zone));
 };

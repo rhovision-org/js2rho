@@ -2,7 +2,7 @@
 
 /** @import {Tagged} from '../endo/types.js' */
 
-const { freeze } = Object;
+const { defineProperties, freeze } = Object;
 
 /** The property Endo marks a passable's style with. */
 export const PASS_STYLE = Symbol.for('passStyle');
@@ -20,7 +20,11 @@ export const PASS_STYLE = Symbol.for('passStyle');
  * @see https://github.com/endojs/endo/tree/master/packages/pass-style
  */
 export const makeTagged = (tag, payload) =>
-  freeze({ [PASS_STYLE]: 'tagged', [Symbol.toStringTag]: tag, payload });
+  // Endo's marks aren't enumerable, and Endo refuses a tagged value whose marks are
+  freeze(defineProperties(/** @type {any} */ ({ payload }), {
+    [PASS_STYLE]: { value: 'tagged' },
+    [Symbol.toStringTag]: { value: tag },
+  }));
 
 /**
  * @param {unknown} t
