@@ -33,7 +33,8 @@ Exception >> signalContext [ ^ nil ]
 Exception >> tag [ ^ tag ifNil: [ self messageText ] ]
 Exception >> tag: anObject [ tag := anObject ]
 Exception >> isResumable [ ^ true ]
-Exception >> defaultAction [ ^ self unhandledErrorAction ]
+Exception >> defaultAction [ ^ UnhandledError signalForException: self ]
+Exception >> debug [ ^ self unhandledErrorAction ]
 Exception >> noHandler [ ^ self unhandledErrorAction ]
 Exception >> unhandledErrorAction [ <rholang: '$rt("uncaught")!(self, ctx)'> ]
 Exception >> isNested [ <rholang: 'match self { (_, o) => { for (@[_, sctx, h ..._], _ <<- $state(o)) { new r in {
@@ -80,6 +81,14 @@ ExceptionSet >> handles: anException [ ^ exceptions anySatisfy: [ :e | e handles
 
 Class { #name : 'Error', #superclass : 'Exception', #category : 'Kernel-Exceptions' }
 Error >> isResumable [ ^ false ]
+Class { #name : 'UnhandledException', #superclass : 'Exception', #category : 'Kernel-Exceptions' }
+"Signalled when nothing handles an exception, so that a handler for this class sees only those."
+Class { #name : 'UnhandledError', #superclass : 'UnhandledException', #instVars : [ 'exception' ], #category : 'Kernel-Exceptions' }
+UnhandledError class >> signalForException: e [ ^ self new exception: e; signal ]
+UnhandledError >> exception [ ^ exception ]
+UnhandledError >> exception: e [ exception := e ]
+UnhandledError >> isResumable [ ^ exception isResumable ]
+UnhandledError >> defaultAction [ ^ exception unhandledErrorAction ]
 Class { #name : 'Notification', #superclass : 'Exception', #category : 'Kernel-Exceptions' }
 Notification >> defaultAction [ ^ nil ]
 Class { #name : 'Warning', #superclass : 'Notification', #category : 'Kernel-Exceptions' }
@@ -115,6 +124,7 @@ KeyNotFound >> messageText [ ^ messageText ifNil: [ 'key ' , object printString 
 KeyNotFound >> description [ ^ 'KeyNotFound: ' , self messageText ]
 Class { #name : 'ValueNotFound', #superclass : 'NotFound', #category : 'Kernel-Exceptions' }
 Class { #name : 'SubscriptOutOfBounds', #superclass : 'Error', #instVars : [ 'subscript' ], #category : 'Kernel-Exceptions' }
+SubscriptOutOfBounds class >> signalFor: i [ ^ self new subscript: i; signal ]
 SubscriptOutOfBounds >> subscript [ ^ subscript ]
 SubscriptOutOfBounds >> subscript: i [ subscript := i ]
 SubscriptOutOfBounds >> messageText [ ^ messageText ifNil: [ 'Index ' , subscript printString , ' out of bounds' ] ]
