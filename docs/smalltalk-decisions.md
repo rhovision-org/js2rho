@@ -72,8 +72,22 @@ later would take. None is final.
 | 27 | The clock stops when no main program or outside call is left | Otherwise a watchdog such as TaskIt's would run until the deploy has no phlo | A program that wants its services to go on waits for them |
 | 28 | An unhandled error in a forked process ends that process and runs its `ensure:` blocks | In Pharo a debugger opens and the process stays, with its locks held. Nobody can use a debugger here | `Exception>>unhandledErrorAction` |
 | 29 | A process that is terminated after it got a semaphore's signal, but before it ran, gives the signal back | Makes `critical:` safe. Pharo does it for `critical:` only, by looking at the stack | |
-| 30 | Programs without processes or outside names carry no scheduler | It adds about 100 KB of Rholang | |
+| 30 | Programs without processes or outside names carry no scheduler | It adds about 16 KB of Rholang | |
 | 31 | TaskIt is not part of the base library | It is maintained elsewhere, runs as it is, and is big for one deploy | A small future class of our own would start faster |
+
+## Fitting in a deploy
+
+A rholo node refuses a deploy of more than 128 KiB, and charges for parsing by the byte.
+
+| # | Choice | Why | If it is changed |
+|---|---|---|---|
+| 38 | The compiler follows the whole program (`lib/smalltalk/flow.js`) and leaves out every method, case and branch that no value can reach | The base library is 600 KB, and a selector like `=` or `printOn:` leads to most of it. Following the values, `3 + 4` needs under 1 KB | It must never leave out what is needed: what it does not understand makes it keep everything, with a warning, and `--check` in `tools/sunit.js` reports a mistake |
+| 39 | It follows the generated Rholang, not the Smalltalk | One set of rules covers methods, primitives and the runtime, and new library code needs no annotations | Rholang that a primitive uses and `lib/rho-parse.js` does not read makes the compiler keep everything |
+| 40 | Names are shortened and spaces removed | Halves the size | `--readable` keeps them |
+| 41 | A call is written `for (@x <- f!?(a)) { … }`, so on the program's own channels the reply channel comes first (`lib/smalltalk/compact.js`). Methods that say the same share one contract | Programs are mostly calls. This also needs less nesting, so fewer methods are cut in pieces | The channels are private, so nothing outside depends on the order |
+| 42 | An integer operation with something that is no integer goes to `adaptToInteger:andSend:` of that object. Messages like `isFloat` to something from outside answer false | The analysis knows classes, not what a test like `n isNumber` has shown, so plain integers brought in all number classes: about 40 KB in `CTNewArray2D` | A library that defines its own numbers can define `adaptToInteger:andSend:`, as in Pharo |
+| 43 | A program that is still too big becomes several deploys. Each passes the private names to the next on a channel made from the signer's `rho:rchain:deployerId` | Nobody else can name that channel, and nothing is published | The deploys need one key and one order. A library that stays on the chain for many programs (see 4) could use the same way |
+| 44 | A pair from outside becomes an `Array` | A Smalltalk object is a pair inside the program, so a pair from outside could pass for any object or block | |
 
 ## What was learned about rholo
 
