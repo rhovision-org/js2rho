@@ -64,6 +64,9 @@ import { makeIssuerKit } from '@rhovision-org/js2rho/ertp/issuerKit.js';
 import { Stack } from './stack.st';
 ```
 
+A library can also be deployed once, for programs to share:
+[Sharing the code of a library](docs/subset.md#sharing-the-code-of-a-library).
+
 ### Tests
 
 `npm test` compiles every `examples/*.js`. [test/status.json](test/status.json) records how far
