@@ -157,10 +157,12 @@ trace in the zone. So, compared with Agoric's zones:
 | | heap zone in JS | durable zone in JS | any zone in Rholang |
 |---|---|---|---|
 | data outlasts the vat's process | no | yes | yes |
-| new code can take over the objects | no | yes | no |
+| new code can take over the objects | no | yes | not yet |
 | using a label twice | an error | an error | the same store or sub-zone again |
 
-New code can't take over because an instance's methods are persistent contracts on its own name, and
+A later durable zone is to let new code take over
+([#31](https://github.com/rhovision-org/js2rho/issues/31)); heap zones will stay as they are. For now it
+can't, because an instance's methods are persistent contracts on its own name, and
 because the zone's name is known only to the program that made it.
 
 `x.get(k)`, `set`, `delete` and `keys` are also methods of Rholang's data. js2rho sends a message
