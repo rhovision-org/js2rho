@@ -214,8 +214,8 @@ A program carries a compiled copy of every module it imports. To have the copy o
 instead, deploy the modules as a library, and have programs use that:
 
 ```bash
-js2rho --library @rhovision-org/js2rho/ertp/issuerKit.js > ertp.rho   # its deploy answers a URI
-js2rho --use rho:id:…=@rhovision-org/js2rho/ertp/issuerKit.js shop.js > shop.rho
+js2rho -o ertp.rho --library @rhovision-org/js2rho/ertp/issuerKit.js  # its deploy answers a URI
+js2rho --use rho:id:…=@rhovision-org/js2rho/ertp/issuerKit.js -o shop.rho shop.js
 ```
 
 The JavaScript stays the same. `--library` takes files or library names, and includes the modules
@@ -233,7 +233,8 @@ they import. `--use` can be given more than once; modules that no library has ar
   says, since the [registry](https://github.com/rhovision-org/rholo/blob/5832ef10b5bf4efd97422ed07a69b1652edde062/docs/src/rholang/smart-contracts.md#the-name-registry)
   stores any value and checks nothing about it. So use a URI that you deployed, or can trace to its
   deploy.
-- The program gets smaller, about 250 KB to 32 KB for one that uses ERTP. Running it costs about
+- The program gets smaller, about 250 KB to 32 KB for one that uses ERTP. The ERTP library itself
+  is 55 KB with `-o`; without it, it would be too big for a deploy. Running it costs about
   the same, since it still sets the modules up.
 - A library can't import Smalltalk.
 
@@ -251,8 +252,12 @@ await E(s).push(1);
 All the Smalltalk a program imports is one part that runs beside the vat, not in its turns. So every
 call takes `E`, and calls without `await` may arrive in another order. JS calls a method by the
 first keyword of its selector, or by all of it: `E(map)['at:put:'](k, v)`. An error that Smalltalk
-doesn't handle is thrown at the caller, as text. Importing Smalltalk adds its base library to the
-program, several hundred kilobytes of Rholang.
+doesn't handle is thrown at the caller, as text. Importing Smalltalk adds what the imported classes
+need of its base library, about 50 KB of Rholang for a small class.
+
+A node accepts at most 128 KiB in a deploy. `js2rho -o main.rho main.js` writes a bigger program with
+short names and no spaces, which makes the ERTP example (`test/linked/issuerkit`) 59 KB instead of 270 KB.
+If that is not enough, the Smalltalk part goes to [several deploys](smalltalk.md#size-and-several-deploys).
 
 `compileModule`, for one source in memory, refuses these imports and named exports.
 `compileProgram(entry, readModule, { findPrimitive, compileSmalltalk })` in `lib/js2rho.js` reads no
