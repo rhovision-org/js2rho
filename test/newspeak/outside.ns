@@ -1,0 +1,25 @@
+(* Names of other Rholang code: messages to them, and objects that they can call. *)
+class Outside packageUsing: manifest = () (
+class Counter = (|
+private n ::= 0.
+|) (
+public add: k = (n:: n + k. ^n)
+public fail = (^Exception signal: 'as asked')
+) : ()
+public main: platform args: args = (
+	|
+	Promise = platform actors Promise.
+	counter = platform rholang export: Counter new.
+	twice = platform rholang export: [:x | x * 2].
+	stdout = platform rholang at: 'rho:io:stdout'.
+	|
+	platform rholang tell: stdout with: {'straight to stdout'}.
+	(* the exported objects are called here the way that any Rholang code would call them *)
+	Promise when: (counter <-: add: 2) fulfilled: [:a |
+		a out.
+		Promise when: (counter <-: add: 40) fulfilled: [:b | b out]].
+	Promise when: (twice <-: value: 21) fulfilled: [:x | x out].
+	Promise when: (counter <-: fail) fulfilled: [:x | x out] broken: [:e | e out].
+	[counter add: 1] on: Exception do: [:e | e out]
+)
+) : ()

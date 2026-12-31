@@ -1,0 +1,305 @@
+(* Derived from the class library of Primordial Soup, https://github.com/newspeaklanguage/primordialsoup
+   Copyright 2008, the Newspeak project authors. Licensed under the Apache License, Version 2.0; see LICENSE here.
+   Changed for js2rho: rewritten for Rholang. The classes and selectors are theirs, and so are many short methods. *)
+(* Collections. $prim of an array or a list is a Rholang list; for maps and sets see runtime.js. *)
+class Collection = () (
+public allSatisfy: predicate = (self do: [:e | (predicate value: e) ifFalse: [^false]]. ^true)
+public anySatisfy: predicate = (self do: [:e | (predicate value: e) ifTrue: [^true]]. ^false)
+public collect: transform = (
+	| result = self newForCollectUsingAdd: self size. |
+	self do: [:e | result add: (transform value: e)].
+	^result
+)
+public detect: predicate <[:E | Boolean]> ^<E> = (
+	^self detect: predicate ifNone: [Exception signal: 'No matching element detected']
+)
+public detect: predicate ifNone: onNone = (self do: [:e | (predicate value: e) ifTrue: [^e]]. ^onNone value)
+public do: action <[:E]> = (
+	self subclassResponsibility.
+)
+public do: action separatedBy: between = (
+	| first ::= true. |
+	self do: [:e | first ifTrue: [first:: false] ifFalse: [between value]. action value: e]
+)
+public includes: object = (self do: [:e | e = object ifTrue: [^true]]. ^false)
+public inject: initial into: fold = (
+	| value ::= initial. |
+	self do: [:e | value:: fold value: value value: e].
+	^value
+)
+public reduce: merge = (^self reduce: merge ifEmpty: [Exception signal: 'Cannot reduce an empty collection'])
+public reduce: merge ifEmpty: onEmpty = (
+	| first ::= true. value |
+	self do: [:e | first ifTrue: [value:: e. first:: false] ifFalse: [value:: merge value: value value: e]].
+	^first ifTrue: [onEmpty value] ifFalse: [value]
+)
+public isEmpty ^<Boolean> = (
+	self do: [:ignore | ^false].
+	^true
+)
+public isKindOfCollection = (rholang: 'ret!(true)')
+public noneSatisfy: predicate = (self do: [:e | (predicate value: e) ifTrue: [^false]]. ^true)
+public reject: predicate = (
+	| result = self newForCollectUsingAdd: self size. |
+	self do: [:e | (predicate value: e) ifFalse: [result add: e]].
+	^result
+)
+public select: predicate = (
+	| result = self newForCollectUsingAdd: self size. |
+	self do: [:e | (predicate value: e) ifTrue: [result add: e]].
+	^result
+)
+public size ^<Integer> = (
+	| count ::= 0. |
+	self do: [:ignore | count:: count + 1].
+	^count
+)
+) : ()
+
+class Array = Collection () (
+public , other = (
+	rholang: 'new r in { $rt("elements")!(other, ctx, *r) | for (@ys <- r) { match self { (_, o) => { for (@xs <<- $prim(o)) { new a in { $prim(*a)!(xs ++ ys) | ret!(("Array", *a)) } } } } } }'
+)
+public asArray ^<Array[E]> = (
+	^self
+)
+public at: index = (
+	rholang: 'match (self, index) { ((_, o), Int) => { for (@xs <<- $prim(o)) { if (index > 0 and index <= xs.length()) { ret!(xs.nth(index - 1)) } else { $rt("argumentError")!(index, ctx, *ret) } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public at: index put: value = (
+	rholang: 'match (self, index) { ((_, o), Int) => { for (@xs <- $prim(o)) { if (index > 0 and index <= xs.length()) { $prim(o)!(xs.slice(0, index - 1) ++ [value] ++ xs.slice(index, xs.length())) | ret!(value) } else { $prim(o)!(xs) | $rt("argumentError")!(index, ctx, *ret) } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public collect: transform = (
+	rholang: 'match self { (_, o) => { new r in { for (@xs <<- $prim(o)) { $rt("collect")!(xs, transform, [], ctx, *r) } | for (@ys <- r) { new a in { $prim(*a)!(ys) | ret!(("Array", *a)) } } } } }'
+)
+public copyFrom: start to: stop = (
+	rholang: 'match (self, start, stop) { ((_, o), Int, Int) => { for (@xs <<- $prim(o)) { if (start < 1 or stop > xs.length() or start > stop + 1) { $rt("argumentError")!(start, ctx, *ret) } else { new a in { $prim(*a)!(xs.slice(start - 1, stop)) | ret!(("Array", *a)) } } } } _ => { $rt("argumentError")!(start, ctx, *ret) } }'
+)
+public copyWith: element = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { new a in { $prim(*a)!(xs ++ [element]) | ret!(("Array", *a)) } } } }')
+public copyWithSize: n = (
+	rholang: 'match (self, n) { ((_, o), Int) => { if (n < 0) { $rt("argumentError")!(n, ctx, *ret) } else { new r, a in { for (@xs <<- $prim(o)) { $rt("fill")!(n - xs.length(), Nil, *r) | for (@ys <- r) { $prim(*a)!(xs.slice(0, n) ++ ys) | ret!(("Array", *a)) } } } } } _ => { $rt("argumentError")!(n, ctx, *ret) } }'
+)
+public do: action = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { $rt("each")!(xs, action, self, ctx, *ret) } } }')
+public first ^<E> = (
+	^self at: 1
+)
+public indexOf: element = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { $rt("indexOf")!(xs, element, 1, ctx, *ret) } } }')
+public isEmpty ^<Boolean> = (
+	^0 = self size
+)
+public isKindOfArray = (rholang: 'ret!(true)')
+public keysAndValuesDo: action = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { $rt("eachWithIndex")!(xs, 1, action, self, ctx, *ret) } } }')
+public last ^<E> = (
+	^self at: self size
+)
+public reject: predicate = (
+	rholang: 'match self { (_, o) => { new r in { for (@xs <<- $prim(o)) { $rt("select")!(xs, predicate, false, [], ctx, *r) } | for (@ys <- r) { new a in { $prim(*a)!(ys) | ret!(("Array", *a)) } } } } }'
+)
+public select: predicate = (
+	rholang: 'match self { (_, o) => { new r in { for (@xs <<- $prim(o)) { $rt("select")!(xs, predicate, true, [], ctx, *r) } | for (@ys <- r) { new a in { $prim(*a)!(ys) | ret!(("Array", *a)) } } } } }'
+)
+public replaceFrom: start to: stop with: replacement startingAt: from = (
+	rholang: 'match (self, start, stop, from, replacement) {
+		((_, o), Int, Int, Int, (_, _)) => { $rt("replaceIn")!(o, "Array", start, stop, replacement, from, self, ctx, *ret) }
+		_ => { $rt("argumentError")!(replacement, ctx, *ret) } }'
+)
+public size = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { ret!(xs.length()) } } }')
+public sort: lessOrEqual <[:E :E | Boolean]> = (
+	self sortFrom: 1 to: self size by: lessOrEqual.
+)
+public sortFrom: start to: stop by: lessOrEqual = (
+	rholang: 'match self { (_, o) => { new r in { for (@xs <<- $prim(o)) { $rt("sort")!(xs.slice(start - 1, stop), lessOrEqual, ctx, *r) } | for (@ys <- r) { for (@xs <- $prim(o)) { $prim(o)!(xs.slice(0, start - 1) ++ ys ++ xs.slice(stop, xs.length())) | ret!(self) } } } } }'
+)
+) : (
+public new: n = (
+	rholang: 'match n { Int => { if (n < 0) { $rt("argumentError")!(n, ctx, *ret) } else { new r, a in { $rt("fill")!(n, Nil, *r) | for (@xs <- r) { $prim(*a)!(xs) | ret!(("Array", *a)) } } } } _ => { $rt("argumentError")!(n, ctx, *ret) } }'
+)
+public withAll: collection = (rholang: 'new r, a in { $rt("elements")!(collection, ctx, *r) | for (@xs <- r) { $prim(*a)!(xs) | ret!(("Array", *a)) } }')
+)
+
+(* Without weak references: elements stay. *)
+class WeakArray new: capacity = Collection (|
+private elements = Array new: capacity.
+|) (
+public at: index = (^elements at: index)
+public at: index put: value = (^elements at: index put: value)
+public copyWith: element = (
+	| result = WeakArray new: elements size + 1. |
+	elements keysAndValuesDo: [:i :e | result at: i put: e].
+	result at: result size put: element.
+	^result
+)
+public do: action = (elements do: action)
+public isEmpty = (^elements isEmpty)
+public isKindOfArray = (rholang: 'ret!(true)')
+public isKindOfWeakArray = (rholang: 'ret!(true)')
+public keysAndValuesDo: action = (elements keysAndValuesDo: action)
+public size = (^elements size)
+) : ()
+
+class WeakMap = (|
+private entries = Map new.
+|) (
+public at: key = (^entries at: key)
+public at: key ifAbsent: action = (^entries at: key ifAbsent: action)
+public at: key put: value = (nil = key ifTrue: [^(ArgumentError value: key) signal]. ^entries at: key put: value)
+public includesKey: key = (^entries includesKey: key)
+public removeKey: key = (^entries removeKey: key)
+public removeKey: key ifAbsent: action = (^entries removeKey: key ifAbsent: action)
+) : ()
+
+class Ephemeron = (|
+public key
+public value
+public finalizer
+|) (
+) : ()
+
+class List new: capacity = Collection (
+self start: capacity.
+) (
+private start: capacity = (rholang: 'match (self, capacity) { ((_, o), Int) => { if (capacity >= 0) { $prim(o)!([]) | ret!(self) } else { $rt("argumentError")!(capacity, ctx, *ret) } } _ => { $rt("argumentError")!(capacity, ctx, *ret) } }')
+public , other = (
+	| result = List withAll: self. |
+	result addAll: other.
+	^result
+)
+public add: element = (rholang: 'match self { (_, o) => { for (@xs <- $prim(o)) { $prim(o)!(xs ++ [element]) | ret!(element) } } }')
+public addAll: collection = (collection do: [:e | self add: e])
+public addFirst: element = (rholang: 'match self { (_, o) => { for (@xs <- $prim(o)) { $prim(o)!([element] ++ xs) | ret!(element) } } }')
+public addLast: element <E> ^<E> = (
+	^self add: element
+)
+public asArray = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { new a in { $prim(*a)!(xs) | ret!(("Array", *a)) } } } }')
+public at: index = (
+	rholang: 'match (self, index) { ((_, o), Int) => { for (@xs <<- $prim(o)) { if (index > 0 and index <= xs.length()) { ret!(xs.nth(index - 1)) } else { $rt("argumentError")!(index, ctx, *ret) } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public at: index put: value = (
+	rholang: 'match (self, index) { ((_, o), Int) => { for (@xs <- $prim(o)) { if (index > 0 and index <= xs.length()) { $prim(o)!(xs.slice(0, index - 1) ++ [value] ++ xs.slice(index, xs.length())) | ret!(value) } else { $prim(o)!(xs) | $rt("argumentError")!(index, ctx, *ret) } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public copyFrom: start to: stop = (^List withAll: (self asArray copyFrom: start to: stop))
+public do: action = (1 to: self size do: [:i | action value: (self at: i)])
+public first ^<E> = (
+	^self at: 1
+)
+public indexOf: element = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { $rt("indexOf")!(xs, element, 1, ctx, *ret) } } }')
+public isEmpty = (^0 = self size)
+public isKindOfList = (rholang: 'ret!(true)')
+public keysAndValuesDo: action = (1 to: self size do: [:i | action value: i value: (self at: i)])
+public last = (^self at: self size)
+protected newForCollectUsingAdd: capacity = (
+	^List new: capacity
+)
+public remove: element <E> ^<E> = (
+	^self remove: element ifAbsent: [(NotFound element: element) signal]
+)
+public remove: element ifAbsent: onAbsent = (
+	| i = self indexOf: element. |
+	i = 0 ifTrue: [^onAbsent value].
+	self removeAt: i.
+	^element
+)
+private removeAt: i = (rholang: 'match self { (_, o) => { for (@xs <- $prim(o)) { $prim(o)!(xs.slice(0, i - 1) ++ xs.slice(i, xs.length())) | ret!(xs.nth(i - 1)) } } }')
+public removeAll = (rholang: 'match self { (_, o) => { for (_ <- $prim(o)) { $prim(o)!([]) | ret!(self) } } }')
+public removeAllSuchThat: predicate = (
+	rholang: 'match self { (_, o) => { new r in { for (@xs <<- $prim(o)) { $rt("select")!(xs, predicate, false, [], ctx, *r) } | for (@ys <- r) { for (_ <- $prim(o)) { $prim(o)!(ys) | ret!(self) } } } } }'
+)
+public removeFirst = (self isEmpty ifTrue: [^Exception signal: 'the list is empty']. ^self removeAt: 1)
+public removeLast = (self isEmpty ifTrue: [^self at: 0]. ^self removeAt: self size)
+public size = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { ret!(xs.length()) } } }')
+public sort: lessOrEqual = (
+	rholang: 'match self { (_, o) => { new r in { for (@xs <<- $prim(o)) { $rt("sort")!(xs, lessOrEqual, ctx, *r) } | for (@ys <- r) { for (_ <- $prim(o)) { $prim(o)!(ys) | ret!(self) } } } } }'
+)
+) : (
+public new = (^self new: 3)
+public withAll: collection = (
+	| result = self new: 3. |
+	result addAll: collection.
+	^result
+)
+)
+
+class Map new: capacity = Collection (
+self start: capacity.
+) (
+private start: capacity = (rholang: 'match (self, capacity) { ((_, o), Int) => { if (capacity >= 0) { $prim(o)!({}, {}, 1) | ret!(self) } else { $rt("argumentError")!(capacity, ctx, *ret) } } _ => { $rt("argumentError")!(capacity, ctx, *ret) } }')
+public addAll: other = (other keysAndValuesDo: [:k :v | self at: k put: v])
+public at: key <K> ^<V> = (
+	^self at: key ifAbsent: [(NotFound element: key) signal]
+)
+public at: key ifAbsent: onAbsent = (
+	rholang: 'match self { (_, o) => { new r in { $rt("hashedGet")!(o, key, ctx, *r) | for (@xs <- r) { match xs { [v] => { ret!(v) } _ => { $send("value")!(onAbsent, false, ctx, *ret) } } } } } }'
+)
+public at: key ifAbsentPut: generator = (^self at: key ifAbsent: [self at: key put: generator value])
+public at: key put: value = (rholang: 'match self { (_, o) => { $rt("hashedPut")!(o, key, value, ctx, *ret) } }')
+public collect: transform = (
+	| result = Map new. |
+	self keysAndValuesDo: [:k :v | result at: k put: (transform value: v)].
+	^result
+)
+public do: action = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { new r in { $rt("valuesOf")!(es.toList(), [], *r) | for (@xs <- r) { $rt("each")!(xs, action, self, ctx, *ret) } } } } }')
+public includesKey: key = (rholang: 'match self { (_, o) => { new r in { $rt("hashedFind")!(o, key, ctx, *r) | for (@(_, n) <- r) { ret!(n != Nil) } } } }')
+public isEmpty = (^0 = self size)
+public isKindOfMap = (rholang: 'ret!(true)')
+public keys = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { new r, a in { $rt("keysOf")!(es.toList(), [], *r) | for (@xs <- r) { $prim(*a)!(xs) | ret!(("Array", *a)) } } } } }')
+public keysAndValuesDo: action = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { $rt("eachPair")!(es.toList(), action, self, ctx, *ret) } } }')
+public reject: predicate = (
+	| result = Map new. |
+	self keysAndValuesDo: [:k :v | (predicate value: v) ifFalse: [result at: k put: v]].
+	^result
+)
+public removeAll = (rholang: 'match self { (_, o) => { for (_, _, _ <- $prim(o)) { $prim(o)!({}, {}, 1) | ret!(self) } } }')
+public removeKey: key <K> ^<V> = (
+	^self removeKey: key ifAbsent: [(NotFound element: key) signal]
+)
+public removeKey: key ifAbsent: onAbsent = (
+	rholang: 'match self { (_, o) => { new r in { $rt("hashedRemove")!(o, key, ctx, *r) | for (@xs <- r) { match xs { [v] => { ret!(v) } _ => { $send("value")!(onAbsent, false, ctx, *ret) } } } } } }'
+)
+public select: predicate = (
+	| result = Map new. |
+	self keysAndValuesDo: [:k :v | (predicate value: v) ifTrue: [result at: k put: v]].
+	^result
+)
+public size = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { ret!(es.size()) } } }')
+public values = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { new r, a in { $rt("valuesOf")!(es.toList(), [], *r) | for (@xs <- r) { $prim(*a)!(xs) | ret!(("Array", *a)) } } } } }')
+) : (
+public new = (^self new: 3)
+public withAll: collection = (
+	| result = self new: 3. |
+	result addAll: collection.
+	^result
+)
+)
+
+class Set new: capacity = Collection (
+self start: capacity.
+) (
+private start: capacity = (rholang: 'match (self, capacity) { ((_, o), Int) => { if (capacity >= 0) { $prim(o)!({}, {}, 1) | ret!(self) } else { $rt("argumentError")!(capacity, ctx, *ret) } } _ => { $rt("argumentError")!(capacity, ctx, *ret) } }')
+public add: element = (rholang: 'match self { (_, o) => { new r in { $rt("hashedPut")!(o, element, Nil, ctx, *r) | for (_ <- r) { ret!(element) } } } }')
+public addAll: collection = (collection do: [:e | self add: e])
+public asArray = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { new r, a in { $rt("keysOf")!(es.toList(), [], *r) | for (@xs <- r) { $prim(*a)!(xs) | ret!(("Array", *a)) } } } } }')
+public do: action = (self asArray do: action)
+public includes: element = (rholang: 'match self { (_, o) => { new r in { $rt("hashedFind")!(o, element, ctx, *r) | for (@(_, n) <- r) { ret!(n != Nil) } } } }')
+public isEmpty = (^0 = self size)
+public isKindOfSet = (rholang: 'ret!(true)')
+protected newForCollectUsingAdd: capacity = (
+	^Set new: capacity
+)
+public remove: element <E> ^<E> = (
+	^self remove: element ifAbsent: [(NotFound element: element) signal].
+)
+public remove: element ifAbsent: onAbsent = (
+	rholang: 'match self { (_, o) => { new r in { $rt("hashedRemove")!(o, element, ctx, *r) | for (@xs <- r) { match xs { [_] => { ret!(element) } _ => { $send("value")!(onAbsent, false, ctx, *ret) } } } } } }'
+)
+public removeAll = (rholang: 'match self { (_, o) => { for (_, _, _ <- $prim(o)) { $prim(o)!({}, {}, 1) | ret!(self) } } }')
+public removeAll: collection = (collection do: [:e | self remove: e])
+public removeAllSuchThat: predicate = (self asArray do: [:e | (predicate value: e) ifTrue: [self remove: e]])
+public size = (rholang: 'match self { (_, o) => { for (_, @es, _ <<- $prim(o)) { ret!(es.size()) } } }')
+) : (
+public new = (^self new: 3)
+public withAll: collection = (
+	| result = self new: 3. |
+	result addAll: collection.
+	^result
+)
+)

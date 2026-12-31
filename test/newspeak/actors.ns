@@ -1,0 +1,39 @@
+(* Promises, eventual sends, await:, actors and timers. *)
+class ActorsExample packageUsing: manifest = (|
+private Bank = manifest Bank.
+|) (
+public main: platform args: args = (
+	|
+	Promise = platform actors Promise.
+	bank = ((platform actors Actor named: 'bank') seed: Bank) <-: new.
+	r = platform actors Resolver new.
+	|
+	bank <-: deposit: 10.
+	bank <-: deposit: 5.
+	Promise when: (bank <-: balance) fulfilled: [:n | ('balance ', n printString) out].
+	Promise when: (bank <-: withdraw: 100) fulfilled: [:n | 'never' out] broken: [:e | ('refused: ', e messageText) out].
+	Promise when: (transferFrom: bank) fulfilled: [:text | text out].
+	Promise when: r promise fulfilled: [:v | v out].
+	platform actors Timer after: 1000 do: [r fulfill: 'a second later'].
+	platform actors Timer after: 10 do: ['ten milliseconds later' out].
+	'main is done' out
+)
+transferFrom: bank = (
+	| before after |
+	before:: await: (bank <-: balance).
+	await: (bank <-: withdraw: 4).
+	after:: await: (bank <-: balance).
+	^'went from ', before printString, ' to ', after printString
+)
+) : ()
+
+class Bank = (|
+private total ::= 0.
+|) (
+public balance = (^total)
+public deposit: n = (total:: total + n)
+public withdraw: n = (
+	n > total ifTrue: [^Exception signal: 'not enough'].
+	total:: total - n
+)
+) : ()

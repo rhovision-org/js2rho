@@ -1,0 +1,6 @@
+"straight to stdout"
+stdout: "Exception: Cannot immediate-send to an outside name: add:"
+stdout: "2"
+stdout: "42"
+stdout: "Exception: Exception: as asked"
+stdout: "42"

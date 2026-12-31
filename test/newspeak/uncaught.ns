@@ -1,0 +1,7 @@
+class Uncaught packageUsing: manifest = () (
+public main: platform args: args = (
+	'before' out.
+	3 zork: 4.
+	'after' out.
+)
+) : ()

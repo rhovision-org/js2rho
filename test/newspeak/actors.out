@@ -1,0 +1,6 @@
+stdout: "main is done"
+stdout: "balance 15"
+stdout: "refused: not enough"
+stdout: "went from 15 to 11"
+stdout: "ten milliseconds later"
+stdout: "a second later"

@@ -15,8 +15,7 @@ later would take. None is final.
   prove "unchanged".
 - **Instead:** Newspeak modules. They fit object capabilities better: no globals, and a module gets
   its authority as arguments. There are few libraries to test with.
-- **To change:** Newspeak needs its own parser and lookup of enclosing objects. The code generator,
-  exceptions, numbers and collections can be reused. The two can live side by side.
+- **Later:** Newspeak has a compiler of its own, [newspeak2rho](newspeak.md).
 
 ### 2. Do primitive selectors always become operators: no, only for integers
 

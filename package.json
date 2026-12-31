@@ -1,7 +1,7 @@
 {
   "name": "@rhovision-org/js2rho",
   "version": "0.1.0",
-  "description": "JavaScript and Smalltalk to Rholang translator",
+  "description": "JavaScript, Smalltalk and Newspeak to Rholang translator",
   "main": "lib/js2rho.js",
   "exports": {
     ".": "./lib/js2rho.js",
@@ -32,6 +32,7 @@
   },
   "bin": {
     "js2rho": "bin/js2rho.js",
-    "smalltalk2rho": "bin/smalltalk2rho.js"
+    "smalltalk2rho": "bin/smalltalk2rho.js",
+    "newspeak2rho": "bin/newspeak2rho.js"
   }
 }

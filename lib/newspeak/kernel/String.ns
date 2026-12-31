@@ -1,0 +1,211 @@
+(* Derived from the class library of Primordial Soup, https://github.com/newspeaklanguage/primordialsoup
+   Copyright 2008, the Newspeak project authors. Licensed under the Apache License, Version 2.0; see LICENSE here.
+   Changed for js2rho: rewritten for Rholang. The classes and selectors are theirs, and so are many short methods. *)
+(* Strings, which are sequences of bytes, byte arrays and string builders. *)
+class String = () (
+public , other = (
+	rholang: 'match other { String => { ret!(self ++ other) }
+		«ByteArray|("ByteArray", _) => { new r in { $send("asString")!(other, false, ctx, *r) | for (@s <- r) { ret!(self ++ s) } } }»
+		_ => { $rt("argumentError")!(other, ctx, *ret) } }'
+)
+public = other = (rholang: 'ret!(self == other)')
+public < other = (rholang: 'match other { String => { ret!(self < other) } _ => { $rt("argumentError")!(other, ctx, *ret) } }')
+public asByteArray = (rholang: 'new r in { $rt("bytesToList")!(self.toUtf8Bytes(), [], *r) | for (@xs <- r) { new a in { $prim(*a)!(xs) | ret!(("ByteArray", *a)) } } }')
+public asString ^<String> = (
+	^self
+)
+public asSymbol = (^self)
+private text: x = (^(x isKindOfString or: [x isKindOfByteArray]) ifTrue: [x asString] ifFalse: [(ArgumentError value: x) signal])
+private checked: index = (
+	rholang: 'match index { Int => { ret!(index) } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public at: index = (
+	rholang: 'match index { Int => { match self.toUtf8Bytes() { b => { if (index > 0 and index <= b.length()) { ret!(b.nth(index - 1)) } else { $rt("argumentError")!(index, ctx, *ret) } } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public copyByteArrayFrom: start to: stop = (^self asByteArray copyByteArrayFrom: start to: stop)
+public copyFrom: start to: stop = (
+	rholang: 'match (start, stop) { (Int, Int) => { if (start < 1 or stop > self.toUtf8Bytes().length() or start > stop + 1) { $rt("argumentError")!(start, ctx, *ret) } else { $rt("byteSlice")!(self, start - 1, stop, ctx, *ret) } } _ => { $rt("argumentError")!(start, ctx, *ret) } }'
+)
+public copyStringFrom: start to: stop = (^self copyFrom: start to: stop)
+public do: action = (rholang: 'new r in { $rt("elements")!(self, ctx, *r) | for (@xs <- r) { $rt("each")!(xs, action, self, ctx, *ret) } }')
+public endsWith: suffix = (rholang: 'match suffix { String => { ret!(self.endsWith(suffix)) } _ => { $fail } }'. ^self endsWith: (self text: suffix))
+public includes: substring = (^0 < (self indexOf: substring))
+public first ^<Integer> = (
+	^self at: 1
+)
+public hash = (rholang: 'match self.toUtf8Bytes() { b => { match b.length() { n => { if (n == 0) { ret!(1) } else { ret!(((((b.nth(n - 1) * 31 + b.nth(n / 2)) * 31 + b.nth(n / 3)) * 31 + b.nth(n / 4)) * 31 + b.nth(n - n / 5 - 1)) * 31 + n) } } } } }')
+public indexOf: substring <ByteArray | String> ^<Integer> = (
+	^self indexOf: substring startingAt: 1
+)
+public indexOf: substring startingAt: index = (
+	| sub = self text: substring. |
+	(self checked: index) < 1 ifTrue: [^(ArgumentError value: index) signal].
+	index > (self size + 1) ifTrue: [^(ArgumentError value: index) signal].
+	^self find: sub from: index
+)
+private find: sub from: index = (rholang: '$rt("byteIndexOf")!(self, sub, index, *ret)')
+public isEmpty = (rholang: 'ret!(self == "")')
+public isKindOfString = (rholang: 'ret!(true)')
+public last ^<Integer> = (
+	^self at: self size
+)
+public lastIndexOf: substring <ByteArray | String> ^<Integer> = (
+	^self lastIndexOf: substring startingAt: 1 + self size
+)
+public lastIndexOf: substring startingAt: index = (
+	| sub = self text: substring. |
+	(self checked: index) < 1 ifTrue: [^(ArgumentError value: index) signal].
+	index > (self size + 1) ifTrue: [^(ArgumentError value: index) signal].
+	^self findLast: sub from: (index min: self size - sub size + 1)
+)
+private findLast: sub from: index = (rholang: '$rt("byteLastIndexOf")!(self.toUtf8Bytes(), sub.toUtf8Bytes(), index, *ret)')
+public out = (rholang: 'stdout!(self) | ret!(self)')
+public printString = (rholang: '$rt("quote")!(self, 0, `"`.toString(), *ret)')
+(* The receiver n times, for the base library. *)
+public _times: n = (rholang: '$rt("repeat")!(self, n, *ret)')
+public size = (rholang: 'ret!(self.toUtf8Bytes().length())')
+public startsWith: prefix = (rholang: 'match prefix { String => { ret!(self.startsWith(prefix)) } _ => { $fail } }'. ^self startsWith: (self text: prefix))
+) : (
+public with: byte = (^self withAll: {byte})
+public withAll: bytes = (
+	rholang: 'match bytes { String => { ret!(bytes) } _ => { new r in { $rt("elements")!(bytes, ctx, *r) | for (@xs <- r) { $rt("bytesToString")!(xs, "", ctx, *ret) } } } }'
+)
+)
+
+class ByteArray = Collection () (
+public asByteArray ^<ByteArray> = (
+	^self
+)
+public asString = (^String withAll: self)
+public at: index = (rholang: 'match (self, index) { ((_, o), Int) => { for (@xs <<- $prim(o)) { if (index > 0 and index <= xs.length()) { ret!(xs.nth(index - 1)) } else { $rt("argumentError")!(index, ctx, *ret) } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }')
+public at: index put: value = (
+	rholang: 'match (self, index, value) { ((_, o), Int, Int) => { for (@xs <- $prim(o)) { if (index > 0 and index <= xs.length() and value >= 0 and value < 256) { $prim(o)!(xs.slice(0, index - 1) ++ [value] ++ xs.slice(index, xs.length())) | ret!(value) } else { $prim(o)!(xs) | $rt("argumentError")!(index, ctx, *ret) } } } _ => { $rt("argumentError")!(index, ctx, *ret) } }'
+)
+public first = (^self at: 1)
+public last = (^self at: self size)
+public copyByteArrayFrom: start to: stop = (
+	rholang: 'match (self, start, stop) { ((_, o), Int, Int) => { for (@xs <<- $prim(o)) { if (start < 1 or stop > xs.length() or start > stop + 1) { $rt("argumentError")!(start, ctx, *ret) } else { new a in { $prim(*a)!(xs.slice(start - 1, stop)) | ret!(("ByteArray", *a)) } } } } _ => { $rt("argumentError")!(start, ctx, *ret) } }'
+)
+public copyFrom: start to: stop = (^self copyByteArrayFrom: start to: stop)
+public copyStringFrom: start to: stop = (^(self copyByteArrayFrom: start to: stop) asString)
+public copyWithSize: n = (
+	| result = ByteArray new: n. |
+	^result replaceFrom: 1 to: (n min: self size) with: self startingAt: 1
+)
+public replaceFrom: start to: stop with: replacement startingAt: from = (
+	rholang: 'match (self, start, stop, from, replacement) {
+		((_, o), Int, Int, Int, (_, _)) => { $rt("replaceIn")!(o, "ByteArray", start, stop, replacement, from, self, ctx, *ret) }
+		((_, o), Int, Int, Int, String) => { $rt("replaceIn")!(o, "ByteArray", start, stop, replacement, from, self, ctx, *ret) }
+		_ => { $rt("argumentError")!(replacement, ctx, *ret) } }'
+)
+public do: action = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { $rt("each")!(xs, action, self, ctx, *ret) } } }')
+public endsWith: suffix = (
+	| n = suffix size. |
+	n > self size ifTrue: [^false].
+	^(self copyByteArrayFrom: self size - n + 1 to: self size) startsWith: suffix
+)
+private asList: action of: x = (
+	(x isKindOfByteArray or: [x isKindOfString]) ifFalse: [^(ArgumentError value: x) signal].
+	^self give: x to: action
+)
+private give: x to: action = (rholang: 'new r in { $rt("elements")!(x, ctx, *r) | for (@xs <- r) { $send("value:")!(action, xs, false, ctx, *ret) } }')
+private list: a startsWith: b = (rholang: 'ret!(a.slice(0, b.length()) == b)')
+public indexOf: sub = (^self indexOf: sub startingAt: 1)
+public indexOf: sub startingAt: index = (
+	index isKindOfInteger ifFalse: [^(ArgumentError value: index) signal].
+	index < 1 ifTrue: [^(ArgumentError value: index) signal].
+	index > (self size + 1) ifTrue: [^(ArgumentError value: index) signal].
+	^self asList: [:a | self asList: [:b | self list: a find: b from: index] of: sub] of: self
+)
+private list: a find: b from: index = (rholang: '$rt("listIndexOf")!(a, b, index, *ret)')
+public lastIndexOf: sub = (^self lastIndexOf: sub startingAt: 1 + self size)
+public lastIndexOf: sub startingAt: index = (
+	index isKindOfInteger ifFalse: [^(ArgumentError value: index) signal].
+	index < 1 ifTrue: [^(ArgumentError value: index) signal].
+	index > (self size + 1) ifTrue: [^(ArgumentError value: index) signal].
+	^self asList: [:a | self asList: [:b | self list: a findLast: b from: index] of: sub] of: self
+)
+private list: a findLast: b from: index = (
+	rholang: 'match a.length() - b.length() + 1 { last => { $rt("byteLastIndexOf")!(a, b, {true: last, false: index}.get(last < index), *ret) } }'
+)
+(* Integers of 1 to 8 bytes from offset 0, the low byte first. *)
+private integerAt: offset size: n signed: signed = (
+	| value ::= 0. |
+	(offset isKindOfInteger and: [offset >= 0 and: [offset + n <= self size]]) ifFalse: [^(ArgumentError value: offset) signal].
+	n to: 1 by: -1 do: [:i | value:: value << 8 + (self at: offset + i)].
+	^(signed and: [value >> (8 * n - 1) = 1]) ifTrue: [value - (1 << (8 * n))] ifFalse: [value]
+)
+private integerAt: offset size: n signed: signed put: value = (
+	| limit = 1 << (8 * n). low rest |
+	(offset isKindOfInteger and: [offset >= 0 and: [offset + n <= self size]]) ifFalse: [^(ArgumentError value: offset) signal].
+	value isKindOfInteger ifFalse: [^(ArgumentError value: value) signal].
+	low:: signed ifTrue: [0 - (limit >> 1)] ifFalse: [0].
+	(value >= low and: [value < (low + limit)]) ifFalse: [^(ArgumentError value: value) signal].
+	rest:: value.
+	1 to: n do: [:i | self at: offset + i put: (rest & 255). rest:: rest >> 8].
+	^value
+)
+public int16At: offset = (^self integerAt: offset size: 2 signed: true)
+public int16At: offset put: value = (^self integerAt: offset size: 2 signed: true put: value)
+public int32At: offset = (^self integerAt: offset size: 4 signed: true)
+public int32At: offset put: value = (^self integerAt: offset size: 4 signed: true put: value)
+public int64At: offset = (^self integerAt: offset size: 8 signed: true)
+public int64At: offset put: value = (^self integerAt: offset size: 8 signed: true put: value)
+public int8At: offset = (^self integerAt: offset size: 1 signed: true)
+public int8At: offset put: value = (^self integerAt: offset size: 1 signed: true put: value)
+public isEmpty ^<Boolean> = (
+	^0 = self size
+)
+public isKindOfByteArray = (rholang: 'ret!(true)')
+public size = (rholang: 'match self { (_, o) => { for (@xs <<- $prim(o)) { ret!(xs.length()) } } }')
+public startsWith: prefix = (^self asList: [:a | self asList: [:b | self list: a startsWith: b] of: prefix] of: self)
+public uint16At: offset = (^self integerAt: offset size: 2 signed: false)
+public uint16At: offset put: value = (^self integerAt: offset size: 2 signed: false put: value)
+public uint32At: offset = (^self integerAt: offset size: 4 signed: false)
+public uint32At: offset put: value = (^self integerAt: offset size: 4 signed: false put: value)
+public uint64At: offset = (^self integerAt: offset size: 8 signed: false)
+public uint64At: offset put: value = (^self integerAt: offset size: 8 signed: false put: value)
+public uint8At: offset = (^self integerAt: offset size: 1 signed: false)
+public uint8At: offset put: value = (^self integerAt: offset size: 1 signed: false put: value)
+) : (
+public new: n = (rholang: 'match n { Int => { if (n >= 0) { new r, a in { $rt("fill")!(n, 0, *r) | for (@xs <- r) { $prim(*a)!(xs) | ret!(("ByteArray", *a)) } } } else { $rt("argumentError")!(n, ctx, *ret) } } _ => { $rt("argumentError")!(n, ctx, *ret) } }')
+public withAll: bytes = (
+	| result = self raw: bytes. |
+	result do: [:b | (b isKindOfInteger and: [b between: 0 and: 255]) ifFalse: [^(ArgumentError value: bytes) signal]].
+	^result
+)
+private raw: bytes = (rholang: 'new r in { $rt("elements")!(bytes, ctx, *r) | for (@xs <- r) { new a in { $prim(*a)!(xs) | ret!(("ByteArray", *a)) } } }')
+)
+
+(* $prim is (text, bytes that are not part of the text yet). *)
+class StringBuilder new: capacity = (self start: capacity) (
+private start: capacity = (rholang: 'match (self, capacity) { ((_, o), Int) => { if (capacity >= 0) { $prim(o)!("", []) | ret!(self) } else { $rt("argumentError")!(capacity, ctx, *ret) } } _ => { $rt("argumentError")!(capacity, ctx, *ret) } }')
+public add: bytes = (
+	rholang: 'match (self, bytes) {
+		((_, o), String) => { for (@s, @tail <- $prim(o)) { match tail {
+			[] => { $prim(o)!(s ++ bytes, []) | ret!(bytes) }
+			_ => { $prim(o)!(s, tail) | $fail } } } }
+		_ => { $fail } }'.
+	bytes do: [:b | self addByte: b].
+	^bytes
+)
+public addByte: byte = (
+	rholang: 'match (self, byte) { ((_, o), Int) => { if (byte >= 0 and byte < 256) { for (@s, @tail <- $prim(o)) { $prim(o)!(s, tail ++ [byte]) | ret!(byte) } } else { $rt("argumentError")!(byte, ctx, *ret) } } _ => { $rt("argumentError")!(byte, ctx, *ret) } }'
+)
+public asByteArray = (
+	rholang: 'match self { (_, o) => { for (@s, @tail <<- $prim(o)) { new r in { $rt("bytesToList")!(s.toUtf8Bytes(), [], *r) | for (@xs <- r) { new a in { $prim(*a)!(xs ++ tail) | ret!(("ByteArray", *a)) } } } } } }'
+)
+public asString = (
+	rholang: 'match self { (_, o) => { for (@s, @tail <- $prim(o)) { match tail { [] => { $prim(o)!(s, tail) | ret!(s) }
+		_ => { $prim(o)!(s, tail) | new r in { $rt("bytesToString")!(tail, "", ctx, *r) | for (@t <- r) { for (_, _ <- $prim(o)) { $prim(o)!(s ++ t, []) | ret!(s ++ t) } } } } } } } }'
+)
+public isEmpty = (^0 = self size)
+public isKindOfStringBuilder = (rholang: 'ret!(true)')
+public size = (rholang: 'match self { (_, o) => { for (@s, @tail <<- $prim(o)) { ret!(s.toUtf8Bytes().length() + tail.length()) } } }')
+public writeln: line = (
+	self add: line.
+	self addByte: 10. (* Line-feed *)
+)
+) : (
+public new = (^self new: 8)
+)

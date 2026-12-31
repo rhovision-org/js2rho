@@ -1,0 +1,27 @@
+class CollectionsExample packageUsing: manifest = () (
+public main: platform args: args = (
+	|
+	List = platform collections List.
+	Map = platform collections Map.
+	Set = platform collections Set.
+	StringBuilder = platform kernel StringBuilder.
+	words counts sb
+	|
+	words:: List withAll: {'the'. 'cat'. 'and'. 'the'. 'dog'. 'and'. 'the'. 'bird'}.
+	counts:: Map new.
+	words do: [:w | counts at: w put: (counts at: w ifAbsent: [0]) + 1].
+	counts keysAndValuesDo: [:w :n | (w, ' ', n printString) out].
+	sb:: StringBuilder new.
+	(words collect: [:w | w size]) do: [:n | sb add: n printString] separatedBy: [sb add: ', '].
+	sb asString out.
+	words sort: [:a :b | a size < b size or: [a size = b size and: [a < b]]].
+	(words asArray copyFrom: 1 to: 3) do: [:w | w out].
+	(Set withAll: words) size out.
+	({3. 1. 2} sort: [:a :b | a >= b]; first) out.
+	(1/3) + (1/6) = (1/2) ifTrue: ['exact' out].
+	(2 raisedTo: 100) out.
+	(1 asFloat / 3) out.
+	'tab	and "quote"' printString out.
+	([{} at: 1] on: Exception do: [:e | e printString]) out.
+)
+) : ()

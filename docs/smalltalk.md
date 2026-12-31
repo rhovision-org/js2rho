@@ -32,7 +32,8 @@ The value of the last statement goes to `rho:rchain:deployId`, `Transcript` goes
 
 Traits, class-side methods, class variables, class instance variables, extension methods and
 pragmas are supported. `BaselineOf...` and `ConfigurationOf...` packages are skipped: name the
-packages you need on the command line. GNU Smalltalk syntax and Newspeak are not read yet.
+packages you need on the command line. GNU Smalltalk syntax is not read yet. For Newspeak
+there is [newspeak2rho](newspeak.md).
 
 ## How it is translated
 

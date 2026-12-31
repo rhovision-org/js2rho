@@ -1,0 +1,104 @@
+{
+  "repo": "https://github.com/newspeaklanguage/primordialsoup",
+  "commit": "9ac43beaca8b006dce62ccd237dfb2f3f3c833c5",
+  "suites": {
+    "AccessModifiers": {
+      "files": [
+        "Minitest",
+        "AccessModifierTesting",
+        "AccessModifierTestingConfiguration"
+      ],
+      "skip": {}
+    },
+    "Actors": {
+      "files": [
+        "Minitest",
+        "TestActor",
+        "ActorsTesting",
+        "ActorsTestingConfiguration"
+      ],
+      "skip": {
+        "MessageTests>>testPerformEventualNonSymbol": "the selector is a string made at run time",
+        "TimerTests>>testRepeatingTimerDoesNotFireMidTurn": "waits in a loop for the clock to move, which it does between turns only (docs/newspeak-decisions.md, differences)",
+        "TimerTests>>testTimerDoesNotFireMidTurn": "waits in a loop for the clock to move, which it does between turns only (docs/newspeak-decisions.md, differences)"
+      }
+    },
+    "Collections": {
+      "files": [
+        "Minitest",
+        "CollectionsTesting",
+        "CollectionsTestingConfiguration"
+      ],
+      "skip": {
+        "MapTests>>testMapScalingContiguousHashes": "10,000 elements take more than 100 seconds on rholo",
+        "SetTests>>testSetScalingContiguousHashes": "10,000 elements take more than 100 seconds on rholo"
+      }
+    },
+    "JSON": {
+      "files": [
+        "Minitest",
+        "JSON",
+        "JSONTesting",
+        "JSONTestingConfiguration"
+      ],
+      "skip": {}
+    },
+    "Kernel": {
+      "files": [
+        "Minitest",
+        "KernelTests",
+        "KernelTestsConfiguration"
+      ],
+      "skip": {
+        "FloatTests>>testFloatAsInteger": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatAsLargeInteger": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatAsMediumInteger": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatAsString": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatAsStringExponential": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatAsStringPrecision": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatAsStringFixed": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatCosine": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatMixedAdd": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatMixedDivide": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatMixedSubtract": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatNaturalLogarithm": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatSine": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FloatTests>>testFloatTangent": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "FractionTests>>testFractionMixedDivide": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "GCTests>>testFragmentation": "fills the heap to test a garbage collector",
+        "GCTests>>testLargeAllocationBytes": "fills the heap to test a garbage collector",
+        "GCTests>>testLargeAllocationPointers": "fills the heap to test a garbage collector",
+        "GCTests>>testMarkStackOverflow": "fills the heap to test a garbage collector",
+        "GCTests>>testRememberedSetOverflow": "fills the heap to test a garbage collector",
+        "IntegerTests>>testIntegerReciprocalModulo": "takes more than 100 seconds on rholo",
+        "IntegerTests>>testLargeIntegerAsFloat": "floats are decimals here (docs/newspeak-decisions.md, differences)",
+        "MessageTests>>testPerformNonSymbol": "the selector is a string made at run time",
+        "TypedDataTests>>testFloat32": "ByteArray has no floats",
+        "TypedDataTests>>testFloat64": "ByteArray has no floats"
+      }
+    },
+    "Random": {
+      "files": [
+        "Minitest",
+        "RandomTests",
+        "RandomTestsConfiguration"
+      ],
+      "skip": {}
+    },
+    "Time": {
+      "files": [
+        "Minitest",
+        "TimeTests",
+        "TimeTestsConfiguration"
+      ],
+      "skip": {
+        "DateTimeTests>>testDateTimeNowLocal": "no clock on rholo tells the date (docs/newspeak-decisions.md, differences)",
+        "DateTimeTests>>testDateTimeNowUtc": "no clock on rholo tells the date (docs/newspeak-decisions.md, differences)",
+        "StopwatchTests>>testStopwatchAccumulate": "waits in a loop for the clock to move, which it does between turns only (docs/newspeak-decisions.md, differences)",
+        "StopwatchTests>>testStopwatchDoubleStart": "waits in a loop for the clock to move, which it does between turns only (docs/newspeak-decisions.md, differences)",
+        "StopwatchTests>>testStopwatchInitiallyStopped": "waits in a loop for the clock to move, which it does between turns only (docs/newspeak-decisions.md, differences)",
+        "StopwatchTests>>testStopwatchMovesAfterStarted": "waits in a loop for the clock to move, which it does between turns only (docs/newspeak-decisions.md, differences)"
+      }
+    }
+  }
+}

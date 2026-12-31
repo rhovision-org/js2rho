@@ -1,0 +1,29 @@
+(* Signals, handlers, ensure:, resume:, retry, pass, and returns out of closures. *)
+class Exceptions packageUsing: manifest = (|
+private log ::= nil.
+|) (
+class Overdrawn by: n = Exception (|
+public amount = n.
+|) (
+public printString = (^'overdrawn by ', amount printString)
+) : ()
+withdraw: n from: balance = (
+	n > balance ifTrue: [^(Overdrawn by: n - balance) signal].
+	^balance - n
+)
+firstOver: limit in: numbers = (
+	[numbers do: [:n | n > limit ifTrue: [^n]]] ensure: ['searched' out].
+	^nil
+)
+public main: platform args: args = (
+	| tries ::= 0. |
+	(withdraw: 3 from: 10) out.
+	([withdraw: 30 from: 10] on: Overdrawn do: [:e | e return: e amount]) out.
+	([1 + (withdraw: 30 from: 10)] on: Overdrawn do: [:e | e resume: 100]) out.
+	([tries:: tries + 1. tries < 3 ifTrue: [withdraw: 1 from: 0]. tries] on: Overdrawn do: [:e | e retry]) out.
+	([[withdraw: 30 from: 10] on: Overdrawn do: [:e | 'inner' out. e pass]] on: Exception do: [:e | 'outer: ', e printString]) out.
+	([nil foo: 1] on: platform kernel MessageNotUnderstood do: [:e | e message arguments first]) out.
+	(firstOver: 5 in: {1. 7. 9}) out.
+	[Exception signal: 'last'] ensure: ['cleaned up' out]
+)
+) : ()

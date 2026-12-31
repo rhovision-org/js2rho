@@ -12,6 +12,7 @@
 //!
 //!   --relaxed    use rholo's relaxed scheduler. rholo uses it for off-chain (exploratory) runs
 //!   --steps N    allow N reduction steps instead of the node's limit per deploy (100,000)
+//!   --in-order   print what each name was sent from first to last; without it, the last comes first
 //!   --cost       also print the phlogiston cost
 //!
 //! For --eval, the system names `rho:io:stdout`, `rho:io:stderr` and `rho:rchain:deployId`
@@ -27,7 +28,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--eval") {
         let count = args[1..].iter().take_while(|a| !a.starts_with("--")).count();
-        assert!(count > 0, "usage: rhocheck --eval FILE... [--relaxed] [--steps N] [--cost]");
+        assert!(count > 0, "usage: rhocheck --eval FILE... [--relaxed] [--steps N] [--in-order] [--cost]");
         let srcs: Vec<(String, String)> = args[1..=count]
             .iter()
             .map(|path| (path.clone(), std::fs::read_to_string(path).expect("read")))
@@ -66,16 +67,18 @@ struct Options {
     relaxed: bool,
     steps: Option<i64>,
     cost: bool,
+    in_order: bool,
 }
 
 impl Options {
     fn parse(args: &[String]) -> Options {
-        let mut opts = Options { relaxed: false, steps: None, cost: false };
+        let mut opts = Options { relaxed: false, steps: None, cost: false, in_order: false };
         let mut it = args.iter();
         while let Some(arg) = it.next() {
             match arg.as_str() {
                 "--relaxed" => opts.relaxed = true,
                 "--cost" => opts.cost = true,
+                "--in-order" => opts.in_order = true,
                 "--steps" => {
                     opts.steps = Some(it.next().and_then(|n| n.parse().ok()).expect("--steps N"))
                 }
@@ -115,7 +118,10 @@ async fn eval_all(srcs: &[(String, String)], opts: &Options) -> i32 {
         }
         for n in &run.taps {
             let chan = SortedProc::new(from_expr(Expr::GString(format!("tap:{i}:{n}"))));
-            let data = rt.get_data_par(&chan).await.expect("get_data_par");
+            let mut data = rt.get_data_par(&chan).await.expect("get_data_par");
+            if opts.in_order {
+                data.reverse();
+            }
             for d in data {
                 println!("{n}: {}", rchain_rholang::pretty_printer::PrettyPrinter::new().build_string(&d));
             }

@@ -1,0 +1,58 @@
+(* Nested classes, mixins, access modifiers, enclosing objects, and state in modules. *)
+class Classes packageUsing: manifest = (|
+private Shapes = manifest Shapes.
+|) (
+public main: platform args: args = (
+	| shapes = Shapes usingPlatform: platform. other = Shapes usingPlatform: platform. a b |
+	a:: shapes Square at: 1 side: 2.
+	b:: shapes Cube at: 3 side: 3.
+	a describe out.
+	b describe out.
+	(other Square at: 9 side: 9) describe out.
+	(shapes total: {a. b}) out.
+	[a hidden] on: platform kernel MessageNotUnderstood do: [:e | e out].
+	[a id] on: platform kernel MessageNotUnderstood do: [:e | e out].
+	a leak out.
+	(shapes Named mixinTest: b) out.
+	(a isKindOfSquare or: [a isKindOfCircle]) out.
+	shapes Square origin x out.
+)
+) : ()
+
+class Shapes usingPlatform: platform = (|
+private List = platform collections List.
+private made ::= 0.
+|) (
+public class Shape at: position = (|
+public x ::= position.
+protected id = nextId.
+|) (
+public area = (^self subclassResponsibility)
+public describe = (^self class name, ' ', id printString, ' at ', x printString, ' has area ', area printString)
+public leak = (^hidden)
+private hidden = (^'only from inside')
+) : ()
+public class Square at: position side: s = Shape at: position (|
+side = s.
+|) (
+public area = (^side * side)
+public isKindOfSquare = (^true)
+) : (
+public origin = (^self at: 0 side: 1)
+)
+public class Cube at: position side: s = Square at: position side: s () (
+public area = (^super area * 6)
+) : ()
+public Named = (^self)
+public mixinTest: shape = (
+	(* an object literal by way of a nested class, which sees this method's object *)
+	^(Report about: shape) text
+)
+class Report about: s = (|
+subject = s.
+|) (
+public text = (^'report ', outer Shapes made printString, ': ', subject describe)
+) : ()
+private nextId = (made:: made + 1. ^made)
+public total: shapes = (^shapes inject: 0 into: [:sum :each | sum + each area])
+) : ()
