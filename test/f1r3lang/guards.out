@@ -1,0 +1,15 @@
+stdout: "booleans"
+stdout: "persistent too"
+stdout: "persistent"
+stdout: "seven"
+stdout: ("a", 5)
+stdout: ("equal", 2)
+stdout: ("join", 6, 7)
+stdout: ("odd", 1)
+stdout: ("odd", 3)
+stdout: ("other", 10)
+stdout: ("peek too", 8)
+stdout: ("peek", 8)
+stdout: ("sequence", 4, 2)
+stdout: (2, [3, 4])
+stdout: (5, 6)

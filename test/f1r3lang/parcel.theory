@@ -1,0 +1,19 @@
+-- First order, with syntax that needs no binding powers.
+Theory Parcel() {
+  Types { Item; Wrap; Inside; Result; }
+  Exports { Item; Result; }
+  Terms {
+    Plain . |- "plain" : Wrap;
+    Fancy . |- "fancy" : Wrap;
+    Coal  . |- "coal"  : Inside;
+    Ring  . |- "ring"  : Inside;
+    Pack  . w:Wrap, i:Inside |- "pack(" w "," i ")" : Item;
+    Open  . p:Item           |- "open(" p ")"       : Result;
+    Joy   . |- "joy"  : Result;
+    Tears . |- "tears" : Result;
+  }
+  Rewrites {
+    OpenRing : (Open (Pack W (Ring))) ~> (Joy);
+    OpenCoal : (Open (Pack W (Coal))) ~> (Tears);
+  }
+}

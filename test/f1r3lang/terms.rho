@@ -1,0 +1,32 @@
+// theories: fn.theory parcel.theory signal.theory
+// Terms: sent, taken apart, built from holes, compared, matched.
+new stdout(`rho:io:stdout`), s : Fn, t : Fn.Term, u : Fn, v : Fn, post : Parcel, r : Signal, q : Signal in {
+  // a hole filled twice
+  s!( Fn:Term`(fn x. x)` ) |
+  for (@Fn:Term`${f}` <- s) { t!( Fn:Term`(${f} of (${f} of ${f}))` ) } |
+  for (@Fn:Term`(${g} of (${h} of ${i}))` <- t) {
+    if (g == Fn:Term`(fn z. z)`) { stdout!("same up to renaming") } else { stdout!("wrong") } |
+    if (g == h) { stdout!("equal") } |
+    if (g != Fn:Term`(fn x. (fn y. x))`) { stdout!("different") } |
+    u!( Fn:Term`(${g} of ${h})` ) | u!( Fn:Term`(${g} of (fn a. (fn b. b)))` )
+  } |
+  // a hole that repeats asks for equal terms
+  for (@Fn:Term`(${x} of ${x})` <- u) { stdout!("repeated") } |
+  // match on a term
+  v!( Fn:Term`(fn a. (fn b. a))` ) |
+  for (@Fn:Term`${x}` <- v) {
+    match x {
+      Fn:Term`(${f} of ${a})` => { stdout!("call") }
+      Fn:Term`(fn x. (fn y. y))` => { stdout!("second") }
+      Fn:Term`(fn x. (fn y. x))` => { stdout!("first") }
+    }
+  } |
+  post!( Parcel:Item`pack(plain,ring)` ) | post!( Parcel:Item`pack( fancy , coal )` ) |
+  for (@Parcel:Item`pack(plain,${i:Inside})` <- post) {
+    match i { Parcel:Inside`ring` => { stdout!("ring") } Parcel:Inside`coal` => { stdout!("coal") } }
+  } |
+  // binding powers, and a hole of a smaller sort
+  r!( Signal:Sig`lo + "b" * hi~` ) |
+  for (@Signal:Sig`${x} + ${y}` <- r) { q!( Signal:Sig`${y}` ) } |
+  for (@Signal:Sig`${l:Label} * ${z}~` <- q) { stdout!(l) }
+}

@@ -1,0 +1,7 @@
+stdout: "after"
+stdout: ("cell", 5)
+stdout: ("hidden", 2)
+stdout: ("listen", 11)
+stdout: ("passed", 20)
+stdout: ("reply", 42)
+stdout: ("sync", 5)

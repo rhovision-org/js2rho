@@ -1,0 +1,37 @@
+-- Signals, and a toy machine that evaluates them: binding powers, a sort with a rholang carrier,
+-- rewrites that have a premise and that give a choice.
+Theory Signal() {
+  Types { Sig; Flag; Cont; Run; noadmit Label = String; }
+  Exports { Sig; Run; }
+  Terms {
+    Low  . |- "lo" : Sig;
+    High . |- "hi" : Sig;
+    Wire . n:Label |- n : Sig;
+    Or   . p:Sig, q:Sig |- p "+" q : Sig left prefix(10);
+    And  . p:Sig, q:Sig |- p "*" q : Sig left prefix(20);
+    Not  . p:Sig        |- p "~"   : Sig nonassoc prefix(30);
+    No   . |- "no"  : Flag;
+    Yes  . |- "yes" : Flag;
+    End  . |- "end" : Cont;
+    Then . p:Sig, k:Cont  |- "then(" p "," k ")" : Cont;
+    Eval . p:Sig, k:Cont  |- "eval(" p "," k ")" : Run;
+    Ret  . b:Flag, k:Cont |- "ret(" b "," k ")"  : Run;
+    Done . b:Flag         |- "done(" b ")"       : Run;
+    Box  . r:Run          |- "boxed(" r ")"      : Run;
+    Coin . |- "coin" : Run;
+  }
+  Equations { (Not (Not P)) == P; }
+  Rewrites {
+    EvalLow  : (Eval (Low) K)       ~> (Ret (No) K);
+    EvalHigh : (Eval (High) K)      ~> (Ret (Yes) K);
+    EvalOr   : (Eval (Or P Q) K)    ~> (Eval P (Then Q K));
+    EvalAnd  : (Eval (And P Q) K)   ~> (Eval P K);
+    RetEnd   : (Ret B (End))        ~> (Done B);
+    RetNo    : (Ret (No) (Then Q K))  ~> (Eval Q K);
+    RetYes   : (Ret (Yes) (Then Q K)) ~> (Ret (Yes) K);
+    Heads    : (Coin) ~> (Done (Yes));
+    Tails    : (Coin) ~> (Done (No));
+    Inside   : if S ~> T then (Box S) ~> (Box T);
+    Outside  : (Box (Done B)) ~> (Done B);
+  }
+}

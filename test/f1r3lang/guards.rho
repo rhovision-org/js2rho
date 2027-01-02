@@ -1,0 +1,34 @@
+// Boolean guards: types, errors, joins, scopes.
+new stdout(`rho:io:stdout`), a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q in {
+  // a guard whose operands have the wrong type does not hold, and is not an error
+  a!("text") | a!(5) | for (@x <- a where x > 3) { stdout!(("a", x)) } |
+  // a join: the guard sees both sides, and both are taken or neither
+  b!(1) | b!(6) | c!(5) | c!(7) |
+  for (@x <- b & @y <- c where x + y > 12) { stdout!(("join", x, y)) } |
+  // a sequence: the second guard sees the first variable
+  d!(4) | e!(9) | e!(2) |
+  for (@x <- d where x > 0 ; @y <- e where y < x) { stdout!(("sequence", x, y)) } |
+  // a message a guard refuses is there for another receive
+  f!(10) | for (@x <- f where x < 5) { stdout!("wrong") } | for (@x <- f) { stdout!(("other", x)) } |
+  // persistent receive
+  g!(1) | g!(2) | g!(3) | for (@x <= g where x % 2 == 1) { stdout!(("odd", x)) } |
+  // peek
+  h!(8) | for (@x <<- h where x > 7) { stdout!(("peek", x)) } |
+  for (@x <<- h where x > 6) { stdout!(("peek too", x)) } |
+  // names and remainders
+  new z in { i!(*z, 2, 3, 4) | for (r, @first ...@rest <- i where first == 2 and first > 1) { r!((first, rest)) | for (@v <- z) { stdout!(v) } } } |
+  // equality with a known value
+  j!("x", 1) | j!("y", 2) | match "y" { key => { for (@k1, @v <- j where k1 == key) { stdout!(("equal", v)) } } } |
+  // division by zero and overflow do not hold
+  k!(0) | for (@x <- k where 1 / x == 1) { stdout!("wrong") } |
+  l!(9223372036854775807) | for (@x <- l where x + 1 > 0) { stdout!("wrong") } |
+  // both operands of `and` and `or` are looked at
+  m!(1) | for (@x <- m where x == 1 or x > "a") { stdout!("wrong") } |
+  n!(true, false) | for (@x, @y <- n where x and not y) { stdout!("booleans") } |
+  // patterns still decide first
+  o!([1, 2]) | o!([5, 6]) | for (@[x, y] <- o where x * y >= 30) { stdout!((x, y)) } |
+  // a persistent send
+  p!!(3) | for (@x <- p where x > 2) { stdout!("persistent") } | for (@x <- p where x > 1) { stdout!("persistent too") } |
+  // a match with a guard that falls through
+  match 7 { x where x > 10 => { stdout!("wrong") } x where x > "a" => { stdout!("wrong") } 7 => { stdout!("seven") } _ => { stdout!("wrong") } }
+}
